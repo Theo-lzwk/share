@@ -42,7 +42,7 @@
 
 - 不改登录逻辑、账号存储、网络层、请求签名、native 库、业务数据；不引入 Compose。
 - 不改包名和 APK 内的 `versionName` / `versionCode`。
-- 只用 `signing/` 里的 keystore 签名；密码只通过 `SHARE_KEYSTORE_PASSWORD` 环境变量传入，不能写进文件、日志、报告或提交。
+- 只用 `signing/` 里的 keystore 签名（4.0.0 起：新证书加旧证书的轮换证明，见 `CONTEXT.md`）；密码只通过 `SHARE_KEYSTORE_PASSWORD` / `SHARE_OLD_KEYSTORE_PASSWORD` 环境变量传入，不能写进文件、日志、报告或提交。
 - `docs/` 和 `review/` 里的反馈原文、总结、修改指示都是只读的：发现冲突写进交付报告。
 - 交付物按 `docs/VERSIONING.md` 命名：APK 放进 `output/release/`；交付报告 `.report.md`、`_screens/` 放进本轮的 `review/R{NN}/reports/`。
 - `review/` 不进 Git：不要把其中的文件加进提交，也不要改 `.gitignore` 里的这条规则。

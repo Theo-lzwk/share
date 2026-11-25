@@ -379,3 +379,15 @@ rc.11 真机上点视频就崩溃（R07 第 34 项）：A 组给 `MediaPlayerAct
   1. `oOoOooO.O000000o(View)` 现在给每个根 View 设的是主题背景的**复制品**（`AdaptiveWindow.applyThemedBackground`），以后不能再依赖「所有页面共用同一个背景对象」。
   2. 播放页可见时，或者小播放器在播放器分栏的副栏里时，小播放器不会自动播放（`Embedding.suppressInlineAutoPlay`）。`oOooO` 里主动调用的 `SurfaceTexture.release()` 仍然保留（R07 ★Q2）。
   3. 右栏详情里点视频，由 `Embedding.handleVideoClickInSplitDetail` 接管：同一条视频就关掉右栏；另一条视频就关掉右栏和旧播放页，再全屏打开。
+
+### 4.0.0 正式版与签名轮换（2026-11-25）
+
+- 4.0.0 = `3.9.6-foldable.1-rc.13` 的内容 + 新签名。代码和资源没有改，只有 `assets/foldable_version.txt` 变成 `4.0.0`。
+- 新证书：`signing/Share_release.keystore`，别名 `share-release`，RSA 4096，CN=Share Foldable，证书 SHA-256 `963a9107287a1992e8b6b4693f15caa7d441a0e0e3f46d92850730f8bda6e899`。
+- 轮换证明：`signing/Share_rotation.lineage`，由旧证书（`share-floating`，`4abaeb3c…5bbe75`）签发。旧证书保留 installed-data / shared-uid / permission / auth 权限，**rollback = false**。
+- 签名方式（`scripts/build_signed.sh`）：旧证书签 v1 / v2，`--next-signer` 新证书签 v3，`--lineage` 加 `--rotation-min-sdk-version 28`。
+- 要记住的边界：
+  1. 以后每次签名都要新旧两把 key 和轮换证明，三样缺一不可；丢了新 key，已安装的 4.0.0 就再也不能升级。
+  2. Android 9 及以上，用旧 API `GET_SIGNATURES` 读到的仍是最早的旧证书（系统为了兼容这样设计），所以 App 里按签名做的检查行为不变。
+  3. APK 内的 `versionName` / `versionCode` 仍是 `3.9.6` / `925`。
+- 签名结果：APK 32,197,732 字节，SHA-256 `ef39ef71acd984196030a118cebb484d134f64349b605dd8e7eec22f3df32377`。模拟器 API 37 上 rc.13 → 4.0.0 `install -r` 成功（`firstInstallTime` 不变），`dumpsys package` 里 `past signatures` 有新旧两层；随后 rc.13 覆盖安装被拒（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）。

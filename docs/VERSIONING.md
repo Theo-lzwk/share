@@ -7,18 +7,30 @@
 | 编号 | 格式 | 例子 | 管什么 | 谁改 |
 | --- | --- | --- | --- | --- |
 | 上游版本 | `X.Y.Z`（加 versionCode） | `3.9.6`（925） | 原版 Share 的版本，写在 APK 里 | **不改**（见第 2 节） |
-| 项目版本 | `上游版本-功能线.序号[-rc.测试号]` | `3.9.6-foldable.1-rc.2` | 本修改项目的每一个产物 | 每次构建交付时 |
+| 项目版本 | 4.0.0 起：`X.Y.Z[-rc.测试号]`；之前：`上游版本-功能线.序号[-rc.测试号]` | `4.0.1-rc.1`；`3.9.6-foldable.1-rc.2` | 本修改项目的每一个产物 | 每次构建交付时 |
 | 反馈轮次 | `R两位数` | `R01` | 一轮"真机反馈 → 修改指示 → 测试包"的对应关系 | 每轮反馈时 |
 
 ## 2. 为什么不改 APK 里的 versionName / versionCode
 
 - CONTEXT.md 要求"不替换原客户端身份"。原 App 或服务端可能读取版本号（更新检查、请求参数、反馈信息），改了有让客户端身份变化的风险。
+- 4.0.0 换了签名证书，但 v3 签名里带有旧证书签的轮换证明，所以装过 rc.1–rc.13 的手机仍可直接覆盖升级（见 `CONTEXT.md`「4.0.0 正式版与签名轮换」）。
 - 签名证书不变时，**相同 versionCode 的 APK 可以直接覆盖安装**（`adb install -r` 或系统安装器都可以）。所以任意两个 rc 包之间可以互相升级、回退，不需要卸载，也不会丢数据。
 - 因此项目版本只体现在**文件名、Git 标签、CHANGELOG 和交付报告**里，APK 内部保持 `3.9.6` / `925`。
 
 > 如果以后确实需要在 App 内显示项目版本，只能在 adaptive 代码里加一个常量，显示在设置页「折叠屏与大屏」分组底部，不能改 Manifest。
 
 ## 3. 项目版本怎么变
+
+**4.0.0 起**，项目版本不再挂在上游版本后面，改用独立的 `X.Y.Z`。3.9.6-foldable.1 这一批（rc.1–rc.13）的正式版就是 `4.0.0`。
+
+```
+4.0.0        折叠屏适配第一个正式版（内容同 3.9.6-foldable.1-rc.13，换新签名）
+4.0.1-rc.1   只修问题的下一批测试包 → 通过后发布 4.0.1
+4.1.0-rc.1   加新功能的下一批测试包 → 通过后发布 4.1.0
+5.0.0        大改版，或者更换原版 APK 基线
+```
+
+rc 号的规则不变：交给用户测试的每一个 APK，rc 号 +1，不能重复。下面是 4.0.0 之前的旧规则，留作历史记录。
 
 ```
 3.9.6-foldable.1-rc.1  第一个折叠屏测试包
@@ -58,7 +70,7 @@
 `review/` 整个目录被 `.gitignore` 忽略，只留在本地，不进 GitHub。交付报告放在产出它的那一轮：例如 rc.5 由 R02 产出，报告在 `review/R02/reports/`。
 | 签名材料 | 保持原名 | `signing/`（只在本机，已加入 `.gitignore`，不进仓库） |
 
-- `scripts/build_signed.sh` 读取环境变量 `SHARE_BUILD_VERSION`（例如 `foldable.1-rc.2`），自动输出 `output/release/Share-3.9.6-foldable.1-rc.2.apk`。上游版本号从 `decoded/share_full/apktool.yml` 里读取。从 rc.9 起，脚本在打包前还会把完整项目版本（如 `3.9.6-foldable.1-rc.9`）写进 `decoded/share_full/assets/foldable_version.txt`，App 关于页的「版本号」读这一行；APK 内的 `versionName` / `versionCode` 仍是上游的 `3.9.6` / `925`。
+- `scripts/build_signed.sh` 读取环境变量 `SHARE_BUILD_VERSION`：4.0.0 起直接写完整版本（例如 `4.0.1-rc.1`），输出 `output/release/Share-4.0.1-rc.1.apk`；旧写法 `foldable.1-rc.2` 仍会输出 `output/release/Share-3.9.6-foldable.1-rc.2.apk`。上游版本号从 `decoded/share_full/apktool.yml` 里读取。从 rc.9 起，脚本在打包前还会把完整项目版本（如 `3.9.6-foldable.1-rc.9`）写进 `decoded/share_full/assets/foldable_version.txt`，App 关于页的「版本号」读这一行；APK 内的 `versionName` / `versionCode` 仍是上游的 `3.9.6` / `925`。
 - 历史产物 `Share_floating_navigation_ui_fixed.apk` 是已发布的旧文件，保留原名，不重命名。
 
 ## 5. 轮次与版本对照表
@@ -75,6 +87,7 @@
 | R05 | `review/R05/R05_2026-11-23_debug.md` | `review/R05/R05_fold-fixes.md` | `foldable.1-rc.8` | `foldable.1-rc.9`（A–G 组） | rc.9 已签名（2026-11-24 17:06；A–C 组 Codex、D–G 组 Gemini 执行，逐组审核通过，ART 校验 0 错误；验收清单 `review/R05/reports/Share-3.9.6-foldable.1-rc.9.验收清单.md`）；用户实测反馈第 24–31 项见 R06；不参与修改的内容记在 `review/BACKLOG.md` |
 | R06 | `review/R06/R06_2026-11-24_debug.md` | `review/R06/R06_fold-fixes.md`（rc.10）；`review/R06/R06_rc11_视频播放器升级方案.md`（rc.11） | `foldable.1-rc.9` | `foldable.1-rc.10`（A 组：第 24–27、30 项）；`foldable.1-rc.11`（视频播放器 A–E 组 + 第 28 项） | rc.10 已签名（2026-11-24 21:28；A 组 Gemini 执行，Claude 一次审核通过，ART 校验 0 错误；验收清单 `review/R06/reports/Share-3.9.6-foldable.1-rc.10.验收清单.md`），未单独装机，按用户决定与 rc.11 一起真机验收；rc.11 已签名（2026-11-25 01:46；A–E 组 + F 组（删除 `PerfLog`）Gemini 执行，Claude 逐组审核通过、无返工，ART 校验 0 错误；验收清单 `review/R06/reports/Share-3.9.6-foldable.1-rc.11.验收清单.md`，已并入 rc.10 第 1–17 项）；rc.11 真机上点视频即崩溃（R07 第 34 项），rc.12 已签名（2026-11-25 10:22，A 组返工一次审核通过，ART 校验 0 错误，`final_override_scan` 0 处；10:23 装到 Fold 8；验收清单 `review/R06/reports/Share-3.9.6-foldable.1-rc.12.验收清单.md`）；rc.10 / rc.11 真机反馈第 32 项起见 R07 |
 | R07 | `review/R07/R07_2026-11-25_debug.md` | `review/R07/R07_fold-fixes.md` | `foldable.1-rc.12` | `foldable.1-rc.13`（A 组：第 32、33、35、40 项；B 组：第 36、37 项；C 组：第 41、38、39 项） | rc.13 已签名（2026-11-25 12:25；A、B、C 组 Gemini 执行，Claude 逐组审核通过、无返工，`final_override_scan` 0 处，正式包 ART 校验 0 错误；验收清单 `review/R07/reports/Share-3.9.6-foldable.1-rc.13.验收清单.md`；2026-11-25 12:43 装到 Fold 8，用户真机验收全部通过）；诊断 `review/R07/R07_diagnosis.md`；监制手册 `review/SUPERVISOR.md` |
+| — | — | — | `foldable.1-rc.13` | `4.0.0`（正式版，内容同 rc.13，换新签名并带轮换证明） | 4.0.0 已签名（2026-11-25；新证书 `963a9107…`，带旧证书签的轮换证明；ART 校验 0 错误；模拟器上 rc.13 → 4.0.0 原地升级通过，旧证书的包被拒绝；rc 包已移到 `output/release/archive/4.0.0/`）；标签 `v4.0.0` |
 
 **历史版本**
 
@@ -88,7 +101,7 @@
 
 ## 6. Git 规则
 
-- **只有正式发布才打标签**：`v{项目版本}`，例如 `v3.9.6-foldable.1`。rc 包不打标签。
+- **只有正式发布才打标签**：`v{项目版本}`，例如 `v4.0.0`。rc 包不打标签。
 - **APK 不进 Git 提交**：`.gitignore` 已经忽略 `output/release/*.apk`。正式包作为 GitHub Release 附件上传。历史上已经被跟踪的 `Share_floating_navigation_ui_fixed.apk` 不受影响。
 - 提交信息里注明版本，例如 `fold: R01 修复内外屏切换（3.9.6-foldable.1-rc.2）`。
 - 签名密码不能出现在任何提交、文档、日志或交付报告里。
@@ -112,7 +125,7 @@
 ## 8. 发布前的最终检查
 
 - [ ] 文件名符合第 4 节。
-- [ ] `apksigner verify --print-certs` 显示的证书 SHA-256 为 `4abaeb3cd7a99ac96985806f1a5f1f2f096504ebd20c834d68fc862d9b5bbe75`。
+- [ ] `apksigner verify --print-certs` 显示的证书 SHA-256：4.0.0 起为 `963a9107287a1992e8b6b4693f15caa7d441a0e0e3f46d92850730f8bda6e899`（v3，Android 9+）和 `4abaeb3cd7a99ac96985806f1a5f1f2f096504ebd20c834d68fc862d9b5bbe75`（v1 / v2）；`apksigner lineage --in <apk> --print-certs` 能看到旧证书 → 新证书的轮换证明。
 - [ ] APK 内的 versionName / versionCode 仍是 `3.9.6` / `925`。
 - [ ] 交付报告里逐条写明反馈状态，SHA-256 与实际文件一致。
 - [ ] `CHANGELOG.md`、第 5 节对照表、README 下载信息都已更新。

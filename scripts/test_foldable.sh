@@ -543,7 +543,7 @@ rg -Fq 'public static int railAvatarTop(' "$home"
 rg -Fq 'public static int railItemsBottom(' "$home"
 rg -Fq 'avatar.topMargin = wide ? railAvatarTop(' "$home"
 test -s assets/foldable_version.txt
-rg -q '^3\.9\.6-foldable\.1-rc\.[0-9]+$' assets/foldable_version.txt
+rg -q '^([0-9]+\.[0-9]+\.[0-9]+|3\.9\.6-foldable\.[0-9]+)(-rc\.[0-9]+)?$' assets/foldable_version.txt
 rg -Fq 'foldable_version.txt' "$project_dir/scripts/build_signed.sh"
 for kept_about in 'android:key="download_update_auto"' 'android:key="check_update"' 'android:key="version_code"'; do
     rg -Fq "$kept_about" res/xml/h.xml
