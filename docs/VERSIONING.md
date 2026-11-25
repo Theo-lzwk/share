@@ -13,7 +13,7 @@
 ## 2. 为什么不改 APK 里的 versionName / versionCode
 
 - CONTEXT.md 要求"不替换原客户端身份"。原 App 或服务端可能读取版本号（更新检查、请求参数、反馈信息），改了有让客户端身份变化的风险。
-- 4.0.0 换了签名证书，但 v3 签名里带有旧证书签的轮换证明，所以装过 rc.1–rc.13 的手机仍可直接覆盖升级（见 `CONTEXT.md`「4.0.0 正式版与签名轮换」）。
+- 4.0.0 换了签名证书，但 v3 签名里带有旧证书签的轮换证明，所以装过 rc.1–rc.13 的手机仍可直接覆盖升级（见 `CONTEXT.md`「4.0.0 正式版与签名轮换」）。4.0.1 起只用新证书签名、不带轮换证明，还停在 rc 版的手机要先装 4.0.0。
 - 签名证书不变时，**相同 versionCode 的 APK 可以直接覆盖安装**（`adb install -r` 或系统安装器都可以）。所以任意两个 rc 包之间可以互相升级、回退，不需要卸载，也不会丢数据。
 - 因此项目版本只体现在**文件名、Git 标签、CHANGELOG 和交付报告**里，APK 内部保持 `3.9.6` / `925`。
 
@@ -125,7 +125,7 @@ rc 号的规则不变：交给用户测试的每一个 APK，rc 号 +1，不能�
 ## 8. 发布前的最终检查
 
 - [ ] 文件名符合第 4 节。
-- [ ] `apksigner verify --print-certs` 显示的证书 SHA-256：4.0.0 起为 `963a9107287a1992e8b6b4693f15caa7d441a0e0e3f46d92850730f8bda6e899`（v3，Android 9+）和 `4abaeb3cd7a99ac96985806f1a5f1f2f096504ebd20c834d68fc862d9b5bbe75`（v1 / v2）；`apksigner lineage --in <apk> --print-certs` 能看到旧证书 → 新证书的轮换证明。
+- [ ] `apksigner verify --print-certs` 显示的证书 SHA-256：4.0.1 起只有新证书 `963a9107287a1992e8b6b4693f15caa7d441a0e0e3f46d92850730f8bda6e899`（v1 / v2 / v3 都是），不带轮换证明。过渡版 4.0.0 是 v3 用新证书、v1 / v2 用旧证书 `4abaeb3cd7a99ac96985806f1a5f1f2f096504ebd20c834d68fc862d9b5bbe75`，并带轮换证明（`apksigner lineage --in <apk> --print-certs` 可查）。
 - [ ] APK 内的 versionName / versionCode 仍是 `3.9.6` / `925`。
 - [ ] 交付报告里逐条写明反馈状态，SHA-256 与实际文件一致。
 - [ ] `CHANGELOG.md`、第 5 节对照表、README 下载信息都已更新。

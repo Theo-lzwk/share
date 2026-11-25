@@ -14,12 +14,14 @@ case "$build_version" in
   *) project_version=$upstream_version-$build_version ;;
 esac
 
-# Release key (4.0.0+). When the rotation proof exists, the old key also signs:
-# it covers v1/v2 (Android 8.1 and below) and vouches for the new key, so copies
-# signed with the old key update in place on Android 9+.
+# Release key. From 4.0.1 on, builds are signed with this key only.
+# 4.0.0 was the bridge release: it also carried the old key's rotation proof, so
+# copies signed with the old key could update in place. To re-sign such a bridge
+# build, set SHARE_SIGNING_LINEAGE=signing/Share_rotation.lineage and
+# SHARE_OLD_KEYSTORE_PASSWORD; the old key then signs v1/v2 and the new key v3.
 keystore=${SHARE_KEYSTORE:-$project_dir/signing/Share_release.keystore}
 key_alias=${SHARE_KEY_ALIAS:-share-release}
-lineage=${SHARE_SIGNING_LINEAGE:-$project_dir/signing/Share_rotation.lineage}
+lineage=${SHARE_SIGNING_LINEAGE:-}
 old_keystore=${SHARE_OLD_KEYSTORE:-$project_dir/signing/Share_floating_navigation.keystore}
 old_key_alias=${SHARE_OLD_KEY_ALIAS:-share-floating}
 
@@ -32,7 +34,8 @@ if [ -e "$output_apk" ]; then
   echo "Refusing to overwrite $output_apk; bump the version instead (docs/VERSIONING.md)." >&2
   exit 1
 fi
-if [ -f "$lineage" ]; then
+if [ -n "$lineage" ]; then
+  [ -f "$lineage" ] || { echo "SHARE_SIGNING_LINEAGE points to a missing file: $lineage" >&2; exit 1; }
   : "${SHARE_OLD_KEYSTORE_PASSWORD:?Set SHARE_OLD_KEYSTORE_PASSWORD: $lineage rotates from the old key, which still signs}"
 fi
 mkdir -p "$output_dir"
@@ -46,7 +49,7 @@ apksigner="$build_tools_dir/apksigner"
 printf '%s\n' "$project_version" > "$project_dir/decoded/share_full/assets/foldable_version.txt"
 java -jar "$project_dir/tools/apktool.jar" b "$project_dir/decoded/share_full" -o "$unsigned_apk" -f
 "$build_tools_dir/zipalign" -f -p 4 "$unsigned_apk" "$aligned_apk"
-if [ -f "$lineage" ]; then
+if [ -n "$lineage" ]; then
   export SHARE_OLD_KEYSTORE_PASSWORD
   "$apksigner" sign \
     --ks "$old_keystore" \

@@ -17,11 +17,12 @@
   - 旧证书 `4abaeb3c…5bbe75` 随上游仓库公开过，所以用 APK Signature Scheme v3 的签名轮换：旧证书签 v1 / v2，并签一份轮换证明（lineage），交给新证书签 v3（Android 9 及以上生效）。
   - 装过 rc.1–rc.13 的手机可以直接覆盖安装，登录和设置保留。装了 4.0.0 之后，在 Android 9 及以上，旧证书签的包不能再覆盖安装（轮换证明里旧证书没有 rollback 权限）。
   - 原版 Share 或其他签名的版本，仍要先卸载。
+  - 之后的版本（用户 2026-11-25 决定）：4.0.1 起只用新证书签名，不带轮换证明，也不再需要旧证书。已装 4.0.0 的设备可以直接升级（模拟器实测，升级后系统不再记录旧证书）；还停在 rc 或上游旧版的设备，要先装 4.0.0，或者卸载重装。
 - 版本号：
   - 项目版本从 `3.9.6-foldable.1-rc.N` 改为独立的 `X.Y.Z[-rc.N]`，下一个测试包是 `4.0.1-rc.1`（修正）或 `4.1.0-rc.1`（新功能）。规则见 `docs/VERSIONING.md`。
   - 关于页「版本号」显示 `4.0.0`；APK 内的 `versionName` / `versionCode` 仍是上游的 `3.9.6` / `925`，没有改。
-- 脚本：`scripts/build_signed.sh` 默认用新证书，有轮换证明时同时用旧证书签名（需要 `SHARE_OLD_KEYSTORE_PASSWORD`）；`SHARE_BUILD_VERSION` 可以直接写完整版本号，例如 `4.0.1-rc.1`。
-- 验证（Claude）：2026-11-25 签名，APK 32,197,732 字节，SHA-256 `ef39ef71…df32377`。v1 / v2 / v3 验证通过，v3 带轮换证明（旧 `4abaeb3c…` → 新 `963a9107…`，旧证书 rollback = false）；包内 versionName / versionCode 仍是 `3.9.6` / `925`；native 库 18 个；包里的 `classes4.dex` 与构建一致；7 个静态测试通过；`final_override_scan` 0 处；模拟器 API 37 上 ART 校验 0 错误；模拟器上先装 rc.13 再 `install -r` 4.0.0 成功（首次安装时间不变，是原地升级；系统记录了新旧两个证书），之后再装 rc.13 被拒绝（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）；密码泄漏检查 0。Fold 8 真机上的覆盖安装待用户确认。
+- 脚本：`scripts/build_signed.sh` 默认只用新证书签名；设了 `SHARE_SIGNING_LINEAGE` 和 `SHARE_OLD_KEYSTORE_PASSWORD` 时，按 4.0.0 的方式新旧证书一起签（只用于重签过渡版）；`SHARE_BUILD_VERSION` 可以直接写完整版本号，例如 `4.0.1-rc.1`。
+- 验证（Claude）：2026-11-25 签名，APK 32,197,732 字节，SHA-256 `ef39ef71…df32377`。v1 / v2 / v3 验证通过，v3 带轮换证明（旧 `4abaeb3c…` → 新 `963a9107…`，旧证书 rollback = false）；包内 versionName / versionCode 仍是 `3.9.6` / `925`；native 库 18 个；包里的 `classes4.dex` 与构建一致；7 个静态测试通过；`final_override_scan` 0 处；模拟器 API 37 上 ART 校验 0 错误；模拟器上先装 rc.13 再 `install -r` 4.0.0 成功（首次安装时间不变，是原地升级；系统记录了新旧两个证书），之后再装 rc.13 被拒绝（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）；密码泄漏检查 0。真机：2026-11-25 17:33 在 Fold 8（Android 17）上从 rc.13 覆盖安装 4.0.0 成功，首次安装时间不变，系统记录了新旧两个证书，机上 `base.apk` 哈希一致；打开后直接进首页，登录保留，没有崩溃。
 - 已知问题：
   - 只在 Galaxy Z Fold 8 上做过真机验收，普通手机（OnePlus 12）没有单独验收。
   - F4 竖屏刚进详情时第一下滑动偏难（R07 ★Q1），本版没改。

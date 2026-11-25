@@ -385,9 +385,9 @@ rc.11 真机上点视频就崩溃（R07 第 34 项）：A 组给 `MediaPlayerAct
 - 4.0.0 = `3.9.6-foldable.1-rc.13` 的内容 + 新签名。代码和资源没有改，只有 `assets/foldable_version.txt` 变成 `4.0.0`。
 - 新证书：`signing/Share_release.keystore`，别名 `share-release`，RSA 4096，CN=Share Foldable，证书 SHA-256 `963a9107287a1992e8b6b4693f15caa7d441a0e0e3f46d92850730f8bda6e899`。
 - 轮换证明：`signing/Share_rotation.lineage`，由旧证书（`share-floating`，`4abaeb3c…5bbe75`）签发。旧证书保留 installed-data / shared-uid / permission / auth 权限，**rollback = false**。
-- 签名方式（`scripts/build_signed.sh`）：旧证书签 v1 / v2，`--next-signer` 新证书签 v3，`--lineage` 加 `--rotation-min-sdk-version 28`。
+- 4.0.0 的签名方式：旧证书签 v1 / v2，`--next-signer` 新证书签 v3，`--lineage` 加 `--rotation-min-sdk-version 28`。
 - 要记住的边界：
-  1. 以后每次签名都要新旧两把 key 和轮换证明，三样缺一不可；丢了新 key，已安装的 4.0.0 就再也不能升级。
-  2. Android 9 及以上，用旧 API `GET_SIGNATURES` 读到的仍是最早的旧证书（系统为了兼容这样设计），所以 App 里按签名做的检查行为不变。
+  1. 4.0.1 起只用新 key 签名（用户 2026-11-25 决定），不带轮换证明。旧 key 和轮换证明只在重签 4.0.0 这种过渡版时用（`SHARE_SIGNING_LINEAGE`、`sign_and_verify.ps1 -Bridge`）。丢了新 key，已安装的版本就再也不能升级。
+  2. 4.0.0 在 Android 9 及以上，用旧 API `GET_SIGNATURES` 读到的仍是最早的旧证书（系统为了兼容这样设计）。4.0.1 起不带轮换证明，升级后系统不再记录旧证书（模拟器实测 `past signatures` 变空），读到的就是新证书；4.0.1 真机验收时要确认登录等功能正常。
   3. APK 内的 `versionName` / `versionCode` 仍是 `3.9.6` / `925`。
 - 签名结果：APK 32,197,732 字节，SHA-256 `ef39ef71acd984196030a118cebb484d134f64349b605dd8e7eec22f3df32377`。模拟器 API 37 上 rc.13 → 4.0.0 `install -r` 成功（`firstInstallTime` 不变），`dumpsys package` 里 `past signatures` 有新旧两层；随后 rc.13 覆盖安装被拒（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）。

@@ -63,6 +63,7 @@
   - Android 9 及以上，系统通过 v3 里的轮换证明，确认新证书由旧证书授权；
   - Android 8.1 及以下只看 v1 / v2 签名，这部分仍用旧证书签。
 - 装了 4.0.0 之后，在 Android 9 及以上，旧证书签的包不能再覆盖安装。旧证书早已随上游仓库公开，这样别人就不能用它冒充本项目推送更新。Android 8.1 及以下没有这层保护，请只从本项目 Releases 下载。
+- 4.0.1 起只用新证书签名，不再带轮换证明。还停在 rc 版或上游悬浮导航版的手机，要先装 4.0.0 再升级，或者卸载后重装。
 - 原版 Share，或者用其他证书签名的版本，要先卸载再安装；卸载会清除应用的本地数据，请提前备份。
 
 悬浮导航基线：[下载 Share_floating_navigation_ui_fixed.apk](https://github.com/Zelayan/share/releases/download/v3.9.6-floating-navigation.3/Share_floating_navigation_ui_fixed.apk)（[Release 说明](https://github.com/Zelayan/share/releases/tag/v3.9.6-floating-navigation.3)）
@@ -89,14 +90,13 @@ shasum -a 256 output/release/Share_floating_navigation_ui_fixed.apk
 
 - Java Runtime / JDK
 - Android SDK Build Tools 36.0.0，或通过 `BUILD_TOOLS_DIR` 指定其他包含 `zipalign`、`apksigner` 的版本
-- 签名材料，放在 `signing/`：新证书 `Share_release.keystore`；有轮换证明 `Share_rotation.lineage` 时，还要旧证书 `Share_floating_navigation.keystore`（它签 v1 / v2，并为新证书作证）
+- 签名材料，放在 `signing/`：`Share_release.keystore`。4.0.1 起只用这一把；只有重签 4.0.0 这种过渡版时，才需要旧证书和轮换证明（见 `scripts/build_signed.sh` 开头的说明）
 
 仓库已包含 apktool 2.9.3 和统一构建脚本。将签名材料放在 `signing/` 后，通过环境变量传入密码和本次的项目版本号：
 
 ```sh
 export ANDROID_SDK_ROOT=/path/to/android-sdk
 export SHARE_KEYSTORE_PASSWORD='new-keystore-password'
-export SHARE_OLD_KEYSTORE_PASSWORD='old-keystore-password'   # 只有带轮换证明时需要
 export SHARE_BUILD_VERSION=4.0.1-rc.1
 scripts/build_signed.sh
 ```
