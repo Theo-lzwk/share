@@ -1,0 +1,928 @@
+#!/bin/sh
+set -eu
+project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$project_dir/decoded/share_full"
+test -s classes4.dex
+rg -Fq 'android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED' AndroidManifest.xml
+rg -Fq 'ui.adaptive.HomeLayout' res/layout/b5.xml
+for name in b6 b7; do
+    rg -Fq 'ui.adaptive.DetailLayout' "res/layout/$name.xml"
+done
+for id in pv aeq content zq; do
+    rg -Fq "android:id=\"@id/$id\"" res/layout/b7.xml
+done
+rg -Fq 'GalleryLayout' res/layout/f6.xml
+resize=$(sed -n '/^\.method public onSizeChanged(IIII)V/,/^\.end method/p' smali/com/davemorrissey/labs/subscaleview/SubsamplingScaleImageView.smali)
+for symbol in '->pendingScale:' '->viewToSourceCoord(FF)' '->sPendingCenter:'; do
+    printf '%s\n' "$resize" | rg -Fq -- "$symbol"
+done
+rg -Fq 'Embedding;->install' smali/com/hengye/share/module/base/BaseApplication.smali
+rg -Fq 'android:title="折叠屏与大屏"' res/xml/g.xml
+fold_page=res/xml/fold_settings.xml
+fold_fragment=smali_classes3/com/hengye/share/ui/adaptive/FoldSettingsFragment.smali
+rg -Fq 'android:key="fold_split_mode"' "$fold_page"
+rg -Fq 'SplitPreference;->select' "$fold_fragment"
+rg -Fq 'DetailLayout$CommentTabs;' smali/com/hengye/share/module/statusdetail/StatusDetail2Activity.smali
+rg -Fq 'DetailLayout;->openComments' smali/Nh.1.smali
+rg -Fq 'AdaptiveWindow.useRail' "$project_dir/adaptive/HomeLayout.java"
+for bar in FloatingNavigationBarDelegate FloatingStatusActionBarDelegate; do
+    rg -Fq 'AdaptiveWindow;->bottomInset' "smali_classes3/com/hengye/share/ui/widget/third/$bar.smali"
+done
+home="$project_dir/adaptive/HomeLayout.java"
+glass="$project_dir/adaptive/GlassCapsule.java"
+for key in nav_style glass_effect; do
+    rg -Fq "android:key=\"$key\"" "$fold_page"
+    rg -Fq "\"$key\"" "$project_dir/adaptive/SplitPreference.java"
+    rg -Fq "\"$key\"" "$home"
+done
+rg -Fq 'GlassCapsule;->apply' smali_classes3/com/hengye/share/ui/widget/third/FloatingNavigationBarDelegate.smali
+rg -Fq 'RenderEffect.createBlurEffect' "$glass"
+rg -Fq 'AdaptiveWindow.dp(this,20)' "$project_dir/adaptive/NavigationRow.java"
+for icon in home mail local_fire_department search edit menu right_panel_close right_panel_open; do
+    for variant in "" "_filled"; do
+        icon_file="res/drawable/fold_ic_${icon}${variant}.xml"
+        rg -Fq 'android:viewportHeight="960"' "$icon_file"
+        rg -Fq 'android:translateY="960"' "$icon_file"
+        rg -Fq 'android:pathData="M' "$icon_file"
+    done
+done
+rg -Fq 'fold_ic_right_panel_close' "$project_dir/adaptive/DetailControls.java"
+test ! -e res/drawable/fold_panel_close.xml
+rg -Fq 'new NavItem[4]' "$home"
+if rg -q '菜单|发布' "$home" "$project_dir/adaptive/NavItem.java"; then
+    echo 'Rail should contain only the four icon destinations' >&2
+    exit 1
+fi
+rg -Fq 'app:rc="aa2|mx|abt"' res/layout/ah.xml
+rg -Fq 'TopBar;->install' smali/com/hengye/share/module/status/StatusActivity.smali
+rg -Fq -- '->messageReminder:Z' smali/com/hengye/share/ui/widget/third/CustomBottomBar.smali
+media=smali/com/hengye/share/ui/widget/image
+viewer=smali/com/davemorrissey/labs/subscaleview/SubsamplingScaleImageView
+test -s "$project_dir/adaptive/MediaSizes.java"
+rg -Fq 'FeedMedia;->single' "$media/StatusSingleImageView.smali"
+rg -Fq 'useFeedMeasure()V' 'smali/Gg$O00000oO.2.smali'
+rg -Fq 'FeedMedia;->single' smali/com/hengye/share/sina/view/ResizeImageView.smali
+for card in smali/lr.1.smali smali_classes2/pr.2.smali; do
+    rg -Fq -- '->feedWidth:I' "$card"
+    rg -Fq -- '->isLong(II)Z' "$card"
+done
+rg -Fq 'FeedMedia;->measureGrid' "$media/GridGalleryView.smali"
+for hook in fitScale longImageScale configureGallery 'MediaSizes;->maximum'; do
+    rg -Fq "$hook" "$viewer.smali"
+done
+rg -Fq 'configureGallery' 'smali/gm$O000000o.smali'
+rg -Fq 'toggleControls' "$viewer"'$2.smali'
+rg -Fq 'FeedMedia;->insetControls' smali/com/hengye/share/module/media/MediaPlayerActivity.smali
+rg -Fq 'FeedMedia;->videoSpec' smali/com/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout.smali
+rg -Fq '.super LooOoO0o;' smali/ooOoOOO.104.smali
+rg -Fq 'AdaptiveWindow$BubbleSize;->bind' smali/ooOoO0o.53.smali
+rg -Fq 'parent.addOnLayoutChangeListener(resize)' "$project_dir/adaptive/AdaptiveWindow.java"
+login="$project_dir/adaptive/LoginCard.java"
+rg -Fq 'LoginCard.install(a, decor)' "$project_dir/adaptive/AdaptiveWindow.java"
+rg -Fq 'return 480;' "$login"
+rg -Fq 'case SSO + "WeiboWebAuthorizeActivity": return 600;' "$login"
+rg -Fq 'SOFT_INPUT_MASK_ADJUST' "$login"
+# Hash the reviewed C baseline, including inner classes, independent of checkout line endings.
+export LC_ALL=C
+baseline=7ad7f4211f9416bf6fd884d07098432fbca88650db3afba4a9015d782af4616b
+pages='sso/ThirdPartyLoginActivity sso/WeiboWebAuthorizeActivity sso/WeiboVerifiedCodeActivity sso/WeiboSafetyVerifyActivity sso/WeiboSmsVerifyActivity accountmanage/AccountManageActivity'
+for page in $pages; do
+    rg -Fq "${page##*/}\"" "$login"
+    test -s "smali/com/hengye/share/module/$page.smali"
+done
+actual=$(for page in $pages; do
+    for file in smali/com/hengye/share/module/"$page"*.smali; do
+        printf '%s\n' "$file"
+        tr -d '\r' < "$file"
+    done
+done | sha256sum)
+test "${actual%% *}" = "$baseline" || { echo 'Login Activity smali differs from the reviewed baseline' >&2; exit 1; }
+adaptive="$project_dir/adaptive"
+rg -Fq 'int w = size[0], h = size[1], sw = size[2]' "$adaptive/AdaptiveWindow.java"
+test "$(rg -c 'smallestScreenWidthDp' "$adaptive/AdaptiveWindow.java")" = 1
+rg -Fq 'cfgSw=" + c.smallestScreenWidthDp' "$adaptive/AdaptiveWindow.java"
+if rg -q 'smallestScreenWidthDp|screenWidthDp|screenHeightDp' "$adaptive" -g '*.java' -g '!AdaptiveWindow.java'; then exit 1; fi
+for src in SplitPreference DetailLayout Embedding; do
+    rg -Fq 'AdaptiveWindow.canSplit(' "$adaptive/$src.java"
+done
+rg -Fq 'SplitPreference.ratio(' "$adaptive/DetailLayout.java"
+rg -Fq 'Orientation;->install(Landroid/app/Activity;)V' smali/oOo0OOoO.19.smali
+rg -Fq 'postResize(content, resize)' "$adaptive/AdaptiveWindow.java"
+rg -Fq 'postResize(root, resize)' "$adaptive/AdaptiveWindow.java"
+rg -Fq 'host.post(resize)' "$adaptive/AdaptiveWindow.java"
+rg -Fq 'addOnGlobalLayoutListener(card::schedule)' "$login"
+rg -Fq 'content.post(resize)' "$login"
+# B1: the old helper creates acw, pads the Coordinator and overlays acx. Only home bypasses it.
+status_activity=smali/com/hengye/share/module/status/StatusActivity.smali
+rg -Fq 'HomeLayout;->edgeToEdge(Landroid/app/Activity;Landroid/view/ViewGroup;)V' "$status_activity"
+if rg -Fq 'LoOoo00O0;->O000000o(Landroid/app/Activity;Landroid/view/ViewGroup;II)V' "$status_activity"; then exit 1; fi
+rg -Fq 'android:fitsSystemWindows="false"' res/layout/b4.xml
+rg -Fq 'app:oi="@null"' res/layout/b4.xml
+rg -Fq 'ui.adaptive.HomeFeed' res/layout/b5.xml
+rg -Fq 'setClipToPadding(false)' "$adaptive/HomeFeed.java"
+clip_line=$(rg -n -F 'clipShape(c,clip,' "$glass" | cut -d: -f1)
+blur_line=$(rg -n -F 'if (sampled) backdrop.draw(c)' "$glass" | cut -d: -f1)
+test "$clip_line" -lt "$blur_line"
+rg -Fq 'c.clipPath(path)' "$glass"
+rg -Fq 'GlassCapsule.clipShape' "$adaptive/NavigationRow.java"
+rg -Fq 'headerGlass.configureTop(status,glass && !degraded,surface)' "$home"
+rg -Fq 'background.configure(bar,capsule,glass && !degraded,surface)' "$home"
+rg -Fq 'if (lastFrame == frame) return' "$glass"
+rg -Fq 'child.setTranslationY(extra)' "$adaptive/HomeFeed.java"
+rg -Fq 'railAvatar.setOnClickListener(v -> tabs.openDrawer())' "$home"
+rg -Fq 'rail ? home.railAvatar : drawer' "$adaptive/TopBar.java"
+rg -Fq 'nav.addView(header,' "$adaptive/DrawerStyle.java"
+rg -Fq 'outline.setRoundRect(-radius' "$adaptive/DrawerStyle.java"
+if rg -q 'android:scrollbars="(vertical|horizontal)|name="android:scrollbars">(vertical|horizontal)' res; then exit 1; fi
+rg -Fq 'addOnGlobalLayoutListener(() -> hideScrollbars(decor))' "$adaptive/AdaptiveWindow.java"
+for web in smali/com/hengye/share/ui/widget/ShareWebView.smali smali/OooOoO0.26.smali smali_classes2/Hia.smali; do
+    # Every platform constructor must initialize its receiver before the presentation hook.
+    awk '/invoke-direct .*Landroid\/webkit\/WebView;-><init>/ {
+        calls++
+        receiver=$0
+        sub(/^.*\{/, "", receiver)
+        sub(/,.*/, "", receiver)
+        do { if (getline <= 0) exit 1 } while ($0 ~ /^[[:space:]]*$/)
+        if (!index($0,"invoke-static {" receiver "}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->hideScrollbar(Landroid/view/View;)V")) exit 1
+    } END { if (!calls) exit 1 }' "$web"
+done
+# C: all decoded definitions of the Material scrollable minimum, including qualifiers.
+g8=$(rg --no-ignore '<dimen name="g8">' res/values* -g '*.xml')
+test -n "$g8"
+if printf '%s\n' "$g8" | rg -v 'name="g8">72(\.0)?(dip|dp)</dimen>'; then exit 1; fi
+for detail in StatusDetailActivity StatusDetail2Activity; do
+    page="smali/com/hengye/share/module/statusdetail/$detail.smali"
+    rg -Fq 'DetailLayout;->installMenu' "$page"
+    if rg -Fq 'SplitPreference;->addMenu' "$page"; then exit 1; fi
+done
+for hook in SHOW_AS_ACTION_ALWAYS fold_ic_right_panel_open SplitPreference.cycle setContentDescription; do
+    rg -Fq "$hook" "$adaptive/DetailControls.java"
+done
+if rg -q '(TextView|Button|View) commentCount|setOnClickListener|new (Button|ImageButton)|dp\(24\).*GONE' "$adaptive/DetailLayout.java"; then exit 1; fi
+test ! -e "$adaptive/SplitHandle.java"
+if rg -q 'SplitHandle|handle\.' "$adaptive/DetailLayout.java"; then exit 1; fi
+for tag in settings messages settings-placeholder; do
+    rg -Fq "\"$tag\".equals(tag)" "$adaptive/Embedding.java"
+done
+for hook in getSplitRuleTag getParentWindowMetrics setClearTop 'setSticky(false)'; do rg -Fq "$hook" "$adaptive/Embedding.java"; done
+if rg -q 'SplitPreference|"off"' "$adaptive/Embedding.java"; then exit 1; fi
+rg -Fq 'SettingsPlaceholderActivity" android:exported="false"' AndroidManifest.xml
+rg -q 'StatusPublishActivity".*android:theme="@style/FoldPublishTheme"' AndroidManifest.xml
+rg -Fq 'name="android:windowIsTranslucent">true' res/values/styles.xml
+rg -Fq '0x33000000' smali/com/hengye/share/module/publish/StatusPublishActivity.smali
+rg -Fq 'LoOoOo000;->O00000Oo(Landroid/content/Context;)' "$fold_fragment"
+rg -Fq 'SettingsSelection;->select(Landroid/app/Activity;Ljava/lang/CharSequence;)V' smali/Xb.1.smali
+for page in SettingActivity SettingChildActivity; do
+    rg -Fq 'Embedding;->isEmbedded(Landroid/app/Activity;)Z' "smali/com/hengye/share/module/setting/$page.smali"
+done
+rg -Fq 'activity.setTranslucent(quick)' "$adaptive/PublishWindow.java"
+publish=smali/com/hengye/share/module/publish/StatusPublishActivity.smali
+test "$(rg -Fc 'PublishWindow;->configure(Landroid/app/Activity;Z)V' "$publish")" = 2
+if rg -Fq 'Ldta;->' "$publish"; then exit 1; fi
+# R02 D: frame the actual feed cells and keep the independent SSIV scale path.
+rg -Fq 'MediaFrame;->divider' smali/Ag.1.smali
+card_branch=$(sed -n '/^    :cond_3$/,/^    :goto_0$/p' smali/Ag.1.smali)
+for hook in 'iget-boolean p1, p2, LTg;->O0000O0o:Z' 'if-nez p1, :cond_4' 'LAg;->cardDivider'; do
+    printf '%s\n' "$card_branch" | rg -Fq -- "$hook"
+done
+card_branch=$(sed -n '/^.method public static cardDivider(/,/^.end method/p' smali/Ag.1.smali)
+for hook in 'MediaFrame;->plainDivider(Landroid/view/View;)V' 'LoOoOooO;->O00O0Oo:I' \
+        'getIntrinsicHeight()I' 'mul-double v1, v1, v5' 'setBackground(Landroid/graphics/drawable/Drawable;)V'; do
+    printf '%s\n' "$card_branch" | rg -Fq -- "$hook"
+done
+rg -Fq 'dividers.remove(line)' "$adaptive/MediaFrame.java"
+rg -Fq 'context.getPackageName() + "_preferences"' "$adaptive/GalleryLayout.java"
+rg -Fq 'getBoolean("click_photo_back", true)' "$adaptive/GalleryLayout.java"
+# Hash the reviewed SSIV sources, including all inner classes, with normalized line endings.
+ssiv_hash=$(cat "$viewer"*.smali | tr -d '\r' | sha256sum)
+test "${ssiv_hash%% *}" = 30a0462352e9c2229a783ef94efe242d094c2ce4dff6651308504a1d999ea85e
+for c in 0xffe6e1e5 0xff2b2930 0x1fffffff 0x1f000000; do rg -Fq "$c" "$adaptive/MediaFrame.java"; done
+for v in GridGalleryView StatusSingleImageView FeedRatio FeedCard FeedImage FeedThumbnail; do
+    rg -Fq 'MediaFrame;->finish' "$media/$v.smali"
+done
+rg -Fq 'PhotoZoom;->configure' smali/Em.smali
+rg -Fq 'scaleAt(FFF)V' smali/com/hengye/share/ui/widget/third/CustomPhotoView.smali
+rg -Fq '(long)ih >= 3L * iw || (double)ih * w >= 2.0 * h * iw' "$adaptive/MediaSizes.java"
+rg -Fq 'Math.max(2, 3 * initial)' "$adaptive/MediaSizes.java"
+for hook in 'CORNER_BUTTONS = true' 'Gravity.RIGHT' 'glass.capture(pager,button' 'info.height + bottom'; do
+    rg -Fq "$hook" "$adaptive/GalleryLayout.java"
+done
+launch=$(sed -n '/^\.method public startActivityForResult(/,/^\.end method/p' smali/oOo0OOoO.19.smali)
+for hook in 'iget-boolean v0, p0, LoOo0OOoO;->O0000ooO:Z' \
+        'iput-boolean v0, p0, LoOo0OOoO;->O0000ooO:Z' \
+        'Embedding;->allowLaunch(Landroid/app/Activity;Z)Z'; do
+    printf '%s\n' "$launch" | rg -Fq -- "$hook"
+done
+attach=$(sed -n '/^\.method public O000000o(Landroid\/content\/Context;)Landroid\/content\/Context;/,/^\.end method/p' smali/O000oo0.3.smali)
+if printf '%s\n' "$attach" | rg -q -- '->(orientation|screenWidthDp|screenHeightDp|smallestScreenWidthDp):'; then exit 1; fi
+layout_bits=$(printf '%s\n' "$attach" | tr -d '\r' | sed -n '/^    :cond_e$/,/^    :cond_13$/p' | rg 'and-int')
+if printf '%s\n' "$layout_bits" | rg -qv '0x(c0|300)$'; then exit 1; fi
+for kept in '->setLocales(' '->fontScale:F' '->densityDpi:I' '->uiMode:I'; do
+    printf '%s\n' "$attach" | rg -Fq -- "$kept"
+done
+language=smali_classes2/oooooOo.3.smali
+if rg -Fq -- '->setTo(' "$language"; then exit 1; fi
+rg -Fq 'LoOoOO000;->O000000o(Landroid/content/res/Configuration;Ljava/util/Locale;)V' "$language"
+rg -Fq 'Configuration c = a.getResources().getConfiguration()' "$adaptive/AdaptiveWindow.java"
+for hook in 'syncRootBackground();' 'state.newDrawable(themedRoot.getResources()' \
+        'bounds.right != width || bounds.bottom != height' 'homeBackground.setBounds(0, 0, width, height)'; do
+    rg -Fq "$hook" "$home"
+done
+# R03 B: preference defaults, child routing and per-pane theme/dimensions.
+rg -q 'key="fast_scroll_indicator"[^>]*defaultValue="false"' res/xml/k.xml
+fast=$(sed -n '/^\.method public static O000oOO0()Z/,/^\.end method/p' smali/_b.1.smali)
+for part in 'const/4 v0, 0x0' 'const-string v1, "fast_scroll_indicator"' 'invoke-static {v1, v0}, LoOoOO000;->O000000o(Ljava/lang/String;Ljava/lang/Boolean;)'; do
+    printf '%s\n' "$fast" | rg -Fq "$part"
+done
+if rg -q 'CustomPreferenceCategory android:title="折叠屏与大屏"|key="(fold_split_mode|nav_style|glass_effect)"' res/xml/g.xml; then exit 1; fi
+sed -n '/android:title="@string\/awq"/,/<\/com.*CustomPreferenceCategory>/p' res/xml/g.xml |
+    tail -2 | rg -q 'fold_display_settings.*分栏比例、底栏样式、玻璃效果'
+rg -Fq 'const-class v0, Lcom/hengye/share/ui/adaptive/FoldSettingsFragment;' smali/Xb.1.smali
+rg -Fq '"fold_settings"' "$fold_fragment"
+rg -Fq 'Resources;->getIdentifier' "$fold_fragment"
+rg -Fq 'SplitPreference$ChoiceDialog;' "$fold_fragment"
+rg -Fq 'limitSettingsWidth(activity, dialog.getWindow())' "$adaptive/ChoicePopup.java"
+rg -Fq 'settingsLimit(decor.getWidth(), available, windowPx)' "$adaptive/ChoicePopup.java"
+rg -Fq 'window.setLayout(original, window.getAttributes().height)' "$adaptive/ChoicePopup.java"
+theme=smali/oOoOooO.86.smali
+rg -Fq 'SettingsPlaceholderActivity;->palette(III)V' "$theme"
+for hook in 'palette(int theme, int surface, int text)' 'getIdentifier("actionBarSize"' \
+        'BarColors.paintPlaceholder(toolbar,surface)' 'BarColors.status(this,surface)' 'content.setFitsSystemWindows(true)'; do
+    rg -Fq "$hook" "$adaptive/SettingsPlaceholderActivity.java"
+done
+rg -Fq 'BarColors;->palette(III)V' "$theme"
+for entry in smali/Je.1.smali smali_classes2/sk.2.smali; do
+    rg -Fq -- '->applyManualTheme(LO000oO0O;Ljava/lang/String;)V' "$entry"
+done
+test "$(rg -Fc -- '->applyManualTheme(LO000oO0O;Ljava/lang/String;)V' smali/Kk.smali)" = 3
+rg -Fq -- '->manualModeChange(Landroid/content/Context;Z)V' smali/oOoooooo.61.smali
+sed -n '/^.method public static manualModeChange/,/^\.end method/p' "$theme" | rg -Fq 'LoOoOO000;->O0000ooO()V'
+for hook in 'auto_night_mode_follow_system' 'prefs.edit().putBoolean(FOLLOW_SYSTEM, false)' '已关闭“夜间模式跟随系统”'; do
+    rg -Fq "$hook" "$adaptive/ManualTheme.java"
+done
+test "$(rg -Fc -- '->refreshFollowSwitch()V' smali_classes2/rc.1.smali)" = 2
+if rg -q 'SettingsPlaceholderActivity".*android:theme=' AndroidManifest.xml; then exit 1; fi
+for hook in 'setBackgroundDrawable(new ColorDrawable(surface))' 'hint.setBackgroundColor(surface)'; do
+    rg -Fq "$hook" "$adaptive/SettingsPlaceholderActivity.java"
+done
+rg -Fq 'android:layout_height="?actionBarSize"' res/layout/rg.xml
+rg -Fq '<dimen name="q_">56.0dip</dimen>' res/values/dimens.xml
+rg -Fq '<dimen name="q_">64.0dip</dimen>' res/values-sw600dp/dimens.xml
+rg -Fq 'if (settingBar) refreshSettingsBar(a)' "$adaptive/AdaptiveWindow.java"
+# R03 C: duplicate a_r IDs are legal. All entry points must search by type.
+detail_src="$adaptive/DetailLayout.java"
+for method in key openComments installMenu; do
+    sed -n "/public static .* $method(/,/^    }/p" "$detail_src" | rg -Fq 'findDetail('
+done
+rg -Fq 'root instanceof DetailLayout' "$detail_src"
+rg -Fq 'findDetail(parent.getChildAt(i))' "$detail_src"
+if rg -Fq '"a_r"' "$detail_src"; then exit 1; fi
+
+# Only the detail header and its single-page equivalent opt into this style.
+test "$(rg --no-ignore -l 'ui.adaptive.DetailTabStrip' res -g '*.xml' | wc -l)" -eq 2
+for layout in b7 ba; do
+    row=$(rg 'DetailTabStrip.*@id/aeq' "res/layout/$layout.xml")
+    for attr in 'a1n="aa8"' 'a1a="start"' 'a1m="0dp"' 'a1r="0dp"' 'a1q="0dp"' 'a1h="false"'; do
+        printf '%s\n' "$row" | rg -Fq "$attr"
+    done
+done
+for layout in b5 ac an; do rg -q 'CommonTabLayout.*@id/aeq' "res/layout/$layout.xml"; done
+tab_style="$adaptive/DetailTabStyle.java"
+for name in se qj rf; do rg -Fq "getIdentifier(\"$name\", \"drawable\"" "$tab_style"; done
+for hook in 'cellEdge(width,count,inset,i+1)' 'getIdentifier("eo", "dimen"' 'countMode(available,' 'dp(label, 18)' 'dp(label, 6)' 'label.getCurrentTextColor()'; do
+    rg -Fq "$hook" "$tab_style"
+done
+tab_strip=smali_classes3/com/hengye/share/ui/adaptive/DetailTabStrip.smali
+rg -Fq 'DetailTabStyle;->prepare(Landroid/widget/HorizontalScrollView;I)V' "$tab_strip"
+rg -Fq 'DetailTabStyle;->indicator(Landroid/view/View;)Landroid/graphics/RectF;' smali/oO0o0O00.2.smali
+rg -Fq 'openComments(Landroid/view/View;I)Z' smali/kg.3.smali
+rg -Fq '!layout.collapsed && commentCount == 0' "$detail_src"
+rg -Fq 'post(applyActionBounds)' "$detail_src"
+rg -Fq 'if (actionBoundsMatch(lp)) return;' "$detail_src"
+rg -Fq '.method public getTabMaxWidth()I' "$tab_strip"
+drawer="$adaptive/DrawerStyle.java"
+rg -Fq 'drawerBackground = new DrawerSurface()' "$drawer"
+rg -Fq 'public int getOpacity() { return PixelFormat.TRANSLUCENT; }' "$drawer"
+rg -Fq 'nav.setLayerType(View.LAYER_TYPE_HARDWARE, null)' "$drawer"
+rg -Fq 'outline.setRoundRect(-radius,0,v.getWidth(),v.getHeight(),radius)' "$drawer"
+rg -Fq 'nav.setClipToOutline(true)' "$drawer"
+if rg -q 'setCornerRadi(us|i)' "$drawer"; then exit 1; fi
+if rg -Fq 'navigation.setBackgroundColor' "$drawer"; then exit 1; fi
+test "$(rg -Fc 'LQe;->bindDivider(Ltg;I)V' smali/Qe.1.smali)" = 2
+bind=$(sed -n '/^.method private bindDivider(Ltg;I)V/,/^\.end method/p' smali/Qe.1.smali)
+for hook in 'L_b;->O00O0oo0()Z' 'LAg;->cardDivider' 'MediaFrame;->divider'; do
+    printf '%s\n' "$bind" | rg -Fq -- "$hook"
+done
+popup=smali/ooo0o0.15.smali
+rg -Fq 'GroupMenu;->show(Landroid/widget/PopupWindow;Landroid/view/View;)I' "$popup"
+if rg -Fq -- '->setWidth(I)V' "$popup"; then exit 1; fi
+for hook in 'AdaptiveWindow.window(anchor)' 'column.getLocationInWindow' 'setOutsideTouchable(true)' \
+        'popup.showAsDropDown' 'home.menuBackdrop()' 'canvas.clipPath(path)'; do
+    rg -Fq "$hook" "$adaptive/GroupMenu.java"
+done
+menu="$adaptive/GroupMenu.java"
+card_ctor=$(sed -n '/Card(HomeLayout home) {/,/^        }/p' "$menu")
+printf '%s\n' "$card_ctor" | rg -Fq 'GlassCapsule.apply(this,dark())'
+menu_draw=$(sed -n '/public void draw(Canvas canvas)/,/^        }/p' "$menu")
+if printf '%s\n' "$menu_draw" | rg -q 'GlassCapsule.apply|configure(Top|Menu)|setBackground|setClipToOutline|invalidateOutline|setElevation'; then exit 1; fi
+rg -Fq 'setDefaultFocusHighlightEnabled(false)' "$menu"
+rg -Fq 'fallbackAlpha = enabled ? 217 : 255' "$glass"
+rg -Fq 'columns(width / grid.getResources().getDisplayMetrics().density)' "$menu"
+test "$(rg -Fc 'invoke-static {v1, v0}, Looo0o0;->updateGridColumns' "$popup")" = 2
+sed -n '/^\.method private static updateGridColumns(/,/^\.end method/p' "$popup" | awk '
+    /instance-of .*GridLayoutManager;/ {guard=NR}
+    /if-eqz v1, :done/ {branch=NR}
+    /check-cast .*GridLayoutManager;/ {cast=NR}
+    /GroupMenu;->gridColumns\(Landroid\/view\/View;I\)I/ {calc=NR}
+    /GridLayoutManager;->O0000o00\(I\)V/ {setter=NR}
+    /^    :done/ {skip=NR}
+    END {exit !(guard && guard<branch && branch<cast && cast<calc && calc<setter && setter<skip)}'
+rg -Fq 'titleLeft(toolbar,tabs) : drawer.getRight()' "$adaptive/TopBar.java"
+if rg -Fq '(toolbar.getWidth()-title.getWidth())/2' "$adaptive/TopBar.java"; then exit 1; fi
+# D1: the pager inherits the full stream width; horizontal gutters belong to the list.
+rg -q 'CommonViewPager.*@id/apl.*android:layout_width="fill_parent"' res/layout/ga.xml
+[ ! -e res/layout/ef.xml ]
+rg -Fq 'stream.leftMargin = wide ? 0 : safeStart' "$home"
+rg -Fq 'stream.rightMargin = safeEnd' "$home"
+rg -Fq 'view.setPadding(left,base[1]+extra,right' "$adaptive/HomeFeed.java"
+rg -Fq 'list.setClipToPadding(false)' "$adaptive/FeedColumns.java"
+rg -Fq 'AVATAR = 40, AVATAR_COLUMN = 52, AVATAR_TARGET = 48' "$adaptive/FeedColumns.java"
+rg -Fq 'MORE_ICON = 20, MORE_TARGET = 40' "$adaptive/FeedColumns.java"
+rg -Fq 'ui.adaptive.FeedRow' res/layout/kp.xml
+row="$adaptive/FeedRow.java"
+if rg -q '(^|[^.[:alnum:]_])setPadding(Relative)?\(|this\.setPadding|horizontalPadding\(this|quote\.(getChildAt|setPadding)' "$row"; then exit 1; fi
+rg -Fq 'child==quote || child==text || child instanceof TextView' "$row"
+rg -Fq 'needsMargins(lp.getMarginStart(),lp.getMarginEnd(),lp.leftMargin,lp.rightMargin,start,end)' "$row"
+rg -Fq 'lp.leftMargin=start' "$row"
+rg -Fq 'lp.rightMargin=end' "$row"
+rg -Fq 'ui.adaptive.QuoteBlock android:orientation="vertical" android:id="@id/acu"' res/layout/kp.xml
+rg -Fq 'MediaFrame.attachQuote(this)' "$adaptive/QuoteBlock.java"
+quote_src="$adaptive/QuoteBlock.java"
+rg -Fq 'static final int RADIUS_DP = 12;' "$quote_src"
+rg -Fq 'static float radius(View view) { return 8 *' "$adaptive/MediaFrame.java"
+rg -Fq 'border.setStrokeWidth(Math.max(1,Math.round(density)))' "$quote_src"
+rg -Fq 'canvas.drawRoundRect(edge,r-half,r-half,border)' "$quote_src"
+rg -Fq 'public static int frameInset(int padding) { return Math.max(0,padding)/2; }' "$quote_src"
+rg -Fq 'feedRow() ? 0 : frameInset(getPaddingLeft())' "$quote_src"
+rg -Fq 'states.addState(StateSet.WILD_CARD,original)' "$quote_src"
+rg -Fq 'return dark ? 0x29ffffff : 0x1f000000;' "$adaptive/MediaFrame.java"
+if rg -Fq '0x0d000000' "$adaptive/MediaFrame.java"; then exit 1; fi
+if rg -Fq 'MediaFrame.radius(' "$quote_src"; then exit 1; fi
+rg -Fq 'boolean installed() { return header!=null; }' "$adaptive/FeedRow.java"
+rg -Fq 'base[0]+(posts ? geometry.left : gutter)' "$adaptive/HomeFeed.java"
+rg -Fq 'base[2]+(posts ? geometry.right : gutter)' "$adaptive/HomeFeed.java"
+rg -Fq 'base[0]+geometry.left, right=base[2]+geometry.right' "$adaptive/FeedColumns.java"
+rg -Fq 'more = named("vj")' "$adaptive/FeedRow.java"
+rg -Fq 'moveAction(more,top)' "$adaptive/FeedRow.java"
+rg -Fq 'header.addView(button,lp)' "$adaptive/FeedRow.java"
+rg -Fq 'getIdentifier("abc_ic_menu_overflow_material"' "$adaptive/FeedRow.java"
+for factory in smali/Qe.1.smali smali/lq.1.smali smali/ooOooOo0.45.smali; do
+    rg -Fq 'FeedRow;->enable(Landroid/view/View;)V' "$factory"
+done
+rg -Fq 'if-eq v1, v5, :divider_ready' smali/Qe.1.smali
+# SSIV and its inner classes are hashed together above. Pin the reviewed media sizing rules too.
+media_hash=$(tr -d '\r' < "$adaptive/MediaSizes.java" | sha256sum)
+test "${media_hash%% *}" = 7ac4030af724ca34667c90a7ba72fd0fa27e33852f5df3f56f227e3686fb6023
+# E: the clicked grid supplies live source keys and bounded, independent previews.
+gallery="$adaptive/GalleryLayout.java"
+entry=smali/com/hengye/share/module/util/image/GalleryActivity.smali
+for hook in 'while (drawable instanceof LayerDrawable)' 'layers.getDrawable(last)' 'drawable instanceof ColorDrawable' \
+        'drawable.getConstantState() == null' 'Thumbnails.ready.put(key,preview)' 'thumbnailKey()' 'else remember(image,key)' \
+        'Bitmap bitmap = thumbnail(key)' 'pages.selectImage(index)' 'useBack && (photo || AdaptiveWindow.window(gallery)[2] < 600)'; do
+    rg -Fq "$hook" "$gallery"
+done
+if rg -Fq 'if (strip.getChildCount() == count) return' "$gallery"; then exit 1; fi
+for hook in 'boolean loadThumbnail(int index, ImageView target)' 'else loading=pages.loadThumbnail(index,image)' \
+        'pages.clearThumbnail(image)' 'scroll.setPadding(dp(16),0,dp(16),0)' 'lp.leftMargin=i==0 ? 0 : dp(4)' \
+        'scrollTarget(padding+item.getLeft()' 'scroll.smoothScrollTo(target,0)' 'counter.setShadowLayer(dp(1)' \
+        'border.setStroke(dp(2),Color.WHITE)' 'android.text.TextUtils.equals(key,next)'; do
+    rg -Fq "$hook" "$gallery"
+done
+for hook in '.method public loadThumbnail(ILandroid/widget/ImageView;)Z' '.method public clearThumbnail(Landroid/widget/ImageView;)V' \
+        'L_b;->O00OOOo()Z' 'LMA;->O000000o(LoOo00;)LMA;' 'GalleryLayout;->pageChanged(Landroid/view/View;I)V'; do
+    rg -Fq "$hook" smali/Yl.smali
+done
+rg -Fq 'GalleryLayout;->remember(Landroid/widget/ImageView;Ljava/lang/String;)V' "$entry"
+rg -Fq 'thumbnailKey()Ljava/lang/String;' "$media/StatusImageView.smali"
+test "$(rg -Fc '"img_caption"' "$entry")" = 2
+rg -Fq 'GalleryLayout;->plainCaption(Ljava/lang/String;)Ljava/lang/String;' smali/Yl.smali
+rg -Fq 'iget-object v0, p0, LYl;->galleryCaption:Ljava/lang/String;' smali/Yl.smali
+if rg -Fq '.method public caption()' smali/bm.1.smali; then exit 1; fi
+# R05 A: scroll windows, separate gallery tint, and panel-local blur.
+rg -Fq 'duration - deadline > deadline' "$adaptive/BlurPolicy.java"
+rg -Fq 'late > 12 ? previous + 1 : 0' "$adaptive/BlurPolicy.java"
+rg -Fq 'now-lastMotion > 600) monitor.discardPartial()' "$home"
+rg -Fq 'bad >= BlurPolicy.LIMIT' "$home"
+rg -Fq 'galleryButton ? (dark ? 148 : 158) : 135' "$glass"
+rg -Fq 'galleryButton = true' "$glass"
+rg -Fq 'DetailLayout;->commentTheme(Landroid/view/View;Z)V' smali_classes3/com/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate.smali
+rg -Fq 'glass.capture(capable ? reader : comments' "$adaptive/DetailLayout.java"
+rg -Fq 'PublishWindow;->panel(Landroid/app/Activity;Landroid/view/View;I)V' "$publish"
+rg -Fq 'getBoolean("glass_effect",true)' "$adaptive/PanelBackdrop.java"
+rg -Fq 'PixelCopy.request(source,new Rect(region)' "$adaptive/PanelBackdrop.java"
+if rg -q 'setBackgroundBlurRadius|FLAG_BLUR_BEHIND' "$adaptive/PublishWindow.java" "$adaptive/PanelBackdrop.java"; then exit 1; fi
+# R05 B1: the menu shares a bottom-rounded contour and strokes only the open edge.
+rg -Fq 'cardEdge(stroke,.5f,0,w-.5f,h-.5f,radius-.5f)' "$menu"
+rg -Fq 'canvas.drawPath(stroke,border)' "$menu"
+if rg -Fq 'stroke.close()' "$menu"; then exit 1; fi
+rg -Fq 'outline.setConvexPath(menuShape)' "$glass"
+rg -Fq 'if (menuShape != null) c.clipPath(menuShape)' "$glass"
+rg -Fq 'c.clipRect(0,pad,getWidth(),getHeight())' "$adaptive/CapsuleShadow.java"
+rg -Fq 'canvas.clipRect(0,card.getTop()' "$menu"
+rg -Fq 'card.setTranslationY(slideOffset(' "$menu"
+rg -Fq 'shadow.follow(card,true,card.dark())' "$menu"
+rg -Fq 'AccelerateDecelerateInterpolator()' "$menu"
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.** { *; }' "$adaptive/r8.pro"
+animation=$(sed -n '/^\.method public final O000000o(Z)V/,/^\.end method/p' "$popup")
+for needle in 'GroupMenu;->slide(Landroid/view/View;ZJ)V' 'const-wide/16 v2, 0xfa' 'new-instance v0, Looo0O00o;' 'new-instance v0, Looo0oo;'; do
+    printf '%s\n' "$animation" | rg -Fq "$needle"
+done
+test "$(printf '%s\n' "$animation" | rg -Fc -- '->O00000o0:Landroid/view/View;')" = 2
+test "$(printf '%s\n' "$animation" | rg -Fc -- '->O000000o(F)LO0oOo00;')" = 2
+if printf '%s\n' "$animation" | rg -q 'setTranslationY|O00000o\(F\)'; then exit 1; fi
+# R05 C: theme dispatch, scoped toolbar/tab colors and search transition.
+barcolors="$adaptive/BarColors.java"
+common=smali/com/hengye/appbase/ui/widget/common
+search=smali/com/hengye/share/module/search
+rg -Fq 'O000O0OO:I' smali/com/hengye/share/ui/widget/third/CustomBottomBar.smali
+rg -Fq 'headerGlass.configureTop(status,glass && !degraded,surface)' "$home"
+rg -Fq 'BarColors.ruleWidth(density)' "$glass"
+rg -Fq 'BarColors.ruleColor(dark)' "$glass"
+rg -Fq 'page.endsWith(".GalleryActivity")' "$barcolors"
+rg -Fq 'page.endsWith(".StatusActivity")' "$barcolors"
+rg -Fq 'View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR' "$barcolors"
+rg -Fq 'BarColors;->ordinary(Landroid/view/View;)Z' "$common/CommonToolBar.smali"
+rg -Fq 'BarColors;->paintBar(Landroid/view/View;)V' "$common/CommonToolBar.smali"
+rg -Fq 'BarColors;->secondary()I' "$common/CommonTabLayout.smali"
+for page in PersonalHomePageToolbarLayout TopicHomePageToolbarLayout; do
+    rg -Fq 'BarColors;->cover(Landroid/view/View;FI)V' "smali/com/hengye/share/ui/widget/toolbar/$page.smali"
+done
+rg -Fq 'BarColors;->background()Landroid/graphics/drawable/ColorDrawable;' "$search/SearchActivity.smali"
+rg -Fq 'BarColors;->paintBar(Landroid/view/View;)V' "$search/SearchActivity.smali"
+rg -Fq 'BarColors;->raised()I' "$search/SearchActivity.smali"
+rg -Fq 'SearchColors;->header' smali/Sa.1.smali
+rg -Fq 'SearchColors;->row' smali/Ta.1.smali
+rg -Fq 'const-wide/16 v2, 0x190' "$search/SearchActivity.smali"
+rg -Fq 'convertFromTranslucent' "$search/SearchOpaqueRunnable.smali"
+rg -A4 'name="search_activity"' res/values/styles.xml | rg -Fq 'android:windowIsTranslucent">true'
+# R05 D: detail hairline without drag handle, toolbar foreground tint and retry button palette.
+test ! -e "$adaptive/SplitHandle.java"
+if rg -Fq 'SplitHandle' "$adaptive" -g '*.java'; then exit 1; fi
+rg -Fq 'SPLIT_THRESHOLD_GAP_DP = 12' "$adaptive/AdaptiveWindow.java"
+rg -Fq 'SPLIT_LAYOUT_DIVIDER_PX = 0' "$adaptive/AdaptiveWindow.java"
+rg -Fq 'normalizeMode(' "$adaptive/SplitPreference.java"
+rg -Fq 'MediaFrame.dividerColor()' "$detail_src"
+rg -Fq 'dividerX(getWidth(), splitRatio, capable && !collapsed)' "$detail_src"
+rg -Fq 'canvas.drawRect(x, getPaddingTop(), x + 1, getHeight(), dividerPaint)' "$detail_src"
+rg -Fq 'implements AdaptiveWindow.Listener, BarColors.Target' "$detail_src"
+sed -n '/@Override public void refreshBarPalette()/,/^    }/p' "$detail_src" | rg -Fq 'if (commentTabs != null) MediaFrame.palette(commentTabs.surfaceColor());'
+rg -Fq 'BarColors.foreground()' "$adaptive/DetailControls.java"
+rg -Fq 'implements BarColors.Target' "$adaptive/DetailControls.java"
+if rg -Fq 'colorControlNormal' "$adaptive/DetailControls.java"; then exit 1; fi
+rg -Fq 'BarColors;->tabPalette(II)V' "$theme"
+rg -Fq 'RetryButton;->install(Landroid/widget/Button;)V' smali/com/hengye/appbase/ui/widget/theme/widget/CustomStyleButton.smali
+for retry_layout in or p0 p3; do
+    rg -q 'CustomStyleButton[^>]*android:id="@id/h0"' "res/layout/$retry_layout.xml"
+done
+rg -Fq 'BarColors.tabSurface()' "$adaptive/RetryButton.java"
+rg -Fq 'BarColors.tabText()' "$adaptive/RetryButton.java"
+rg -Fq 'BarColors.watch(this)' "$adaptive/RetryButton.java"
+# R05 F / R06 rc.11 Group F: temporary PerfLog removed; cold-start avatar cache-first retained.
+status_act=smali/com/hengye/share/module/status/StatusActivity.smali
+test ! -e "$adaptive/PerfLog.java"
+if rg -Fq 'PerfLog' "$adaptive" -g '*.java'; then exit 1; fi
+if rg -Fq 'PerfLog' smali smali_classes2 smali_classes3; then exit 1; fi
+if rg -Fq '"perf ' "$adaptive" -g '*.java'; then exit 1; fi
+if rg -Fq '"perf ' smali smali_classes2 smali_classes3; then exit 1; fi
+sed -n '/^\.method public onCreate(Landroid\/os\/Bundle;)V/,/^\.end method/p' "$status_act" | sed -n '/^    :cond_14$/,/^    :cond_15$/p' | rg -Fq 'loadCachedProfileBeforeFetch()V'
+sed -n '/^\.method public onCreate(Landroid\/os\/Bundle;)V/,/^\.end method/p' "$status_act" | sed -n '/^    :cond_14$/,/^    :cond_15$/p' | rg -Fq 'Lld;->O00000o0()V'
+sed -n '/^\.method private loadCachedProfileBeforeFetch()V/,/^\.end method/p' "$status_act" | rg -Fq 'LGz;->O00000oo()Loo00o0o;'
+sed -n '/^\.method private loadCachedProfileBeforeFetch()V/,/^\.end method/p' "$status_act" | rg -Fq 'Loo00o0o;->O0000OOo()Ljava/lang/String;'
+sed -n '/^\.method private loadCachedProfileBeforeFetch()V/,/^\.end method/p' "$status_act" | rg -Fq 'StatusActivity;->O000000o(Loo00o0o;)V'
+if sed -n '/^\.method private loadCachedProfileBeforeFetch()V/,/^\.end method/p' "$status_act" | rg -q 'UserDao|O0000OoO|O00000o0\(Loo0O00o'; then exit 1; fi
+# R05 E: hide two root settings entries safely, suppress startup popups/drawer promo, and place Rail avatar at bottom.
+for setting_key in 'android:key="Share_Advanced"' 'android:key="@string/as3"' 'android:key="other_category"' 'android:key="Share_Lab"' 'android:key="@string/art"'; do
+    rg -Fq "$setting_key" res/xml/g.xml
+done
+xb_prefs=$(sed -n '/^\.method public O000000o(Landroid\/os\/Bundle;Ljava\/lang\/String;)V/,/^\.end method/p' smali/Xb.1.smali)
+printf '%s\n' "$xb_prefs" | rg -Fq '"Share_Advanced"'
+printf '%s\n' "$xb_prefs" | rg -Fq '0x7f12080f'
+test "$(printf '%s\n' "$xb_prefs" | rg -Fc 'Landroidx/preference/Preference;->O00000oo(Z)V')" = 2
+baseline_tree=bf1a60cfb187191bffcd97b52674689a56073dd0
+for protected in 'smali/Hl.smali' 'smali/Hl$O000000o.smali' 'smali/iz.1.smali' 'smali/com/hengye/share/util/WSUtils.smali' 'smali/Lf.1.smali' 'smali_classes2/zA.smali'; do
+    expected_sha=$(git -C "$project_dir" show "$baseline_tree:decoded/share_full/$protected" | tr -d '\r' | sha256sum)
+    actual_sha=$(tr -d '\r' < "$protected" | sha256sum)
+    test "${actual_sha%% *}" = "${expected_sha%% *}" || { echo "Protected file modified: $protected" >&2; exit 1; }
+done
+git -C "$project_dir" diff --quiet "$baseline_tree" -- \
+    'decoded/share_full/smali/Hl.smali' \
+    'decoded/share_full/smali/Hl$O000000o.smali' \
+    'decoded/share_full/smali/iz.1.smali' \
+    'decoded/share_full/smali/com/hengye/share/util/WSUtils.smali' \
+    'decoded/share_full/smali/Lf.1.smali' \
+    'decoded/share_full/smali_classes2/zA.smali'
+oo_accept=$(sed -n '/^\.method public accept(Ljava\/lang\/Object;)V/,/^\.end method/p' smali/oo0OO0OO.17.smali)
+printf '%s\n' "$oo_accept" | rg -Fq 'LoOoooOOo;->O000000o()V'
+printf '%s\n' "$oo_accept" | rg -Fq 'Lul;->O00000Oo()V'
+if printf '%s\n' "$oo_accept" | rg -q 'Lxl;|O00000o0\(\)'; then exit 1; fi
+ul_guide=$(sed -n '/^\.method public final O00000Oo()V/,/^\.end method/p' smali_classes2/ul.2.smali)
+for kept_pref in '"showUserGuide1.0"' '"versionCode"' '0x39d' 'LGz;->O00000Oo(Ljava/lang/String;Z)V' 'LGz;->O00000o0(Ljava/lang/String;I)V'; do
+    printf '%s\n' "$ul_guide" | rg -Fq "$kept_pref"
+done
+if printf '%s\n' "$ul_guide" | rg -q 'postDelayed|Lsl;|Ltl;|LoOoOo000;'; then exit 1; fi
+home_create=$(sed -n '/^\.method public onCreate(Landroid\/os\/Bundle;)V/,/^\.end method/p' "$status_act")
+printf '%s\n' "$home_create" | rg -Fq 'removeDrawerPromo()V'
+if printf '%s\n' "$home_create" | rg -q 'new-instance .*, LKe;|new-instance .*, LLe;'; then exit 1; fi
+[ "$(printf '%s\n' "$home_create" | rg -c 'L_b;->O000o00\(\)Z')" = 1 ]
+promo_rm=$(sed -n '/^\.method private removeDrawerPromo()V/,/^\.end method/p' "$status_act")
+for promo_hook in '0x7f0a03a9' 'removeView(Landroid/view/View;)V' 'setPadding(IIII)V'; do
+    printf '%s\n' "$promo_rm" | rg -Fq "$promo_hook"
+done
+if printf '%s\n' "$promo_rm" | rg -Fq 'L_b;->O000o00()Z'; then exit 1; fi
+rg -Fq 'public static int railAvatarTop(' "$home"
+rg -Fq 'public static int railItemsBottom(' "$home"
+rg -Fq 'avatar.topMargin = wide ? railAvatarTop(' "$home"
+test -s assets/foldable_version.txt
+rg -q '^3\.9\.6-foldable\.1-rc\.[0-9]+$' assets/foldable_version.txt
+rg -Fq 'foldable_version.txt' "$project_dir/scripts/build_signed.sh"
+for kept_about in 'android:key="download_update_auto"' 'android:key="check_update"' 'android:key="version_code"'; do
+    rg -Fq "$kept_about" res/xml/h.xml
+done
+if rg -q 'android:key="(rate|history_version|user_guide|donate_to_developer|user_and_privacy)"' res/xml/h.xml; then exit 1; fi
+mb_create=$(sed -n '/^\.method public O000000o(Landroid\/os\/Bundle;Ljava\/lang\/String;)V/,/^\.end method/p' smali/Mb.1.smali)
+printf '%s\n' "$mb_create" | rg -Fq 'FoldVersion;->label(Landroid/content/Context;)Ljava/lang/String;'
+printf '%s\n' "$mb_create" | rg -Fq '"download_update_auto"'
+printf '%s\n' "$mb_create" | rg -Fq 'Landroidx/preference/Preference;->O00000oo(Z)V'
+if printf '%s\n' "$mb_create" | rg -Fq 'Android 3.9.6'; then exit 1; fi
+mb_click=$(sed -n '/^\.method public O00000o0(Landroidx\/preference\/Preference;)Z/,/^\.end method/p' smali/Mb.1.smali)
+mb_check_update=$(printf '%s\n' "$mb_click" | sed -n '/0x7f120854/,/^    :cond_1/p')
+printf '%s\n' "$mb_check_update" | rg -Fq 'FoldVersion;->openReleases(Landroid/content/Context;)V'
+if printf '%s\n' "$mb_check_update" | rg -Fq 'Lhz;->O0000OOo()V'; then exit 1; fi
+if rg -q '普通用户可以免费查看3次|\\u666e\\u901a\\u7528\\u6237\\u53ef\\u4ee5\\u514d\\u8d39\\u67e5\\u770b3\\u6b21' smali smali_classes2 smali_classes3 res; then exit 1; fi
+hist_load=$(sed -n '/^\.method public O00Oo0o0()V/,/^\.end method/p' smali/O00O0000.smali)
+printf '%s\n' "$hist_load" | rg -Fq '"showHistoryTip"'
+printf '%s\n' "$hist_load" | rg -Fq 'LO00O0000;->O00o0O0o()V'
+if printf '%s\n' "$hist_load" | rg -Fq 'LO00O0000;->O00000oO(Ljava/lang/String;)V'; then exit 1; fi
+rg -Fq '"status_history"' smali/O00O0000.smali
+if rg -q '一起发财|\\u4e00\\u8d77\\u53d1\\u8d22|528583626' smali smali_classes2 smali_classes3 res; then exit 1; fi
+test ! -e smali_classes2/rj.2.smali
+test ! -e smali_classes2/qj.2.smali
+for card_key in 'android:key="show_status_card"' 'android:key="show_status_card_divider"'; do
+    rg -Fq "$card_key" res/xml/q.xml
+done
+zc_prefs=$(sed -n '/^\.method public O000000o(Landroid\/os\/Bundle;Ljava\/lang\/String;)V/,/^\.end method/p' smali_classes2/zc.smali)
+printf '%s\n' "$zc_prefs" | rg -Fq '"show_status_card"'
+printf '%s\n' "$zc_prefs" | rg -Fq '"show_status_card_divider"'
+[ "$(printf '%s\n' "$zc_prefs" | rg -Fc 'Landroidx/preference/Preference;->O00000oo(Z)V')" = 2 ]
+rg -Fq 'const-string v0, "show_status_card"' smali/_b.1.smali
+rg -Fq 'const-string v1, "show_status_card_divider"' smali/_b.1.smali
+rg -Fq 'invoke-static {}, L_b;->O00O0oo0()Z' smali/Qe.1.smali
+test ! -d smali/com/hpplay
+test ! -e smali_classes2/vo.2.smali
+test ! -e lib/arm64-v8a/libed25519.so
+if rg -q 'Lcom/hpplay/|com\.hpplay\.|CHANGE_WIFI_MULTICAST_STATE|@id/hm|0x7f0a0134' AndroidManifest.xml smali smali_classes2 smali_classes3 res/layout "$project_dir/adaptive"; then exit 1; fi
+cast_entry=$(sed -n '/^\.method public O000OO00()V/,/^\.end method/p' smali/com/hengye/share/module/video/view/ShareMediaPlayerView.smali)
+if printf '%s\n' "$cast_entry" | rg -q 'Lvo;|Lbo;'; then exit 1; fi
+# R06 A: avatar TransitionDrawable unwrap, cold-start cache-then-refresh, comment image clamp, detail reader padding/clip.
+rg -Fq 'LayerDrawable' "$adaptive/TopBar.java"
+rg -Fq 'AVATAR_PLACEHOLDERS = {"if", "ig", "ih"}' "$adaptive/TopBar.java"
+rg -Fq 'src instanceof ColorDrawable' "$adaptive/TopBar.java"
+rg -Fq 'unwrapAvatar(avatar.getDrawable())' "$adaptive/TopBar.java"
+rg -Fq 'isPlaceholder(src, placeholders)' "$adaptive/TopBar.java"
+rg -Fq 'top == null || top == drawable' "$adaptive/TopBar.java"
+rg -Fq '.field private pendingAutoRefresh:Z' smali/Te.1.smali
+rg -Fq 'LTe;->O000oOoO:Z' smali/Te.1.smali
+rg -Fq 'Lrf;->O00000o()Z' smali/Te.1.smali
+rg -Fq 'LTe;->scheduleAutoRefresh()V' smali/Te.1.smali
+rg -Fq 'Landroid/view/View;->post(Ljava/lang/Runnable;)Z' smali/Te.1.smali
+test "$(rg -c 'iput-boolean .*, p0, LTe;->pendingAutoRefresh:Z' smali/Te.1.smali)" = 3
+test -s 'smali/Te$AutoRefresh.smali'
+rg -Fq 'LoOo0oOOO;->O0000oo(Z)V' 'smali/Te$AutoRefresh.smali'
+rg -Fq 'isAttachedToWindow()Z' 'smali/Te$AutoRefresh.smali'
+sed -n '/^\.method public O00000Oo(Loo00OOo;)V/,/^\.end method/p' 'smali/hh$O00000o.smali' | awk '
+    /LSy;->O00000oO\(\)I/ {sy=NR}
+    /FeedMedia;->clampCommentImageWidth\(Landroid\/view\/View;I\)I/ {clamp=NR}
+    /LLf;->O000000o\(Loo000o00;Landroid\/widget\/ImageView;I\)V/ {lf=NR}
+    END {exit !(sy && clamp && lf && sy < clamp && clamp < lf)}'
+rg -Fq 'FeedMedia;->constrainSingle(Landroid/widget/ImageView;III)[I' "$media/StatusSingleImageView.smali"
+for hook in 'public static int[] fitWithin(' 'public static int clampCommentImageWidth(' 'public static int[] constrainSingle('; do
+    rg -Fq "$hook" "$adaptive/FeedMedia.java"
+done
+rg -Fq 'reader.setClipToPadding(false);' "$detail_src"
+rg -Fq 'reader.setFillViewport(true);' "$detail_src"
+rg -Fq 'reader.setPadding(0,0,0,0);' "$detail_src"
+rg -Fq 'article.setPadding(side,0,side,dp(80));' "$detail_src"
+# R06 rc.11 Group A: redesigned full-screen player chrome, hidden-by-default, completion stays on last frame.
+player_act=smali/com/hengye/share/module/media/MediaPlayerActivity.smali
+player_view=smali/com/hengye/share/module/video/view/ShareMediaPlayerView.smali
+player_chrome="$adaptive/PlayerChrome.java"
+test -s "$player_chrome"
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.** { *; }' "$adaptive/r8.pro"
+for hook in 'public static void applySurface(View view)' 'AUTO_HIDE_MS = 3000L' 'FADE_MS = 150L' \
+        'public void setHoldVisible(boolean hold)' 'public void setMoreClickListener(' \
+        'public void onSingleTap()' 'public boolean handleBackPressed()' \
+        'public boolean consumeBackKey(KeyEvent event)'; do
+    rg -Fq -- "$hook" "$player_chrome"
+done
+rg -Fq '"com.hengye.share.module.media.MediaPlayerActivity"' "$adaptive/Orientation.java"
+rg -q 'android:id="@id/zy"[^>]*android:visibility="gone"|android:visibility="gone"[^>]*android:id="@id/zy"' res/layout/aj.xml
+rg -Fq '.implements Lcom/hengye/share/ui/adaptive/PlayerChrome$Host;' "$player_act"
+rg -Fq 'PlayerChrome;->install(Landroid/app/Activity;Landroid/view/ViewGroup;Landroid/view/View;Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;Lcom/hengye/share/ui/adaptive/PlayerChrome$Host;)Lcom/hengye/share/ui/adaptive/PlayerChrome;' "$player_act"
+for call in 'PlayerChrome;->onPlaybackStateChanged(I)V' 'PlayerChrome;->refreshLike()V' \
+        'PlayerChrome;->onWindowFocusChanged(Z)V' \
+        'PlayerChrome;->onDestroy()V' 'LPd;->O000000o(ZLjava/lang/String;Z)LNla;' 'onStatusLikeEvent(Loo00ooO;)V'; do
+    rg -Fq -- "$call" "$player_act"
+done
+if rg -Fq '.method public onBackPressed()V' "$player_act"; then exit 1; fi
+mp_create=$(sed -n '/^\.method public onCreate(Landroid\/os\/Bundle;)V/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_create" | rg -Fq 'installPlayerChrome()V'
+if printf '%s\n' "$mp_create" | rg -q 'O000Oo00|O000OOo\(\)V'; then exit 1; fi
+mp_orient=$(sed -n '/^\.method public final O000oo0O()V/,/^\.end method/p' "$player_act")
+if printf '%s\n' "$mp_orient" | rg -Fq 'O000Oo00'; then exit 1; fi
+mp_keys=$(sed -n '/^\.method public dispatchKeyEvent(Landroid\/view\/KeyEvent;)Z/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_keys" | rg -Fq 'PlayerChrome;->consumeBackKey(Landroid/view/KeyEvent;)Z'
+if printf '%s\n' "$mp_keys" | rg -Fq 'LoOooo0O;->O0000o00()V'; then exit 1; fi
+mp_complete=$(sed -n '/^\.method public O0000oOo()V/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_complete" | rg -Fq 'setReplayState(Z)V'
+printf '%s\n' "$mp_complete" | rg -Fq 'onPlaybackStateChanged(I)V'
+if printf '%s\n' "$mp_complete" | rg -q 'O0000OOo\(Z\)V|O00000o0\(I\)V'; then exit 1; fi
+mp_tap=$(sed -n '/^\.method public O0000oo()V/,/^\.end method/p' "$player_view")
+printf '%s\n' "$mp_tap" | rg -Fq 'PlayerChrome;->onSingleTap()V'
+printf '%s\n' "$mp_tap" | rg -Fq 'LoOooo0O;->O0000o0()V'
+rg -Fq '.field public externalChrome:Z' smali/oOooo00O.15.smali
+rg -Fq 'MediaPlayerActivity;->onPlaybackStateChanged(I)V' smali/oooO0O.28.smali
+if rg -Fq 'PlayerChrome' smali/com/hengye/share/ui/widget/media/MediaPlayerTouchController.smali smali/com/hengye/share/module/media/MediaPlayerService.smali; then exit 1; fi
+# R06 rc.11 Group B: live frosted video glass, TextureView render switch, and fold settings toggle.
+video_glass="$adaptive/VideoGlass.java"
+player_service=smali/com/hengye/share/module/media/MediaPlayerService.smali
+test -s "$video_glass"
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.** { *; }' "$adaptive/r8.pro"
+for vg_const in 'CAPTURE_FPS = 15;' 'DOWNSAMPLE_DIVISOR = 8;' 'PREF_PLAYER_GLASS = "player_glass_effect";' \
+        'PLAYER_RENDER_MODE = RENDER_MODE_TEXTURE;' 'glass stop frames=' 'android.util.Log'; do
+    rg -Fq -- "$vg_const" "$video_glass"
+done
+if rg -Fq 'PerfLog' "$video_glass"; then exit 1; fi
+rg -Fq 'VideoGlass.applySurface(view);' "$player_chrome"
+rg -Fq 'android:key="player_glass_effect"' res/xml/fold_settings.xml
+rg -Fq '播放器磨砂效果' res/xml/fold_settings.xml
+rg -Fq 'VideoGlass.PREF_PLAYER_GLASS' "$adaptive/SplitPreference.java"
+for vg_call in 'VideoGlass;->playerRenderMode()I' \
+        'VideoGlass;->attach(Landroid/app/Activity;Landroid/view/ViewGroup;Lcom/hengye/share/ui/adaptive/PlayerChrome;)Lcom/hengye/share/ui/adaptive/VideoGlass;' \
+        'VideoGlass;->onChromeVisibilityChanged(ZZ)V' 'VideoGlass;->onPlaybackStateChanged(I)V' \
+        'VideoGlass;->onResume()V' 'VideoGlass;->onPause()V' 'VideoGlass;->onStop()V' 'VideoGlass;->onDestroy()V'; do
+    rg -Fq -- "$vg_call" "$player_act"
+done
+rg -Fq 'LoOooo0O;->O0000oO:I' "$player_act"
+rg -Fq 'VideoGlass;->playerRenderMode()I' "$player_service"
+rg -Fq 'LoOooo0O;->O0000oO:I' "$player_service"
+# R06 rc.11 Group C: frosted bottom-sheet more menu, Android 12+ cross-window blur, @id/g0 opens menu.
+more_sheet="$adaptive/PlayerMoreSheet.java"
+test -s "$more_sheet"
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.** { *; }' "$adaptive/r8.pro"
+for ms_api in 'setBackgroundBlurRadius(' 'isCrossWindowBlurEnabled()' \
+        'addCrossWindowBlurEnabledListener(' 'removeCrossWindowBlurEnabledListener(' \
+        'setHoldVisible(true)' 'setHoldVisible(false)'; do
+    rg -Fq -- "$ms_api" "$more_sheet"
+done
+if rg -q '自动前进|添加到离线|不感兴趣|举报' "$more_sheet"; then exit 1; fi
+rg -Fq '.implements Lcom/hengye/share/ui/adaptive/PlayerMoreSheet$Host;' "$player_act"
+for ms_call in \
+        'PlayerMoreSheet;->show(Landroid/app/Activity;Lcom/hengye/share/ui/adaptive/PlayerChrome;Lcom/hengye/share/ui/adaptive/PlayerMoreSheet$Host;)Lcom/hengye/share/ui/adaptive/PlayerMoreSheet;' \
+        'PlayerMoreSheet;->isShowing()Z' \
+        'PlayerMoreSheet;->dismiss()V' \
+        'ShareMediaPlayerView;->O00000o(Lcom/hengye/share/module/video/view/ShareMediaPlayerView;)V' \
+        'ShareMediaPlayerView;->O000O0oO()V' \
+        'ShareMediaPlayerView;->O000O0oo()V' \
+        'Lhz;->O00000o0(Ljava/lang/String;)V'; do
+    rg -Fq -- "$ms_call" "$player_act"
+done
+mp_click=$(sed -n '/^\.method public onClick(Landroid\/view\/View;)V/,/^\.end method/p' "$player_act")
+mp_g0=$(printf '%s\n' "$mp_click" | sed -n '/0x7f0a00f8/,/^ *:cond_0$/p')
+printf '%s\n' "$mp_g0" | rg -Fq 'openMoreSheet()V'
+if printf '%s\n' "$mp_g0" | rg -Fq 'StatusDetailActivity'; then exit 1; fi
+mp_on_more=$(sed -n '/^\.method public onMore()V/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_on_more" | rg -Fq 'openMoreSheet()V'
+mp_open_detail=$(sed -n '/^\.method public openStatusDetail()V/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_open_detail" | rg -Fq 'StatusDetailActivity;->O000000o(Landroid/content/Context;Ljava/lang/String;)V'
+rg -Fq 'ShareMediaPlayerView;->playerChrome:Lcom/hengye/share/ui/adaptive/PlayerChrome;' smali/_n.smali
+rg -Fq 'PlayerChrome;->hide()V' smali/_n.smali
+rg -Fq 'PlayerChrome;->show()V' smali/_n.smali
+if rg -Fq 'PlayerMoreSheet' smali/com/hengye/share/ui/widget/media/MediaPlayerTouchController.smali "$player_service" "$adaptive/Embedding.java"; then exit 1; fi
+# R06 rc.11 Group D: redesigned floating mini player and #28 orientation/routing fixes.
+mini_player="$adaptive/MiniPlayer.java"
+test -s "$mini_player"
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.** { *; }' "$adaptive/r8.pro"
+for mp_tok in 'DEFAULT_WIDTH_RATIO = 0.70f;' 'MIN_WIDTH_RATIO = 0.30f;' 'MAX_HORIZONTAL_MARGIN_DP = 16;' \
+        'PREF_X = "mini_player_x";' 'PREF_Y = "mini_player_y";' 'PREF_WIDTH = "mini_player_width";' \
+        'SCREEN_ORIENTATION_UNSPECIFIED' 'PixelFormat.TRANSLUCENT' 'setClipToOutline(true)' \
+        'public static boolean isSameVideo(' 'public static int[] clampSize(' 'public static int[] clampPosition(' \
+        'public void onConfigurationChanged('; do
+    rg -Fq -- "$mp_tok" "$mini_player"
+done
+rg -Fq '.implements Lcom/hengye/share/ui/adaptive/MiniPlayer$Host;' "$player_service"
+for svc_call in \
+        'MiniPlayer;->attach(Landroid/content/Context;Landroid/view/WindowManager;Landroid/view/ViewGroup;Landroid/view/View;Landroid/view/WindowManager$LayoutParams;Lcom/hengye/share/ui/adaptive/MiniPlayer$Host;)Lcom/hengye/share/ui/adaptive/MiniPlayer;' \
+        'MiniPlayer;->isSameVideo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z' \
+        'MiniPlayer;->onVideoSizeChanged(IIIII)V' \
+        'MiniPlayer;->onConfigurationChanged(Landroid/content/res/Configuration;)V' \
+        'MiniPlayer;->onPlaybackStateChanged(I)V' \
+        'MiniPlayer;->onPlaybackCompleted()V' \
+        'MiniPlayer;->syncHostViews()V' \
+        'MiniPlayer;->detach()V'; do
+    rg -Fq -- "$svc_call" "$player_service"
+done
+rg -Fq 'MiniPlayer;->onPlaybackStateChanged(I)V' smali/oooO0o0.29.smali
+# Verify MediaPlayerService and oooO0o00 never assign a locked orientation (every screenOrientation write uses -0x1).
+awk '
+    /const\/4 [vp][0-9]+, -0x1/ { unspec=1; next }
+    /^[[:space:]]*$/ { next }
+    /Landroid\/view\/WindowManager\$LayoutParams;->screenOrientation:I/ {
+        count++
+        if (!unspec) bad=1
+        unspec=0
+        next
+    }
+    { unspec=0 }
+    END { exit !(count == 3 && !bad) }
+' "$player_service"
+svc_create=$(sed -n '/^\.method public onCreate()V/,/^\.end method/p' "$player_service")
+printf '%s\n' "$svc_create" | awk '
+    /const\/4 v2, -0x1/ { unspec=1; next }
+    /^[[:space:]]*$/ { next }
+    /iput v2, p0, Lcom\/hengye\/share\/module\/media\/MediaPlayerService;->O000O0oo:I/ { if (unspec) ok1=1; next }
+    /iput v2, p0, Lcom\/hengye\/share\/module\/media\/MediaPlayerService;->O000O0oO:I/ { if (unspec) ok2=1; next }
+    { unspec=0 }
+    END { exit !(ok1 && ok2) }
+'
+awk '
+    /const\/4 v2, -0x1/ { unspec=1; next }
+    /^[[:space:]]*$/ { next }
+    /Landroid\/view\/WindowManager\$LayoutParams;->screenOrientation:I/ {
+        count++
+        if (!unspec) bad=1
+        unspec=0
+        next
+    }
+    { unspec=0 }
+    END { exit !(count == 1 && !bad) }
+' smali/oooO0o00.13.smali
+if rg -Fq 'const/16 v2, 0xa' smali/oooO0o00.13.smali; then exit 1; fi
+rg -Fq '"player_mini"' smali/oooO0Ooo.51.smali
+rg -Fq 'L_b;->O000o00()Z' smali/oooO0Ooo.51.smali
+if rg -Fq 'MiniPlayer' smali/com/hengye/share/ui/widget/media/MediaPlayerTouchController.smali "$player_chrome" "$more_sheet" "$adaptive/Embedding.java"; then exit 1; fi
+# R06 rc.11 Group E: player -> detail 58:42 split rule, capsule-only trigger, narrow left-pane chrome, and playback continuity.
+embed_src="$adaptive/Embedding.java"
+for em_tok in \
+        'PLAYER_DETAIL_TAG = "player-detail";' \
+        'ACTION_PLAYER_DETAIL_SPLIT = "com.hengye.share.PLAYER_DETAIL_SPLIT";' \
+        'PLAYER_DETAIL_RATIO = 0.58f;' \
+        'PLAYER_DETAIL_MIN_WIDTH_DP = 870;' \
+        'public static boolean canPlayerDetailSplit(int widthDp, int heightDp)' \
+        'public static boolean shouldKeepPlayingForDetail(Activity activity)' \
+        'public static float splitFractionForTag(String tag, int widthDp, int heightDp)' \
+        'public static Intent markPlayerDetailSplit(Intent intent)' \
+        'public static Intent createStatusDetailIntent(Context context, Class<?> targetClass, String statusId)' \
+        'new SplitPairFilter(primary, component(app, MODULE + right), ACTION_PLAYER_DETAIL_SPLIT)' \
+        '"statusdetail.StatusDetailActivity"' \
+        '"statusdetail.StatusDetail2Activity"' \
+        'LayoutDirection.LEFT_TO_RIGHT' \
+        'EmbeddingAspectRatio.ALWAYS_DISALLOW' \
+        'rules.add(playerDetailPair(app));'; do
+    rg -Fq -- "$em_tok" "$embed_src"
+done
+always_expand_block=$(sed -n '/Set<ActivityFilter> full =/,/setAlwaysExpand(true)/p' "$embed_src")
+if printf '%s\n' "$always_expand_block" | rg -Fq 'MediaPlayerActivity'; then exit 1; fi
+rg -Fq '"directmessage.DirectMessageUsersActivity"' "$embed_src"
+rg -Fq '"setting.SettingActivity"' "$embed_src"
+rg -Fq 'SettingsPlaceholderActivity.class' "$embed_src"
+rg -Fq 'public static boolean hasResumedActivity()' "$adaptive/AdaptiveWindow.java"
+for pc_tok in 'COMPACT_LANDSCAPE_MAX_DP = 600;' 'EMBEDDED_LANDSCAPE_MIN_DP = 420;' \
+        'public static boolean useLandscapeLayout(' 'public static boolean useCompactLandscape(' \
+        'applyCompactLandscape(' 'implements AdaptiveWindow.Listener'; do
+    rg -Fq -- "$pc_tok" "$player_chrome"
+done
+mp_on_detail=$(sed -n '/^\.method public onDetail()V/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_on_detail" | rg -Fq 'openDetailFromCapsule()V'
+mp_capsule_detail=$(sed -n '/^\.method public openDetailFromCapsule()V/,/^\.end method/p' "$player_act")
+for cap_call in \
+        'Embedding;->shouldKeepPlayingForDetail(Landroid/app/Activity;)Z' \
+        'Embedding;->createStatusDetailIntent(Landroid/content/Context;Ljava/lang/Class;Ljava/lang/String;)Landroid/content/Intent;' \
+        'Embedding;->markPlayerDetailSplit(Landroid/content/Intent;)Landroid/content/Intent;' \
+        'StatusDetailActivity;->O000000o(Landroid/content/Context;Loo00OOo;Loo00O;Z)Landroid/content/Intent;' \
+        'StatusDetailActivity;->O000oo0O(Landroid/content/Context;)Ljava/lang/Class;'; do
+    printf '%s\n' "$mp_capsule_detail" | rg -Fq -- "$cap_call"
+done
+if printf '%s\n' "$mp_capsule_detail" | rg -Fq 'MediaPlayerActivity;->finish()V'; then exit 1; fi
+if printf '%s\n' "$mp_open_detail" | rg -Fq 'markPlayerDetailSplit'; then exit 1; fi
+mp_pause=$(sed -n '/^\.method public onPause()V/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_pause" | rg -Fq 'Embedding;->isEmbedded(Landroid/app/Activity;)Z'
+printf '%s\n' "$mp_pause" | rg -Fq 'splitDetailPending:Z'
+mp_stop=$(sed -n '/^\.method public onStop()V/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_stop" | rg -Fq 'AdaptiveWindow;->hasResumedActivity()Z'
+printf '%s\n' "$mp_stop" | rg -Fq 'LoOooo0O$O000000o;->O00000oo()V'
+mp_resume=$(sed -n '/^\.method public onResume()V/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_resume" | rg -Fq 'resumeAfterReturn:Z'
+printf '%s\n' "$mp_resume" | rg -Fq 'LoOooo0O$O000000o;->O0000O0o()V'
+mp_cfg=$(sed -n '/^\.method public onConfigurationChanged(Landroid\/content\/res\/Configuration;)V/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_cfg" | rg -Fq 'O000oo0O()V'
+if rg -Fq 'PLAYER_DETAIL_SPLIT' smali/com/hengye/share/ui/widget/media/MediaPlayerTouchController.smali "$player_service" "$video_glass" "$more_sheet" "$mini_player"; then exit 1; fi
+# R07 rc.13 Group A: detail overlay glass, article 80dp padding, split comment refresh state, and cloned theme background.
+rg -Fq 'void capture(View source, View target, View overlayHost, long frame)' "$glass"
+rg -Fq 'View visibilityHost = overlayHost != null ? overlayHost : target;' "$glass"
+rg -Fq '!visibilityHost.isShown() || target.getWidth() == 0 || target.getHeight() == 0' "$glass"
+rg -Fq 'overlayHost.getLocationOnScreen(barPos);' "$glass"
+rg -Fq 'target.invalidate();' "$glass"
+if rg -Fq 'bar.isShown()' "$glass"; then exit 1; fi
+rg -Fq 'glass.configureComment(commentGlass,this,night);' "$detail_src"
+rg -Fq 'glass.capture(capable ? reader : comments,commentGlass,this,getDrawingTime());' "$detail_src"
+if rg -Fq 'reader.setPadding(0,0,0,dp(80))' "$detail_src"; then exit 1; fi
+rg -Fq 'public static void syncCommentNestedScroll(Activity activity, View list, boolean enabled)' "$detail_src"
+rg -Fq 'setScrollUpChild' "$detail_src"
+rg -Fq 'setCommentsScrollUpChild(null);' "$detail_src"
+detail2_scroll=$(sed -n '/^\.method public O000000o(III)V/,/^\.end method/p' smali/com/hengye/share/module/statusdetail/StatusDetail2Activity.smali)
+printf '%s\n' "$detail2_scroll" | rg -Fq 'DetailLayout;->syncCommentNestedScroll(Landroid/app/Activity;Landroid/view/View;Z)V'
+if printf '%s\n' "$detail2_scroll" | rg -Fq 'RecyclerView;->setNestedScrollingEnabled(Z)V'; then exit 1; fi
+rg -Fq 'public static void applyThemedBackground(View view, Drawable drawable)' "$adaptive/AdaptiveWindow.java"
+rg -Fq 'state.newDrawable(view.getResources(), view.getContext().getTheme())' "$adaptive/AdaptiveWindow.java"
+theme_bg=$(sed -n '/^\.method public O000000o(Landroid\/view\/View;)V/,/^\.end method/p' "$theme")
+printf '%s\n' "$theme_bg" | rg -Fq 'AdaptiveWindow;->applyThemedBackground(Landroid/view/View;Landroid/graphics/drawable/Drawable;)V'
+if printf '%s\n' "$theme_bg" | rg -Fq 'Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V'; then exit 1; fi
+# R07 rc.13 Group B: player-detail registry, inline auto-play suppression, bottom shift, and edge blur guard.
+for b_embed in \
+        'public static boolean suppressInlineAutoPlay(View view)' \
+        'public static boolean hasAliveMediaPlayer()' \
+        'public static boolean hasVisibleMediaPlayer()' \
+        'public static Activity getActiveMediaPlayer()' \
+        'public static boolean hasAlivePlayerDetailSecondary()' \
+        'public static boolean isPlayerDetailSecondary(Activity activity)' \
+        'public static List<Activity> getAlivePlayerDetailSecondaries()' \
+        'public static void registerPlayerDetailSplitListener(Runnable listener)' \
+        'public static void unregisterPlayerDetailSplitListener(Runnable listener)' \
+        'static void onActivityCreated(Activity activity)' \
+        'static void onActivityStarted(Activity activity)' \
+        'static void onActivityStopped(Activity activity)' \
+        'static void onActivityDestroyed(Activity activity)'; do
+    rg -Fq -- "$b_embed" "$embed_src"
+done
+for b_aw in 'Embedding.onActivityCreated(a);' 'Embedding.onActivityStarted(a);' \
+        'Embedding.onActivityStopped(a);' 'Embedding.onActivityDestroyed(a);'; do
+    rg -Fq -- "$b_aw" "$adaptive/AdaptiveWindow.java"
+done
+item_auto=$(sed -n '/^\.method public O0000oO()V/,/^\.end method/p' smali/com/hengye/share/module/video/view/MediaPlayerItemView.smali)
+printf '%s\n' "$item_auto" | rg -Fq 'Embedding;->suppressInlineAutoPlay(Landroid/view/View;)Z'
+rg -Fq 'Landroid/graphics/SurfaceTexture;->release()V' smali/oOooO.22.smali
+rg -Fq 'LAND_BOTTOM_PADDING_DP = 5;' "$player_chrome"
+rg -Fq 'landscapeBottomPaddingDp(compactLandscape)' "$player_chrome"
+rg -Fq 'MIN_BLUR_OVERLAP_RATIO = 0.20f;' "$video_glass"
+rg -Fq 'shouldSkipEdgeBlur(videoTop, videoBottom, targetTop, targetBottom)' "$video_glass"
+# R07 rc.13 Group C: split-detail close/video routing, circular detail/fullscreen button, and pinch/spread gestures.
+for c_embed in \
+        'public static boolean isPlayerDetailSplitActive(Activity player)' \
+        'public static void closePlayerDetailSplit(Activity player)' \
+        'public static void bindMediaPlayerVideo(' \
+        'public static boolean isSameVideoIdentity(' \
+        'public static boolean handleVideoClickInSplitDetail('; do
+    rg -Fq -- "$c_embed" "$embed_src"
+done
+svc_open=$(sed -n '/^\.method public static O00000Oo(Landroid\/content\/Context;Loo00O;Ljava\/lang\/String;Loo00oOoO;)V/,/^\.end method/p' "$player_service")
+printf '%s\n' "$svc_open" | rg -Fq 'Embedding;->handleVideoClickInSplitDetail(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z'
+for c_chrome in \
+        'DETAIL_BTN_SIZE_DP = 36;' \
+        'DETAIL_BTN_COMPACT_SIZE_DP = 34;' \
+        'createDetailCircleButton()' \
+        'EXPAND_FULLSCREEN' \
+        '"查看微博详情"' \
+        '"全屏观看"' \
+        'public void refreshDetailSplitButton()' \
+        'Embedding.registerPlayerDetailSplitListener(splitStateListener);' \
+        'Embedding.unregisterPlayerDetailSplitListener(splitStateListener);' \
+        'PINCH_OPEN_DETAIL_SCALE = 0.80f;' \
+        'PINCH_EXIT_SPLIT_SCALE = 1.25f;' \
+        'PINCH_MIN_SPAN_DELTA_DP = 28;' \
+        'PINCH_COOLDOWN_MS = 500L;' \
+        'ScaleGestureDetector' \
+        'setQuickScaleEnabled(false)' \
+        'MotionEvent.ACTION_POINTER_DOWN' \
+        'MotionEvent.ACTION_CANCEL' \
+        'performHapticFeedback(' \
+        'public boolean onActivityTouchEvent(MotionEvent ev)' \
+        'public static boolean canAcceptPinchGesture('; do
+    rg -Fq -- "$c_chrome" "$player_chrome"
+done
+if rg -q 'landDetailPill|portDetailPill|setText\("详情"\)' "$player_chrome"; then exit 1; fi
+mp_touch=$(sed -n '/^\.method public dispatchTouchEvent(Landroid\/view\/MotionEvent;)Z/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_touch" | rg -Fq 'PlayerChrome;->onActivityTouchEvent(Landroid/view/MotionEvent;)Z'
+printf '%s\n' "$mp_touch" | rg -Fq 'invoke-super {p0, p1}, LooO00000;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z'
+for c_act in \
+        'Embedding;->bindMediaPlayerVideo(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V' \
+        'Embedding;->isPlayerDetailSplitActive(Landroid/app/Activity;)Z' \
+        'Embedding;->closePlayerDetailSplit(Landroid/app/Activity;)V' \
+        'PlayerChrome;->onResume()V' \
+        '.method public isDetailSplitActive()Z' \
+        '.method public onExitDetailSplit()V' \
+        '.method public isTouchLocked()Z'; do
+    rg -Fq -- "$c_act" "$player_act"
+done
+mp_capsule_detail=$(sed -n '/^\.method public openDetailFromCapsule()V/,/^\.end method/p' "$player_act")
+printf '%s\n' "$mp_capsule_detail" | rg -Fq 'Embedding;->isPlayerDetailSplitActive(Landroid/app/Activity;)Z'
+echo 'Foldable layout and delegate integration checks passed'

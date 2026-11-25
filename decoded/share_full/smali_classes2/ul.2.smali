@@ -201,7 +201,7 @@
 .end method
 
 .method public final O00000Oo()V
-    .locals 7
+    .locals 5
 
     const/4 v0, 0x1
 
@@ -209,114 +209,32 @@
 
     invoke-static {v1, v0}, LGz;->O000000o(Ljava/lang/String;Z)Z
 
-    move-result v2
+    move-result v0
 
-    const-string v3, "versionCode"
+    const-string v2, "versionCode"
 
-    const/16 v4, 0x39d
+    const/16 v3, 0x39d
 
-    const/4 v5, 0x0
+    const/4 v4, 0x0
 
-    if-eqz v2, :cond_0
+    if-eqz v0, :cond_0
 
-    invoke-static {v1, v5}, LGz;->O00000Oo(Ljava/lang/String;Z)V
+    invoke-static {v1, v4}, LGz;->O00000Oo(Ljava/lang/String;Z)V
 
-    invoke-static {v3, v4}, LGz;->O00000o0(Ljava/lang/String;I)V
-
-    sget-object v0, LnC;->O000000o:Landroid/os/Handler;
-
-    new-instance v1, Lsl;
-
-    invoke-direct {v1, p0}, Lsl;-><init>(Lul;)V
-
-    const-wide/32 v2, 0x1d4c0
-
-    invoke-virtual {v0, v1, v2, v3}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+    invoke-static {v2, v3}, LGz;->O00000o0(Ljava/lang/String;I)V
 
     goto :goto_0
 
     :cond_0
-    invoke-static {v3, v5}, LGz;->O00000Oo(Ljava/lang/String;I)I
+    invoke-static {v2, v4}, LGz;->O00000Oo(Ljava/lang/String;I)I
 
-    move-result v1
+    move-result v0
 
-    const/4 v2, 0x2
+    if-ge v0, v3, :cond_1
 
-    new-array v2, v2, [Ljava/lang/Object;
-
-    invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-
-    move-result-object v6
-
-    aput-object v6, v2, v5
-
-    invoke-static {v4}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-
-    move-result-object v6
-
-    aput-object v6, v2, v0
-
-    if-ge v1, v4, :cond_3
-
-    invoke-static {v3, v4}, LGz;->O00000o0(Ljava/lang/String;I)V
-
-    invoke-static {}, LoOo0Oo0O;->O000Oo00()LoOo0Oo0O;
-
-    move-result-object v0
-
-    if-nez v0, :cond_1
-
-    goto :goto_0
+    invoke-static {v2, v3}, LGz;->O00000o0(Ljava/lang/String;I)V
 
     :cond_1
-    invoke-static {v0}, LoOoOo000;->O00000Oo(Landroid/content/Context;)LoOoOo000;
-
-    move-result-object v1
-
-    invoke-virtual {v1, v5}, LoOoOo000;->O000000o(Z)LoOoOo000;
-
-    iget-object v2, v1, LoOoOo000;->O00000o:LoO0OOOOo;
-
-    const-string v3, "\u6b64\u7248\u672c\u66f4\u65b0\u5185\u5bb9"
-
-    invoke-virtual {v2, v3}, LoO0OOOOo;->O00000Oo(Ljava/lang/CharSequence;)LoO0OOOOo;
-
-    const-string v2, "\u505c\u6b62\u7ef4\u62a4\uff0c\u9650\u5236\u4f7f\u7528"
-
-    iget-object v3, v1, LoOoOo000;->O00000o:LoO0OOOOo;
-
-    invoke-virtual {v3, v2}, LoO0OOOOo;->O000000o(Ljava/lang/CharSequence;)LoO0OOOOo;
-
-    new-instance v2, Ltl;
-
-    invoke-direct {v2, p0, v0}, Ltl;-><init>(Lul;Landroid/app/Activity;)V
-
-    iget-object v0, v1, LoOoOo000;->O00000o:LoO0OOOOo;
-
-    const-string v3, "\u652f\u6301\u4e00\u4e0b"
-
-    invoke-virtual {v0, v3, v2}, LoO0OOOOo;->O000000o(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)LoO0OOOOo;
-
-    iget-object v0, v1, LoOoOo000;->O00000oO:LoOoOo000$O000000o;
-
-    iget-boolean v3, v0, LoOoOo000$O000000o;->O00000Oo:Z
-
-    if-nez v3, :cond_2
-
-    iput-object v2, v0, LoOoOo000$O000000o;->O00000o:Landroid/content/DialogInterface$OnClickListener;
-
-    :cond_2
-    const v0, 0x7f12013c
-
-    const/4 v2, 0x0
-
-    invoke-virtual {v1, v0, v2}, LoOoOo000;->O00000o0(ILandroid/content/DialogInterface$OnClickListener;)LoOoOo000;
-
-    invoke-virtual {v1, v5}, LoOoOo000;->O000000o(Z)LoOoOo000;
-
-    invoke-virtual {v1}, LoOoOo000;->O00000o0()V
-
-    :cond_3
     :goto_0
     return-void
 .end method

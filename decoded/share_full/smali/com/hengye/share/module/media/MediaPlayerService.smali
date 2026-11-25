@@ -5,12 +5,15 @@
 .implements LoOooO$O00000Oo;
 .implements LoOooo00O$O000000o;
 .implements Lcom/hengye/share/ui/widget/media/MediaPlayerTouchController$O00000o0;
+.implements Lcom/hengye/share/ui/adaptive/MiniPlayer$Host;
 
 
 # static fields
 .field public static O000000o:Z
 
 .field public static O00000Oo:Z
+
+.field public static activeInstance:Lcom/hengye/share/module/media/MediaPlayerService;
 
 
 # instance fields
@@ -87,6 +90,8 @@
 .field public O00oOooO:Lcom/hengye/share/ui/widget/media/MediaPlayerTouchController;
 
 .field public O00oOooo:Z
+
+.field public miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
 
 
 # direct methods
@@ -318,18 +323,8 @@
     :cond_5
     iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O00o:Landroid/view/WindowManager$LayoutParams;
 
-    iget-boolean v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O0Oo:Z
+    const/4 v1, -0x1
 
-    if-eqz v1, :cond_6
-
-    const/4 v1, 0x6
-
-    goto :goto_1
-
-    :cond_6
-    const/4 v1, 0x7
-
-    :goto_1
     iput v1, v0, Landroid/view/WindowManager$LayoutParams;->screenOrientation:I
 
     :goto_2
@@ -369,8 +364,88 @@
 .end method
 
 .method public static O00000Oo(Landroid/content/Context;Loo00O;Ljava/lang/String;Loo00oOoO;)V
-    .locals 3
+    .locals 4
 
+    sget-boolean v0, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o:Z
+
+    if-eqz v0, :cond_not_floating
+
+    sget-object v0, Lcom/hengye/share/module/media/MediaPlayerService;->activeInstance:Lcom/hengye/share/module/media/MediaPlayerService;
+
+    if-eqz v0, :cond_stop_stale
+
+    invoke-virtual {v0, p1, p2, p3}, Lcom/hengye/share/module/media/MediaPlayerService;->isSameAsActive(Loo00O;Ljava/lang/String;Loo00oOoO;)Z
+
+    move-result v1
+
+    if-eqz v1, :cond_diff_video
+
+    invoke-virtual {v0, p0, p1, p2, p3}, Lcom/hengye/share/module/media/MediaPlayerService;->returnToVideoFrom(Landroid/content/Context;Loo00O;Ljava/lang/String;Loo00oOoO;)V
+
+    return-void
+
+    :cond_diff_video
+    invoke-virtual {v0}, Lcom/hengye/share/module/media/MediaPlayerService;->closeForNewVideo()V
+
+    goto :cond_open_player
+
+    :cond_stop_stale
+    :try_start_stop
+    new-instance v0, Landroid/content/Intent;
+
+    const-class v1, Lcom/hengye/share/module/media/MediaPlayerService;
+
+    invoke-direct {v0, p0, v1}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+
+    invoke-virtual {p0, v0}, Landroid/content/Context;->stopService(Landroid/content/Intent;)Z
+    :try_end_stop
+    .catch Ljava/lang/Throwable; {:try_start_stop .. :try_end_stop} :catch_stop
+
+    :catch_stop
+    const/4 v0, 0x0
+
+    sput-boolean v0, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o:Z
+
+    :cond_open_player
+    invoke-static {p0, p1, p2, p3}, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o(Landroid/content/Context;Loo00O;Ljava/lang/String;Loo00oOoO;)Landroid/content/Intent;
+
+    move-result-object v0
+
+    instance-of v1, p0, Landroid/app/Activity;
+
+    if-nez v1, :cond_start_act
+
+    const/high16 v1, 0x10000000
+
+    invoke-virtual {v0, v1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+
+    :cond_start_act
+    invoke-virtual {p0, v0}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+
+    return-void
+
+    :cond_not_floating
+    invoke-static {p1, p2}, Lcom/hengye/share/module/media/MediaPlayerService;->extractStatusId(Loo00O;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-static {p3}, Lcom/hengye/share/module/media/MediaPlayerService;->extractMediaKey(Loo00oOoO;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {p3}, Lcom/hengye/share/module/media/MediaPlayerService;->extractVideoUrl(Loo00oOoO;)Ljava/lang/String;
+
+    move-result-object v2
+
+    invoke-static {p0, v0, v1, v2}, Lcom/hengye/share/ui/adaptive/Embedding;->handleVideoClickInSplitDetail(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_after_split_click
+
+    return-void
+
+    :cond_after_split_click
     invoke-static {}, L_b;->O000oOO()Z
 
     move-result v0
@@ -393,35 +468,27 @@
     const/4 v0, 0x0
 
     :goto_0
-    sget-boolean v2, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o:Z
-
-    if-nez v2, :cond_2
-
     if-eqz v0, :cond_1
 
-    goto :goto_1
-
-    :cond_1
-    invoke-static {p0, p1, p2, p3}, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o(Landroid/content/Context;Loo00O;Ljava/lang/String;Loo00oOoO;)Landroid/content/Intent;
-
-    move-result-object p1
-
-    invoke-virtual {p0, p1}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
-
-    goto :goto_2
-
-    :cond_2
-    :goto_1
     :try_start_0
     invoke-static {p0, p1, p2, p3, v1}, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o(Landroid/content/Context;Loo00O;Ljava/lang/String;Loo00oOoO;Z)Landroid/content/Intent;
 
-    move-result-object p1
+    move-result-object v2
 
-    invoke-virtual {p0, p1}, Landroid/content/Context;->startService(Landroid/content/Intent;)Landroid/content/ComponentName;
+    invoke-virtual {p0, v2}, Landroid/content/Context;->startService(Landroid/content/Intent;)Landroid/content/ComponentName;
     :try_end_0
     .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
 
     :catch_0
+    goto :goto_2
+
+    :cond_1
+    invoke-static {p0, p1, p2, p3}, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o(Landroid/content/Context;Loo00O;Ljava/lang/String;Loo00oOoO;)Landroid/content/Intent;
+
+    move-result-object v2
+
+    invoke-virtual {p0, v2}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+
     :goto_2
     return-void
 .end method
@@ -548,8 +615,38 @@
 .end method
 
 .method public O000000o(IIII)V
-    .locals 2
+    .locals 7
 
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    if-eqz v0, :cond_no_mini_sz
+
+    const/4 v5, 0x0
+
+    iget-object v6, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    if-eqz v6, :cond_rot_done
+
+    invoke-virtual {v6}, LoOooo0O;->getPlayer()LoOooO;
+
+    move-result-object v6
+
+    if-eqz v6, :cond_rot_done
+
+    iget v5, v6, LoOooO;->O00000oo:I
+
+    :cond_rot_done
+    move v1, p1
+
+    move v2, p2
+
+    move v3, p3
+
+    move v4, p4
+
+    invoke-virtual/range {v0 .. v5}, Lcom/hengye/share/ui/adaptive/MiniPlayer;->onVideoSizeChanged(IIIII)V
+
+    :cond_no_mini_sz
     const/4 p3, 0x1
 
     const/4 p4, 0x0
@@ -704,7 +801,7 @@
 
     iput v0, p1, Landroid/view/WindowManager$LayoutParams;->gravity:I
 
-    iget v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O0oO:I
+    const/4 v0, -0x1
 
     iput v0, p1, Landroid/view/WindowManager$LayoutParams;->screenOrientation:I
 
@@ -821,6 +918,19 @@
 
     iput-boolean p1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000OO:Z
 
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    if-eqz v0, :cond_legacy_mini
+
+    const/4 v2, 0x0
+
+    iput-boolean v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000OOOo:Z
+
+    invoke-virtual {v0}, Lcom/hengye/share/ui/adaptive/MiniPlayer;->syncHostViews()V
+
+    return-void
+
+    :cond_legacy_mini
     iget-boolean v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000OO:Z
 
     const/16 v1, 0x8
@@ -966,6 +1076,13 @@
 .method public final O00000o0(Z)V
     .locals 3
 
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    if-eqz v0, :cond_legacy_size
+
+    return-void
+
+    :cond_legacy_size
     iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O00oOooO:Lcom/hengye/share/ui/widget/media/MediaPlayerTouchController;
 
     invoke-virtual {v0}, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
@@ -1302,6 +1419,22 @@
 .method public final O0000O0o()V
     .locals 2
 
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    if-eqz v0, :cond_legacy_resize
+
+    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000oO0:Lcom/hengye/share/common/media/player/ui/RatioFrameLayout;
+
+    if-eqz v1, :cond_mini_resize_done
+
+    const/4 v0, 0x0
+
+    invoke-virtual {v1, v0}, Lcom/hengye/share/common/media/player/ui/RatioFrameLayout;->setResizeMode(I)V
+
+    :cond_mini_resize_done
+    return-void
+
+    :cond_legacy_resize
     iget-boolean v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O0Oo:Z
 
     if-eqz v0, :cond_0
@@ -1377,8 +1510,32 @@
 .end method
 
 .method public O0000oOo()V
-    .locals 2
+    .locals 3
 
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    if-eqz v0, :cond_legacy_complete
+
+    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    if-eqz v1, :cond_mini_comp_notify
+
+    invoke-virtual {v1}, LoOooo0O;->getController()LoOooo00O;
+
+    move-result-object v1
+
+    if-eqz v1, :cond_mini_comp_notify
+
+    const/4 v2, 0x1
+
+    invoke-virtual {v1, v2}, LoOooo00O;->setReplayState(Z)V
+
+    :cond_mini_comp_notify
+    invoke-virtual {v0}, Lcom/hengye/share/ui/adaptive/MiniPlayer;->onPlaybackCompleted()V
+
+    return-void
+
+    :cond_legacy_complete
     iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o0:Landroid/view/View;
 
     const/16 v1, 0x8
@@ -1491,6 +1648,15 @@
 
     invoke-super {p0, p1}, Landroid/app/Service;->onConfigurationChanged(Landroid/content/res/Configuration;)V
 
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    if-eqz v0, :cond_legacy_cfg
+
+    invoke-virtual {v0, p1}, Lcom/hengye/share/ui/adaptive/MiniPlayer;->onConfigurationChanged(Landroid/content/res/Configuration;)V
+
+    return-void
+
+    :cond_legacy_cfg
     iget-boolean v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000OO:Z
 
     if-eqz v0, :cond_0
@@ -1592,13 +1758,15 @@
 .end method
 
 .method public onCreate()V
-    .locals 6
+    .locals 8
 
     invoke-super {p0}, Landroid/app/Service;->onCreate()V
 
     const/4 v0, 0x1
 
     sput-boolean v0, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o:Z
+
+    sput-object p0, Lcom/hengye/share/module/media/MediaPlayerService;->activeInstance:Lcom/hengye/share/module/media/MediaPlayerService;
 
     const/4 v1, 0x0
 
@@ -1735,9 +1903,11 @@
     :goto_5
     iput-boolean v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O0OO:Z
 
-    iput v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O0oo:I
+    const/4 v2, -0x1
 
-    iput v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O0oO:I
+    iput v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O0oo:I
+
+    iput v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O0oO:I
 
     const-string v2, "window"
 
@@ -1785,6 +1955,31 @@
 
     iput-object v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
 
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/VideoGlass;->playerRenderMode()I
+
+    move-result v3
+
+    iput v3, v2, LoOooo0O;->O0000oO:I
+
+    const/4 v3, 0x0
+
+    invoke-virtual {v2, v3}, LoOooo0O;->setAutoAdjustAspectRatio(Z)V
+
+    invoke-virtual {v2, v3}, LoOooo0O;->setAspectRatio(I)V
+
+    invoke-virtual {v2}, LoOooo0O;->getController()LoOooo00O;
+
+    move-result-object v3
+
+    if-eqz v3, :cond_ctrl_ext_done
+
+    const/4 v4, 0x1
+
+    iput-boolean v4, v3, LoOooo00O;->externalChrome:Z
+
+    invoke-virtual {v3}, LoOooo00O;->O00000o0()V
+
+    :cond_ctrl_ext_done
     iget-object v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
 
     new-instance v3, LoooO0Oo0;
@@ -1842,6 +2037,12 @@
     invoke-virtual {v3, v4}, Landroid/widget/FrameLayout;->findViewById(I)Landroid/view/View;
 
     move-result-object v3
+
+    invoke-virtual {v3, v1}, Landroid/view/View;->setEnabled(Z)V
+
+    const/16 v4, 0x8
+
+    invoke-virtual {v3, v4}, Landroid/view/View;->setVisibility(I)V
 
     invoke-virtual {v2, v3}, LoOooo0O;->setTogglePlayView(Landroid/view/View;)V
 
@@ -2188,6 +2389,24 @@
 
     invoke-virtual {p0, v2}, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o(I)V
 
+    move-object v2, p0
+
+    iget-object v3, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O00000o0:Landroid/view/WindowManager;
+
+    iget-object v4, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000Oo:Lcom/hengye/share/module/media/ParentViewGroup;
+
+    iget-object v5, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    iget-object v6, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O00o:Landroid/view/WindowManager$LayoutParams;
+
+    move-object v7, p0
+
+    invoke-static/range {v2 .. v7}, Lcom/hengye/share/ui/adaptive/MiniPlayer;->attach(Landroid/content/Context;Landroid/view/WindowManager;Landroid/view/ViewGroup;Landroid/view/View;Landroid/view/WindowManager$LayoutParams;Lcom/hengye/share/ui/adaptive/MiniPlayer$Host;)Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    move-result-object v2
+
+    iput-object v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
     :try_start_0
     iget-object v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O00000o0:Landroid/view/WindowManager;
 
@@ -2233,9 +2452,25 @@
 
     sput-boolean v0, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o:Z
 
-    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
-
     const/4 v2, 0x0
+
+    sget-object v1, Lcom/hengye/share/module/media/MediaPlayerService;->activeInstance:Lcom/hengye/share/module/media/MediaPlayerService;
+
+    if-ne v1, p0, :cond_keep_active
+
+    sput-object v2, Lcom/hengye/share/module/media/MediaPlayerService;->activeInstance:Lcom/hengye/share/module/media/MediaPlayerService;
+
+    :cond_keep_active
+    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    if-eqz v1, :cond_mini_detached
+
+    invoke-virtual {v1}, Lcom/hengye/share/ui/adaptive/MiniPlayer;->detach()V
+
+    iput-object v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    :cond_mini_detached
+    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
 
     if-eqz v1, :cond_0
 
@@ -2255,13 +2490,33 @@
 
     invoke-virtual {v1}, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000OOOo()V
 
+    iget-boolean v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O00oOooo:Z
+
+    if-eqz v1, :cond_mute_sys
+
+    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    invoke-virtual {v1}, LoOooo0O;->getPlayer()LoOooO;
+
+    move-result-object v1
+
+    if-eqz v1, :cond_mute_done
+
+    iget-boolean v1, v1, LoOooO;->O0000o00:Z
+
+    sput-boolean v1, L_b;->O0000o:Z
+
+    goto :goto_mute_done
+
+    :cond_mute_sys
     invoke-static {}, Lhz;->O00000oo()Z
 
     move-result v1
 
     sput-boolean v1, L_b;->O0000o:Z
 
-    :cond_0
+    :cond_mute_done
+    :goto_mute_done
     invoke-static {}, LoOooOO0o;->O00000Oo()LoOooOO0o;
 
     move-result-object v1
@@ -2276,6 +2531,9 @@
 
     invoke-virtual {v1, v3, v5, v4}, LoOooOO0o;->O000000o(LoOooo0O;ZZ)V
 
+    iput-object v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    :cond_0
     iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000Oo:Lcom/hengye/share/module/media/ParentViewGroup;
 
     if-eqz v1, :cond_1
@@ -2322,7 +2580,7 @@
 
     iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O00o:Landroid/view/WindowManager$LayoutParams;
 
-    iget v3, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000O0oo:I
+    const/4 v3, -0x1
 
     iput v3, v1, Landroid/view/WindowManager$LayoutParams;->screenOrientation:I
 
@@ -2509,6 +2767,26 @@
 
     invoke-virtual {p0, p2}, Lcom/hengye/share/module/media/MediaPlayerService;->O00000Oo(Z)V
 
+    iget-object p2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    if-eqz p2, :cond_8
+
+    invoke-virtual {p0}, Lcom/hengye/share/module/media/MediaPlayerService;->isVideoPlaying()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_start_paused
+
+    const/4 v0, 0x4
+
+    goto :goto_start_state
+
+    :cond_start_paused
+    const/4 v0, 0x5
+
+    :goto_start_state
+    invoke-virtual {p2, v0}, Lcom/hengye/share/ui/adaptive/MiniPlayer;->onPlaybackStateChanged(I)V
+
     goto :goto_2
 
     :cond_7
@@ -2529,4 +2807,508 @@
     :cond_8
     :goto_2
     return p1
+.end method
+
+.method public static extractStatusId(Loo00O;Ljava/lang/String;)Ljava/lang/String;
+    .locals 1
+
+    invoke-static {p1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_from_status
+
+    return-object p1
+
+    :cond_from_status
+    if-eqz p0, :cond_none
+
+    invoke-virtual {p0}, Loo00O;->O000O00o()Ljava/lang/String;
+
+    move-result-object v0
+
+    return-object v0
+
+    :cond_none
+    const/4 v0, 0x0
+
+    return-object v0
+.end method
+
+.method public static extractMediaKey(Loo00oOoO;)Ljava/lang/String;
+    .locals 2
+
+    const/4 v0, 0x0
+
+    if-nez p0, :cond_check
+
+    return-object v0
+
+    :cond_check
+    invoke-virtual {p0}, Loo00oOoO;->O0000o00()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_try_obj
+
+    return-object v1
+
+    :cond_try_obj
+    invoke-virtual {p0}, Loo00oOoO;->O0000o0O()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_none
+
+    return-object v1
+
+    :cond_none
+    const/4 v0, 0x0
+
+    return-object v0
+.end method
+
+.method public static extractVideoUrl(Loo00oOoO;)Ljava/lang/String;
+    .locals 2
+
+    const/4 v0, 0x0
+
+    if-nez p0, :cond_check
+
+    return-object v0
+
+    :cond_check
+    invoke-virtual {p0}, Loo00oOoO;->O0000o0()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_try_long
+
+    return-object v1
+
+    :cond_try_long
+    invoke-virtual {p0}, Loo00oOoO;->O0000Ooo()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_none
+
+    return-object v1
+
+    :cond_none
+    const/4 v0, 0x0
+
+    return-object v0
+.end method
+
+.method public final getActiveVideoUrl()Ljava/lang/String;
+    .locals 2
+
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    if-eqz v0, :cond_try_mgr
+
+    iget-object v0, v0, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000OOo0:Ljava/lang/String;
+
+    invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+
+    move-result v1
+
+    if-nez v1, :cond_try_mgr
+
+    return-object v0
+
+    :cond_try_mgr
+    invoke-static {}, LoOooOO0o;->O00000Oo()LoOooOO0o;
+
+    move-result-object v0
+
+    iget-object v0, v0, LoOooOO0o;->O00000o0:LoOooOO;
+
+    if-eqz v0, :cond_try_meta
+
+    iget-object v0, v0, LoOooOO;->O000000o:Ljava/lang/String;
+
+    invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+
+    move-result v1
+
+    if-nez v1, :cond_try_meta
+
+    return-object v0
+
+    :cond_try_meta
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000OOo:Loo00oOoO;
+
+    invoke-static {v0}, Lcom/hengye/share/module/media/MediaPlayerService;->extractVideoUrl(Loo00oOoO;)Ljava/lang/String;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
+.method public isSameAsActive(Loo00O;Ljava/lang/String;Loo00oOoO;)Z
+    .locals 6
+
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000O0o:Loo00O;
+
+    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O00000oo:Ljava/lang/String;
+
+    invoke-static {v0, v1}, Lcom/hengye/share/module/media/MediaPlayerService;->extractStatusId(Loo00O;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000OOo:Loo00oOoO;
+
+    invoke-static {v1}, Lcom/hengye/share/module/media/MediaPlayerService;->extractMediaKey(Loo00oOoO;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {p0}, Lcom/hengye/share/module/media/MediaPlayerService;->getActiveVideoUrl()Ljava/lang/String;
+
+    move-result-object v2
+
+    invoke-static {p1, p2}, Lcom/hengye/share/module/media/MediaPlayerService;->extractStatusId(Loo00O;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-static {p3}, Lcom/hengye/share/module/media/MediaPlayerService;->extractMediaKey(Loo00oOoO;)Ljava/lang/String;
+
+    move-result-object v4
+
+    invoke-static {p3}, Lcom/hengye/share/module/media/MediaPlayerService;->extractVideoUrl(Loo00oOoO;)Ljava/lang/String;
+
+    move-result-object v5
+
+    invoke-static/range {v0 .. v5}, Lcom/hengye/share/ui/adaptive/MiniPlayer;->isSameVideo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
+
+    move-result v0
+
+    return v0
+.end method
+
+.method public final detachAndRemoveWindow(Z)V
+    .locals 4
+
+    const/4 v0, 0x0
+
+    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    if-eqz v1, :cond_no_mp
+
+    invoke-virtual {v1}, Lcom/hengye/share/ui/adaptive/MiniPlayer;->detach()V
+
+    iput-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->miniPlayer:Lcom/hengye/share/ui/adaptive/MiniPlayer;
+
+    :cond_no_mp
+    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    if-eqz v1, :cond_no_pv
+
+    invoke-virtual {v1, v0}, LoOooo0O;->setControllerActionListener(LoOooo00O$O000000o;)V
+
+    iget-object v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O000OO0o:LoOooOO00;
+
+    invoke-virtual {v1, v2}, LoOooo0O;->O00000Oo(LoOooOOo0;)V
+
+    invoke-virtual {v1, v0}, LoOooo0O;->setVideoListener(LoOooO$O00000Oo;)V
+
+    invoke-virtual {v1}, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000OOOo()V
+
+    if-eqz p1, :cond_keep_mute
+
+    invoke-static {}, Lhz;->O00000oo()Z
+
+    move-result v2
+
+    sput-boolean v2, L_b;->O0000o:Z
+
+    goto :goto_mute_ready
+
+    :cond_keep_mute
+    invoke-virtual {v1}, LoOooo0O;->getPlayer()LoOooO;
+
+    move-result-object v2
+
+    if-eqz v2, :cond_mute_ready
+
+    iget-boolean v2, v2, LoOooO;->O0000o00:Z
+
+    sput-boolean v2, L_b;->O0000o:Z
+
+    :cond_mute_ready
+    :goto_mute_ready
+    invoke-static {}, LoOooOO0o;->O00000Oo()LoOooOO0o;
+
+    move-result-object v2
+
+    invoke-virtual {v2, v1, p1, p1}, LoOooOO0o;->O000000o(LoOooo0O;ZZ)V
+
+    iput-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    :cond_no_pv
+    iget-object v1, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000Oo:Lcom/hengye/share/module/media/ParentViewGroup;
+
+    if-eqz v1, :cond_done
+
+    invoke-virtual {v1}, Landroid/widget/FrameLayout;->getParent()Landroid/view/ViewParent;
+
+    move-result-object v2
+
+    if-eqz v2, :cond_done
+
+    iget-object v2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O00000o0:Landroid/view/WindowManager;
+
+    if-eqz v2, :cond_done
+
+    :try_start_rm
+    invoke-interface {v2, v1}, Landroid/view/WindowManager;->removeView(Landroid/view/View;)V
+    :try_end_rm
+    .catch Ljava/lang/Exception; {:try_start_rm .. :try_end_rm} :catch_rm
+
+    :catch_rm
+    :cond_done
+    return-void
+.end method
+
+.method public returnToVideoFrom(Landroid/content/Context;Loo00O;Ljava/lang/String;Loo00oOoO;)V
+    .locals 5
+
+    const/4 v0, 0x1
+
+    iput-boolean v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O00oOooo:Z
+
+    const/4 v1, 0x0
+
+    sput-boolean v1, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o:Z
+
+    sget-object v2, Lcom/hengye/share/module/media/MediaPlayerService;->activeInstance:Lcom/hengye/share/module/media/MediaPlayerService;
+
+    if-ne v2, p0, :cond_active_ok
+
+    const/4 v2, 0x0
+
+    sput-object v2, Lcom/hengye/share/module/media/MediaPlayerService;->activeInstance:Lcom/hengye/share/module/media/MediaPlayerService;
+
+    :cond_active_ok
+    if-nez p2, :cond_status_ok
+
+    iget-object p2, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000O0o:Loo00O;
+
+    :cond_status_ok
+    invoke-static {p3}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+
+    move-result v2
+
+    if-eqz v2, :cond_id_ok
+
+    iget-object p3, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O00000oo:Ljava/lang/String;
+
+    :cond_id_ok
+    if-nez p4, :cond_url_ok
+
+    iget-object p4, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000OOo:Loo00oOoO;
+
+    :cond_url_ok
+    if-eqz p4, :cond_flags_done
+
+    invoke-virtual {p4, v1}, Loo00oOoO;->O00000oo(Z)V
+
+    invoke-virtual {p4, v0}, Loo00oOoO;->O0000O0o(Z)V
+
+    iget-boolean v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O00oOoOo:Z
+
+    invoke-virtual {p4, v0}, Loo00oOoO;->O0000OOo(Z)V
+
+    :cond_flags_done
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    if-eqz v0, :cond_sync_done
+
+    invoke-virtual {v0}, LoOooo0O;->getPlayer()LoOooO;
+
+    move-result-object v2
+
+    if-eqz v2, :cond_sync_done
+
+    iget-boolean v2, v2, LoOooO;->O0000o00:Z
+
+    sput-boolean v2, L_b;->O0000o:Z
+
+    :cond_sync_done
+    const/4 v2, 0x0
+
+    instance-of v3, p1, Landroid/app/Activity;
+
+    if-eqz v3, :cond_try_top
+
+    move-object v3, p1
+
+    check-cast v3, Landroid/app/Activity;
+
+    invoke-virtual {v3}, Landroid/app/Activity;->isFinishing()Z
+
+    move-result v4
+
+    if-nez v4, :cond_try_top
+
+    move-object v2, p1
+
+    goto :goto_ctx_ready
+
+    :cond_try_top
+    invoke-static {}, LoOo0Oo0O;->O000Oo00()LoOo0Oo0O;
+
+    move-result-object v3
+
+    if-eqz v3, :cond_use_app
+
+    invoke-virtual {v3}, Landroid/app/Activity;->isFinishing()Z
+
+    move-result v4
+
+    if-nez v4, :cond_use_app
+
+    move-object v2, v3
+
+    goto :goto_ctx_ready
+
+    :cond_use_app
+    invoke-virtual {p0}, Landroid/app/Service;->getApplication()Landroid/app/Application;
+
+    move-result-object v2
+
+    :goto_ctx_ready
+    invoke-static {v2, p2, p3, p4}, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o(Landroid/content/Context;Loo00O;Ljava/lang/String;Loo00oOoO;)Landroid/content/Intent;
+
+    move-result-object v3
+
+    instance-of v4, v2, Landroid/app/Activity;
+
+    if-nez v4, :cond_launch_now
+
+    const/high16 v4, 0x10000000
+
+    invoke-virtual {v3, v4}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+
+    :cond_launch_now
+    :try_start_launch
+    invoke-virtual {v2, v3}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+    :try_end_launch
+    .catch Ljava/lang/Throwable; {:try_start_launch .. :try_end_launch} :catch_launch
+
+    :catch_launch
+    invoke-virtual {p0, v1}, Lcom/hengye/share/module/media/MediaPlayerService;->detachAndRemoveWindow(Z)V
+
+    invoke-virtual {p0}, Landroid/app/Service;->stopSelf()V
+
+    return-void
+.end method
+
+.method public closeForNewVideo()V
+    .locals 3
+
+    const/4 v0, 0x0
+
+    iput-boolean v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O00oOooo:Z
+
+    sput-boolean v0, Lcom/hengye/share/module/media/MediaPlayerService;->O000000o:Z
+
+    sget-object v1, Lcom/hengye/share/module/media/MediaPlayerService;->activeInstance:Lcom/hengye/share/module/media/MediaPlayerService;
+
+    if-ne v1, p0, :cond_cleared
+
+    const/4 v2, 0x0
+
+    sput-object v2, Lcom/hengye/share/module/media/MediaPlayerService;->activeInstance:Lcom/hengye/share/module/media/MediaPlayerService;
+
+    :cond_cleared
+    const/4 v1, 0x1
+
+    invoke-virtual {p0, v1}, Lcom/hengye/share/module/media/MediaPlayerService;->detachAndRemoveWindow(Z)V
+
+    invoke-virtual {p0}, Landroid/app/Service;->stopSelf()V
+
+    return-void
+.end method
+
+.method public onReturnToVideo()V
+    .locals 1
+
+    const/4 v0, 0x0
+
+    invoke-virtual {p0, v0, v0, v0, v0}, Lcom/hengye/share/module/media/MediaPlayerService;->returnToVideoFrom(Landroid/content/Context;Loo00O;Ljava/lang/String;Loo00oOoO;)V
+
+    return-void
+.end method
+
+.method public onCloseFloating()V
+    .locals 0
+
+    invoke-virtual {p0}, Landroid/app/Service;->stopSelf()V
+
+    return-void
+.end method
+
+.method public onTogglePlayPause()V
+    .locals 1
+
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    if-eqz v0, :cond_done
+
+    invoke-virtual {v0}, LoOooo0O;->getController()LoOooo00O;
+
+    move-result-object v0
+
+    if-eqz v0, :cond_done
+
+    invoke-virtual {v0}, LoOooo00O;->O00000Oo()V
+
+    :cond_done
+    return-void
+.end method
+
+.method public isVideoPlaying()Z
+    .locals 2
+
+    iget-object v0, p0, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    const/4 v1, 0x0
+
+    if-nez v0, :cond_chk
+
+    return v1
+
+    :cond_chk
+    invoke-virtual {v0}, LoOooo0O;->getPlayer()LoOooO;
+
+    move-result-object v0
+
+    if-nez v0, :cond_chk_p
+
+    return v1
+
+    :cond_chk_p
+    invoke-virtual {v0}, LoOooO;->O0000OoO()Z
+
+    move-result v0
+
+    return v0
 .end method

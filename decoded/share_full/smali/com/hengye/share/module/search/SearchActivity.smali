@@ -1,5 +1,6 @@
 .class public Lcom/hengye/share/module/search/SearchActivity;
 .super LooO00000;
+.implements Lcom/hengye/share/ui/adaptive/BarColors$Target;
 
 # interfaces
 .implements Lcom/hengye/share/ui/widget/SearchView$O000000o;
@@ -968,9 +969,7 @@
 
     if-nez p1, :cond_0
 
-    sget-object p1, LRy;->O000o0:LRy;
-
-    invoke-virtual {p1}, LoOoOooO;->O00000o0()Landroid/graphics/drawable/Drawable;
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->background()Landroid/graphics/drawable/ColorDrawable;
 
     move-result-object p1
 
@@ -986,46 +985,11 @@
 
     if-nez p1, :cond_4
 
-    sget-object p1, LRy;->O000o0:LRy;
-
-    iget-boolean v0, p1, LoOoOooO;->O0000Oo0:Z
-
-    if-nez v0, :cond_3
-
-    iget-boolean v0, p1, LoOoOooO;->O0000ooO:Z
-
-    if-eqz v0, :cond_2
-
-    invoke-virtual {p1}, LoOoOooO;->O00000o0()Landroid/graphics/drawable/Drawable;
-
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->background()Landroid/graphics/drawable/ColorDrawable;
     move-result-object p1
-
-    iput-object p1, p0, Lcom/hengye/share/module/search/SearchActivity;->O000Ooo0:Landroid/graphics/drawable/Drawable;
-
-    goto :goto_0
-
-    :cond_2
-    new-instance v0, Landroid/graphics/drawable/ColorDrawable;
-
-    invoke-virtual {p1}, LoOoOooO;->O0000Ooo()I
-
-    move-result p1
-
-    invoke-direct {v0, p1}, Landroid/graphics/drawable/ColorDrawable;-><init>(I)V
-
-    iput-object v0, p0, Lcom/hengye/share/module/search/SearchActivity;->O000Ooo0:Landroid/graphics/drawable/Drawable;
-
-    goto :goto_0
-
-    :cond_3
-    invoke-virtual {p1}, LoOoOooO;->O00000o0()Landroid/graphics/drawable/Drawable;
-
-    move-result-object p1
-
     iput-object p1, p0, Lcom/hengye/share/module/search/SearchActivity;->O000Ooo0:Landroid/graphics/drawable/Drawable;
 
     :cond_4
-    :goto_0
     iget-object p1, p0, Lcom/hengye/share/module/search/SearchActivity;->O000Ooo0:Landroid/graphics/drawable/Drawable;
 
     return-object p1
@@ -1381,49 +1345,8 @@
 
     iget-object p1, p0, Lcom/hengye/share/module/search/SearchActivity;->O000O0Oo:Lcom/hengye/share/ui/widget/SearchView;
 
-    invoke-virtual {p1}, Lcom/hengye/share/ui/widget/SearchView;->getCardView()Landroidx/cardview/widget/CardView;
-
-    move-result-object p1
-
-    sget-object v2, LRy;->O000o0:LRy;
-
-    invoke-virtual {v2}, LoOoOooO;->O0000o0o()Z
-
-    move-result v2
-
-    if-eqz v2, :cond_2
-
-    sget-object v2, LRy;->O000o0:LRy;
-
-    iget-boolean v3, v2, LoOoOooO;->O0000ooO:Z
-
-    if-nez v3, :cond_2
-
-    iget v2, v2, LoOoOooO;->O000O0OO:I
-
-    goto :goto_1
-
-    :cond_2
-    sget-object v2, LRy;->O000o0:LRy;
-
-    iget v2, v2, LoOoOooO;->O000O0o0:I
-
-    :goto_1
-    invoke-virtual {p1, v2}, Landroidx/cardview/widget/CardView;->setCardBackgroundColor(I)V
-
-    iget-object p1, p0, Lcom/hengye/share/module/search/SearchActivity;->O000O0Oo:Lcom/hengye/share/ui/widget/SearchView;
-
-    invoke-virtual {p1}, Lcom/hengye/share/ui/widget/SearchView;->getSearchLayout()Landroid/view/View;
-
-    move-result-object p1
-
-    sget-object v2, LRy;->O000o0:LRy;
-
-    invoke-virtual {v2}, LoOoOooO;->O0000Ooo()I
-
-    move-result v2
-
-    invoke-virtual {p1, v2}, Landroid/view/View;->setBackgroundColor(I)V
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->watch(Lcom/hengye/share/ui/adaptive/BarColors$Target;)V
+    invoke-virtual {p0}, Lcom/hengye/share/module/search/SearchActivity;->refreshBarPalette()V
 
     iget-object p1, p0, Lcom/hengye/share/module/search/SearchActivity;->O000O0Oo:Lcom/hengye/share/ui/widget/SearchView;
 
@@ -1803,5 +1726,24 @@
 
     invoke-super {p0}, LooO00000;->onResume()V
 
+    return-void
+.end method
+
+.method public refreshBarPalette()V
+    .locals 2
+    iget-object v0, p0, Lcom/hengye/share/module/search/SearchActivity;->O000O0Oo:Lcom/hengye/share/ui/widget/SearchView;
+    invoke-virtual {v0}, Lcom/hengye/share/ui/widget/SearchView;->getCardView()Landroidx/cardview/widget/CardView;
+    move-result-object v1
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->raised()I
+    move-result v0
+    invoke-virtual {v1, v0}, Landroidx/cardview/widget/CardView;->setCardBackgroundColor(I)V
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/SearchColors;->row(Landroid/view/View;)V
+    iget-object v0, p0, Lcom/hengye/share/module/search/SearchActivity;->O000O0Oo:Lcom/hengye/share/ui/widget/SearchView;
+    invoke-virtual {v0}, Lcom/hengye/share/ui/widget/SearchView;->getSearchLayout()Landroid/view/View;
+    move-result-object v1
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/BarColors;->paintBar(Landroid/view/View;)V
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
+    move-result v0
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/BarColors;->pageStatus(Landroid/app/Activity;I)V
     return-void
 .end method

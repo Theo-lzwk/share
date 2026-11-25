@@ -270,6 +270,10 @@
 
     move-result v3
 
+    invoke-static {v2, v3}, Lcom/hengye/share/ui/adaptive/FeedMedia;->clampCommentImageWidth(Landroid/view/View;I)I
+
+    move-result v3
+
     invoke-static {}, LSy;->O00000o()LSy;
 
     move-result-object v4

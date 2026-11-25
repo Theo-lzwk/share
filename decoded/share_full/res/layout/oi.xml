@@ -2,12 +2,12 @@
 <merge android:orientation="vertical" android:id="@id/a8y" android:focusable="true" android:clickable="true" android:layout_width="fill_parent" android:layout_height="wrap_content"
   xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <com.hengye.share.sina.photoalbum.imageviewer.WBRoundCornerLayout android:id="@id/uq" android:layout_width="fill_parent" android:layout_height="wrap_content" app:hi="top" app:r0="2.0dip">
-        <FrameLayout android:id="@id/a8w" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <view class="com.hengye.share.ui.adaptive.MediaFrame$Box" android:id="@id/a8w" android:layout_width="fill_parent" android:layout_height="fill_parent">
             <com.hengye.share.sina.view.ResizeImageView android:id="@id/a8x" android:layout_width="fill_parent" android:layout_height="fill_parent" android:scaleType="centerCrop" />
             <TextView android:textSize="@dimen/wi" android:textColor="@color/pr" android:gravity="center" android:layout_gravity="end|bottom|center" android:id="@id/a93" android:background="@drawable/e6" android:paddingLeft="3.0dip" android:paddingTop="1.0dip" android:paddingRight="3.0dip" android:paddingBottom="1.0dip" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="28.0dip" android:minHeight="18.0dip" />
             <TextView android:textSize="@dimen/wj" android:textColor="@color/pr" android:layout_gravity="end|bottom|center" android:id="@id/ak6" android:paddingBottom="6.0dip" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingEnd="6.0dip" />
             <ImageView android:layout_gravity="start|bottom|center" android:id="@id/r9" android:visibility="gone" android:layout_width="16.0dip" android:layout_height="16.0dip" android:layout_marginBottom="8.0dip" android:layout_marginStart="8.0dip" />
-        </FrameLayout>
+        </view>
         <LinearLayout android:gravity="center" android:orientation="horizontal" android:id="@id/a8v" android:background="@color/pr" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent" />
         <ImageView android:layout_gravity="center" android:id="@id/a90" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/pz" />
     </com.hengye.share.sina.photoalbum.imageviewer.WBRoundCornerLayout>

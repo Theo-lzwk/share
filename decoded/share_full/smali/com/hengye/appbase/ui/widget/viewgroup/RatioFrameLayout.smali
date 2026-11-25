@@ -1,4 +1,4 @@
-.class public final Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;
+.class public Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;
 .super Landroid/widget/FrameLayout;
 
 
@@ -92,9 +92,19 @@
 .end method
 
 
+.field public feedVideo:Z
+
 # virtual methods
 .method public onMeasure(II)V
     .locals 6
+    iget-boolean v0,p0,Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;->feedVideo:Z
+    if-eqz v0,:legacy
+    iget v0,p0,Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;->O000000o:F
+    invoke-static {p0,p1,v0}, Lcom/hengye/share/ui/adaptive/FeedMedia;->videoSpec(Landroid/view/View;IF)I
+    move-result p2
+    invoke-super {p0,p1,p2}, Landroid/widget/FrameLayout;->onMeasure(II)V
+    return-void
+    :legacy
 
     invoke-super {p0, p1, p2}, Landroid/widget/FrameLayout;->onMeasure(II)V
 

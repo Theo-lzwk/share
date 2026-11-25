@@ -40,6 +40,7 @@
 
     move-result-object p1
 
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/SearchColors;->row(Landroid/view/View;)V
     invoke-direct {p2, p1}, LTa$O000000o;-><init>(Landroid/view/View;)V
 
     return-object p2

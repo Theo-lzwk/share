@@ -806,6 +806,7 @@
     move-result p2
 
     iput p2, p0, LoOoOooO;->O000O0OO:I
+    invoke-static {p2}, Lcom/hengye/share/ui/adaptive/MediaFrame;->palette(I)V
 
     iget-object p2, p0, LoOoOooO;->O0000O0o:Landroid/content/res/Resources$Theme;
 
@@ -1187,6 +1188,7 @@
     iget p1, p0, LoOoOooO;->O000O0oo:I
 
     iput p1, p0, LoOoOooO;->O000O0OO:I
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/MediaFrame;->palette(I)V
 
     goto :goto_a
 
@@ -1325,6 +1327,14 @@
     invoke-virtual {p1}, LQy;->O00000o0()V
 
     :cond_14
+    iget v0, p0, LoOoOooO;->O000O0o0:I
+    iget v3, p0, LoOoOooO;->O000OOo0:I
+    invoke-static {v0, v3}, Lcom/hengye/share/ui/adaptive/BarColors;->tabPalette(II)V
+    iget v0, p0, LoOoOooO;->O00000oo:I
+    iget v1, p0, LoOoOooO;->O000O0OO:I
+    iget v2, p0, LoOoOooO;->O000OOo:I
+    invoke-static {v1, v3, v2}, Lcom/hengye/share/ui/adaptive/BarColors;->palette(III)V
+    invoke-static {v0, v1, v2}, Lcom/hengye/share/ui/adaptive/SettingsPlaceholderActivity;->palette(III)V
     return-void
 .end method
 
@@ -1426,7 +1436,7 @@
 
     iget-object v0, p0, LoOoOooO;->O000o000:Landroid/graphics/drawable/Drawable;
 
-    invoke-virtual {p1, v0}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    invoke-static {p1, v0}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->applyThemedBackground(Landroid/view/View;Landroid/graphics/drawable/Drawable;)V
 
     :cond_0
     return-void
@@ -1558,6 +1568,27 @@
     invoke-virtual {p0, p1, v0}, LoOoOooO;->O00000Oo(LO000oO0O;Ljava/lang/String;)V
 
     :goto_0
+    return-void
+.end method
+
+.method public static manualModeChange(Landroid/content/Context;Z)V
+    .locals 0
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/ManualTheme;->disableFollowing(Landroid/content/Context;Z)Z
+    move-result p1
+    if-eqz p1, :done
+    invoke-static {}, LoOoOO000;->O0000ooO()V
+    :done
+    return-void
+.end method
+
+.method public final applyManualTheme(LO000oO0O;Ljava/lang/String;)V
+    .locals 2
+    invoke-virtual {p0, p2}, LoOoOooO;->O000000o(Ljava/lang/String;)Z
+    move-result v0
+    iget-boolean v1, p0, LoOoOooO;->O0000o0:Z
+    xor-int/2addr v0, v1
+    invoke-static {p1, v0}, LoOoOooO;->manualModeChange(Landroid/content/Context;Z)V
+    invoke-virtual {p0, p1, p2}, LoOoOooO;->O00000Oo(LO000oO0O;Ljava/lang/String;)V
     return-void
 .end method
 

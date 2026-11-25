@@ -286,7 +286,11 @@
     iget v0, p0, LLx;->O000O0o:I
 
     if-lez v0, :cond_a
-
+    const/4 v1,2
+    if-ne v0,v1,:original_label
+    invoke-static {p0,p1}, Lcom/hengye/share/ui/adaptive/FeedMedia;->longBadge(Landroid/widget/ImageView;Landroid/graphics/Canvas;)V
+    return-void
+    :original_label
     sget-object v1, LLx;->O000O0o0:LO00oooO;
 
     const/4 v2, 0x0
@@ -574,7 +578,7 @@
 .end method
 
 .method public setImageUrl(Loo000o00;)V
-    .locals 1
+    .locals 2
 
     const/4 v0, 0x0
 
@@ -595,9 +599,17 @@
     goto :goto_0
 
     :cond_0
-    invoke-virtual {p1}, Loo000o00;->O0000Oo0()Z
-
+    iget-object v0,p1,Loo000o00;->O0000o00:Loo000o00$O000000o;
+    if-eqz v0,:server_label
+    iget v1,v0,Loo000o00$O000000o;->O000000o:I
+    iget v0,v0,Loo000o00$O000000o;->O00000Oo:I
+    invoke-static {v1,v0}, Lcom/hengye/share/ui/adaptive/MediaSizes;->isLong(II)Z
     move-result v0
+    goto :long_label
+    :server_label
+    invoke-virtual {p1}, Loo000o00;->O0000Oo0()Z
+    move-result v0
+    :long_label
 
     if-eqz v0, :cond_1
 

@@ -15,7 +15,7 @@
     <dimen name="g1">576.0dip</dimen>
     <dimen name="g2">320.0dip</dimen>
     <item type="dimen" name="g5">@dimen/g4</item>
-    <dimen name="g8">160.0dip</dimen>
+    <dimen name="g8">72.0dip</dimen>
     <dimen name="m0">64.0dip</dimen>
     <dimen name="q_">64.0dip</dimen>
 </resources>

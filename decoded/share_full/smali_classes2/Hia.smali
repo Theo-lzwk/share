@@ -8,6 +8,8 @@
 
     invoke-direct {p0, p1}, Landroid/webkit/WebView;-><init>(Landroid/content/Context;)V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->hideScrollbar(Landroid/view/View;)V
+
     sget p1, Landroid/os/Build$VERSION;->SDK_INT:I
 
     const-string p1, "searchBoxJavaBridge_"

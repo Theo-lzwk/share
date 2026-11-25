@@ -260,6 +260,30 @@
 
     invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O000000o(Landroidx/preference/Preference$O00000o0;)V
 
+    const/4 p2, 0x0
+
+    const-string p1, "show_status_card"
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_0
+
+    invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_0
+    const-string p1, "show_status_card_divider"
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_1
+
+    invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_1
     return-void
 .end method
 

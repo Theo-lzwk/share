@@ -370,6 +370,8 @@
 
     invoke-direct {v3, p1}, Landroid/webkit/WebView;-><init>(Landroid/content/Context;)V
 
+    invoke-static {v3}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->hideScrollbar(Landroid/view/View;)V
+
     iput-object v3, p0, LOooOoO0;->O00000oo:Landroid/webkit/WebView;
 
     iget-object v3, p0, LOooOoO0;->O00000oo:Landroid/webkit/WebView;

@@ -53,6 +53,8 @@
 
 .field public O000ooo0:I
 
+.field private pendingAutoRefresh:Z
+
 
 # direct methods
 .method public constructor <init>()V
@@ -421,15 +423,34 @@
 
     if-nez p2, :cond_3
 
-    iget-boolean p1, p0, LTe;->O000oOo:Z
-
-    if-eqz p1, :cond_2
-
     invoke-static {}, LGz;->O0000oOO()Z
 
     move-result p1
 
     if-nez p1, :cond_2
+
+    iget-boolean p1, p0, LTe;->O000oOo:Z
+
+    if-eqz p1, :cond_auto
+
+    goto :goto_1
+
+    :cond_auto
+    iget-boolean p1, p0, LTe;->O000oOoO:Z
+
+    if-nez p1, :cond_2
+
+    iget-object p1, p0, LTe;->O000oOO:Lrf;
+
+    invoke-virtual {p1}, Lrf;->O00000o()Z
+
+    move-result p1
+
+    if-eqz p1, :cond_2
+
+    const/4 p1, 0x1
+
+    iput-boolean p1, p0, LTe;->pendingAutoRefresh:Z
 
     goto :goto_1
 
@@ -686,9 +707,22 @@
 
     invoke-virtual {p0}, LoOo0oOoO;->O00Ooo0()V
 
+    iget-boolean p1, p0, LTe;->pendingAutoRefresh:Z
+
+    if-eqz p1, :cond_8
+
+    iput-boolean v1, p0, LTe;->pendingAutoRefresh:Z
+
+    invoke-direct {p0}, LTe;->scheduleAutoRefresh()V
+
+    :cond_8
     goto :goto_5
 
     :cond_7
+    const/4 p1, 0x0
+
+    iput-boolean p1, p0, LTe;->pendingAutoRefresh:Z
+
     invoke-virtual {p0}, LoOo0oOoO;->O00Ooo0o()V
 
     invoke-virtual {p0}, LTe;->O00000oO()V
@@ -1677,4 +1711,29 @@
     iput-boolean p1, p0, LTe;->O000oo0O:Z
 
     return-object p0
+.end method
+
+.method private scheduleAutoRefresh()V
+    .locals 2
+
+    invoke-virtual {p0}, LoOo0oOOO;->O00o00OO()Lcom/hengye/appbase/ui/widget/pulltorefresh/PullToRefreshLayout;
+
+    move-result-object v0
+
+    if-eqz v0, :cond_0
+
+    new-instance v1, LTe$AutoRefresh;
+
+    invoke-direct {v1, p0}, LTe$AutoRefresh;-><init>(LTe;)V
+
+    invoke-virtual {v0, v1}, Landroid/view/View;->post(Ljava/lang/Runnable;)Z
+
+    return-void
+
+    :cond_0
+    const/4 v0, 0x1
+
+    invoke-virtual {p0, v0}, LoOo0oOOO;->O0000oo(Z)V
+
+    return-void
 .end method

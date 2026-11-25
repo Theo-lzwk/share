@@ -1156,7 +1156,7 @@
 
     const-string v1, "transparent"
 
-    invoke-virtual {p1, v0, v1}, LoOoOooO;->O00000Oo(LO000oO0O;Ljava/lang/String;)V
+    invoke-virtual {p1, v0, v1}, LoOoOooO;->applyManualTheme(LO000oO0O;Ljava/lang/String;)V
 
     invoke-static {}, LoOoOooOo;->O0000Oo0()V
 

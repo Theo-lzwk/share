@@ -80,52 +80,17 @@
 
     move-result-object p1
 
-    invoke-static {}, Lhz;->O000000o()Ljava/lang/String;
+    invoke-virtual {p0}, LoOo00;->O000OoOo()Landroid/content/Context;
 
     move-result-object p2
 
-    const-string v0, "beta"
+    invoke-static {p2}, Lcom/hengye/share/ui/adaptive/FoldVersion;->label(Landroid/content/Context;)Ljava/lang/String;
 
-    invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result-object v1
 
-    move-result p2
+    invoke-virtual {p1, v1}, Landroidx/preference/Preference;->O000000o(Ljava/lang/CharSequence;)V
 
     const/4 v0, 0x0
-
-    if-nez p2, :cond_1
-
-    invoke-static {}, Lhz;->O000000o()Ljava/lang/String;
-
-    move-result-object p2
-
-    const-string v1, "googleplaybeta"
-
-    invoke-virtual {v1, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result p2
-
-    if-eqz p2, :cond_0
-
-    goto :goto_0
-
-    :cond_0
-    const/4 p2, 0x0
-
-    goto :goto_1
-
-    :cond_1
-    :goto_0
-    const/4 p2, 0x1
-
-    :goto_1
-    const-string v1, "Android 3.9.6"
-
-    if-eqz p2, :cond_2
-
-    const-string v1, "Android 3.9.6 \u5185\u6d4b\u7248"
-
-    :cond_2
-    invoke-virtual {p1, v1}, Landroidx/preference/Preference;->O000000o(Ljava/lang/CharSequence;)V
 
     const-string p1, "download_update_auto"
 
@@ -178,7 +143,11 @@
 
     if-eqz v1, :cond_1
 
-    invoke-static {}, Lhz;->O0000OOo()V
+    invoke-virtual {p0}, LoOo00;->O000OoOo()Landroid/content/Context;
+
+    move-result-object v1
+
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/FoldVersion;->openReleases(Landroid/content/Context;)V
 
     goto/16 :goto_0
 

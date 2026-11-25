@@ -1,5 +1,6 @@
 .class public Lcom/hengye/share/ui/widget/image/StatusImageView;
 .super Lcom/hengye/share/ui/widget/image/ShareImageView;
+.implements Lcom/hengye/share/ui/adaptive/GalleryLayout$ThumbnailSource;
 
 
 # instance fields
@@ -135,6 +136,19 @@
 
     iget-object v0, p0, Lcom/hengye/share/ui/widget/image/StatusImageView;->O00oOoOo:Loo000o00;
 
+    return-object v0
+.end method
+
+.method public thumbnailKey()Ljava/lang/String;
+    .locals 1
+    invoke-virtual {p0}, Lcom/hengye/share/ui/widget/image/StatusImageView;->getImageUrl()Loo000o00;
+    move-result-object v0
+    if-eqz v0, :empty
+    invoke-virtual {v0}, Loo000o00;->O0000O0o()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+    :empty
+    const/4 v0, 0x0
     return-object v0
 .end method
 

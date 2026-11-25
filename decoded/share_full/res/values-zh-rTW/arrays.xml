@@ -148,6 +148,7 @@
     <string-array name="ag">
         <item>豎屏</item>
         <item>橫屏</item>
+        <item>跟隨系統</item>
     </string-array>
     <string-array name="aj">
         <item>壓縮處理</item>

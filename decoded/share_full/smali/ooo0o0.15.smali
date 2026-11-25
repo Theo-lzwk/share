@@ -481,12 +481,6 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
-    const/4 p1, -0x1
-
-    invoke-virtual {p0, p1}, Landroid/widget/PopupWindow;->setWidth(I)V
-
-    invoke-virtual {p0, p1}, Landroid/widget/PopupWindow;->setHeight(I)V
-
     return-void
 .end method
 
@@ -654,70 +648,43 @@
 .end method
 
 .method public O000000o(Landroid/view/View;)V
-    .locals 3
+    .locals 2
 
-    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
-
-    const/16 v1, 0x18
-
-    if-lt v0, v1, :cond_1
-
-    const/4 v0, 0x2
-
-    new-array v0, v0, [I
-
-    invoke-virtual {p1, v0}, Landroid/view/View;->getLocationInWindow([I)V
-
-    iget-object v1, p0, Looo0o0;->O000000o:Landroid/view/View;
-
-    const/4 v2, 0x1
-
-    if-eqz v1, :cond_0
-
-    invoke-virtual {v1}, Landroid/view/View;->getHeight()I
-
-    move-result v1
-
-    if-lez v1, :cond_0
-
-    iget-object v1, p0, Looo0o0;->O000000o:Landroid/view/View;
-
-    invoke-virtual {v1}, Landroid/view/View;->getHeight()I
-
-    move-result v1
-
-    aget v0, v0, v2
-
-    sub-int/2addr v1, v0
-
-    invoke-virtual {p1}, Landroid/view/View;->getHeight()I
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/GroupMenu;->show(Landroid/widget/PopupWindow;Landroid/view/View;)I
 
     move-result v0
 
-    goto :goto_0
+    iget-object v1, p0, Looo0o0;->O00000oO:Landroidx/recyclerview/widget/RecyclerView;
 
-    :cond_0
-    invoke-static {}, LoOoo0OOo;->O0000Oo()I
+    invoke-static {v1, v0}, Looo0o0;->updateGridColumns(Landroidx/recyclerview/widget/RecyclerView;I)V
+
+    iget-object v1, p0, Looo0o0;->O00000oo:Landroidx/recyclerview/widget/RecyclerView;
+
+    invoke-static {v1, v0}, Looo0o0;->updateGridColumns(Landroidx/recyclerview/widget/RecyclerView;I)V
+
+    return-void
+.end method
+
+.method private static updateGridColumns(Landroidx/recyclerview/widget/RecyclerView;I)V
+    .locals 2
+
+    invoke-virtual {p0}, Landroidx/recyclerview/widget/RecyclerView;->getLayoutManager()Landroidx/recyclerview/widget/RecyclerView$LayoutManager;
+
+    move-result-object v0
+
+    instance-of v1, v0, Landroidx/recyclerview/widget/GridLayoutManager;
+
+    if-eqz v1, :done
+
+    check-cast v0, Landroidx/recyclerview/widget/GridLayoutManager;
+
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/GroupMenu;->gridColumns(Landroid/view/View;I)I
 
     move-result v1
 
-    aget v0, v0, v2
+    invoke-virtual {v0, v1}, Landroidx/recyclerview/widget/GridLayoutManager;->O0000o00(I)V
 
-    sub-int/2addr v1, v0
-
-    invoke-virtual {p1}, Landroid/view/View;->getHeight()I
-
-    move-result v0
-
-    :goto_0
-    sub-int/2addr v1, v0
-
-    invoke-virtual {p0, v1}, Landroid/widget/PopupWindow;->setHeight(I)V
-
-    :cond_1
-    const/4 v0, 0x0
-
-    invoke-virtual {p0, p1, v0, v0}, Landroid/widget/PopupWindow;->showAsDropDown(Landroid/view/View;II)V
+    :done
 
     return-void
 .end method
@@ -784,41 +751,17 @@
 .end method
 
 .method public final O000000o(Z)V
-    .locals 5
+    .locals 4
 
     const/4 v0, 0x0
 
-    const/4 v1, 0x0
-
     const-wide/16 v2, 0xfa
 
+    iget-object v1, p0, Looo0o0;->O00000o:Landroidx/core/widget/NestedScrollView;
+
+    invoke-static {v1, p1, v2, v3}, Lcom/hengye/share/ui/adaptive/GroupMenu;->slide(Landroid/view/View;ZJ)V
+
     if-eqz p1, :cond_0
-
-    iget-object p1, p0, Looo0o0;->O00000o:Landroidx/core/widget/NestedScrollView;
-
-    invoke-virtual {p1}, Landroid/widget/FrameLayout;->getHeight()I
-
-    move-result v4
-
-    neg-int v4, v4
-
-    int-to-float v4, v4
-
-    invoke-virtual {p1, v4}, Landroid/widget/FrameLayout;->setTranslationY(F)V
-
-    iget-object p1, p0, Looo0o0;->O00000o:Landroidx/core/widget/NestedScrollView;
-
-    invoke-static {p1}, LO0oOOo0;->O000000o(Landroid/view/View;)LO0oOo00;
-
-    move-result-object p1
-
-    invoke-virtual {p1, v0}, LO0oOo00;->O00000o(F)LO0oOo00;
-
-    invoke-virtual {p1, v2, v3}, LO0oOo00;->O000000o(J)LO0oOo00;
-
-    invoke-virtual {p1, v1}, LO0oOo00;->O000000o(LO0oOo0;)LO0oOo00;
-
-    invoke-virtual {p1}, LO0oOo00;->O00000Oo()V
 
     iget-object p1, p0, Looo0o0;->O00000o0:Landroid/view/View;
 
@@ -843,30 +786,6 @@
     goto :goto_0
 
     :cond_0
-    iget-object p1, p0, Looo0o0;->O00000o:Landroidx/core/widget/NestedScrollView;
-
-    invoke-static {p1}, LO0oOOo0;->O000000o(Landroid/view/View;)LO0oOo00;
-
-    move-result-object p1
-
-    iget-object v4, p0, Looo0o0;->O00000o:Landroidx/core/widget/NestedScrollView;
-
-    invoke-virtual {v4}, Landroid/widget/FrameLayout;->getHeight()I
-
-    move-result v4
-
-    neg-int v4, v4
-
-    int-to-float v4, v4
-
-    invoke-virtual {p1, v4}, LO0oOo00;->O00000o(F)LO0oOo00;
-
-    invoke-virtual {p1, v2, v3}, LO0oOo00;->O000000o(J)LO0oOo00;
-
-    invoke-virtual {p1, v1}, LO0oOo00;->O000000o(LO0oOo0;)LO0oOo00;
-
-    invoke-virtual {p1}, LO0oOo00;->O00000Oo()V
-
     iget-object p1, p0, Looo0o0;->O00000o0:Landroid/view/View;
 
     invoke-static {p1}, LO0oOOo0;->O000000o(Landroid/view/View;)LO0oOo00;

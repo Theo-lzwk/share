@@ -52,10 +52,6 @@
 
     if-eq p1, v0, :cond_1
 
-    const/4 v0, 0x4
-
-    if-eq p1, v0, :cond_0
-
     iget-object p1, p0, Lpj;->O000000o:Lsj;
 
     invoke-virtual {p1}, LoOo00;->O000OoOo()Landroid/content/Context;
@@ -77,23 +73,6 @@
     const/4 v0, 0x1
 
     invoke-static {p1, p2, v0, v0}, Lcom/hengye/share/module/util/HttpDispatchActivity;->O00000Oo(Landroid/content/Context;Ljava/lang/String;ZZ)V
-
-    goto :goto_0
-
-    :cond_0
-    iget-object p1, p0, Lpj;->O000000o:Lsj;
-
-    invoke-virtual {p1}, LoOo00;->O000OoOo()Landroid/content/Context;
-
-    move-result-object p1
-
-    new-instance p2, Loo000o00;
-
-    const-string v0, "https://wx4.sinaimg.cn/large/8394111cgy1fxsx6pvuggj21o42bcaf4.jpg"
-
-    invoke-direct {p2, v0, v0}, Loo000o00;-><init>(Ljava/lang/String;Ljava/lang/String;)V
-
-    invoke-static {p1, p2}, Lcom/hengye/share/module/util/image/GalleryActivity;->O000000o(Landroid/content/Context;LPl;)V
 
     goto :goto_0
 

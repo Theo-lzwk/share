@@ -1,5 +1,7 @@
 .class public Lcom/hengye/appbase/ui/widget/common/CommonToolBar;
 .super Landroidx/appcompat/widget/Toolbar;
+.implements Lcom/hengye/share/ui/adaptive/BarColors$Target;
+.implements Lcom/hengye/share/ui/adaptive/BarColors$ToolbarInk;
 
 
 # static fields
@@ -545,6 +547,13 @@
 .method public O0000oOO()V
     .locals 2
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->ordinary(Landroid/view/View;)Z
+    move-result v0
+    if-eqz v0, :original
+    invoke-virtual {p0}, Lcom/hengye/appbase/ui/widget/common/CommonToolBar;->refreshBarPalette()V
+    return-void
+
+    :original
     sget-object v0, LoOoOooO;->O000000o:LoOoOooO;
 
     iget v1, v0, LoOoOooO;->O0000oo0:I
@@ -561,10 +570,16 @@
 .end method
 
 .method public onAttachedToWindow()V
-    .locals 0
+    .locals 1
 
     invoke-super {p0}, Landroid/view/ViewGroup;->onAttachedToWindow()V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->ordinary(Landroid/view/View;)Z
+    move-result v0
+    if-eqz v0, :done
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->watch(Lcom/hengye/share/ui/adaptive/BarColors$Target;)V
+    invoke-virtual {p0}, Lcom/hengye/appbase/ui/widget/common/CommonToolBar;->refreshBarPalette()V
+    :done
     return-void
 .end method
 
@@ -649,6 +664,13 @@
 .method public setNavigationIcon(I)V
     .locals 1
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->ordinary(Landroid/view/View;)Z
+    move-result v0
+    if-eqz v0, :original
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
+    move-result v0
+    goto :tint
+    :original
     iget-boolean v0, p0, Lcom/hengye/appbase/ui/widget/common/CommonToolBar;->O000Oo0O:Z
 
     if-eqz v0, :cond_0
@@ -657,6 +679,7 @@
 
     iget v0, v0, LoOoOooO;->O0000oo0:I
 
+    :tint
     invoke-static {p1, v0}, Lo0o0OoO;->O00000o(II)Landroid/graphics/drawable/Drawable;
 
     move-result-object p1
@@ -677,5 +700,30 @@
     invoke-virtual {p0, p1}, Landroidx/appcompat/widget/Toolbar;->setNavigationIcon(Landroid/graphics/drawable/Drawable;)V
 
     :goto_0
+    return-void
+.end method
+
+.method public refreshBarPalette()V
+    .locals 1
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->paintBar(Landroid/view/View;)V
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
+    move-result v0
+    invoke-virtual {p0, v0}, Lcom/hengye/appbase/ui/widget/common/CommonToolBar;->O00000o0(I)V
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->status(Landroid/view/View;)V
+    return-void
+.end method
+
+.method public onLayout(ZIIII)V
+    .locals 0
+    invoke-super/range {p0 .. p5}, Landroidx/appcompat/widget/Toolbar;->onLayout(ZIIII)V
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->ordinary(Landroid/view/View;)Z
+    move-result p1
+    if-eqz p1, :done
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->paintBar(Landroid/view/View;)V
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
+    move-result p1
+    invoke-virtual {p0, p1}, Lcom/hengye/appbase/ui/widget/common/CommonToolBar;->O00000o(I)V
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->status(Landroid/view/View;)V
+    :done
     return-void
 .end method

@@ -2011,7 +2011,7 @@
     :cond_c
     new-instance v0, Landroid/content/Intent;
 
-    invoke-static {}, Lcom/hengye/share/module/statusdetail/StatusDetailActivity;->O000oo0O()Ljava/lang/Class;
+    invoke-static {p0}, Lcom/hengye/share/module/statusdetail/StatusDetailActivity;->O000oo0O(Landroid/content/Context;)Ljava/lang/Class;
 
     move-result-object v1
 

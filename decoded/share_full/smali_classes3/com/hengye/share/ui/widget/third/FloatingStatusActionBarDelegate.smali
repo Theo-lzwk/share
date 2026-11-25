@@ -10,6 +10,7 @@
 .field private final barHeight:I
 .field private navigationInset:I
 .field private nightMode:Z
+.field private pinned:Z
 .field private scrollAccumulator:I
 .field private final scrollThreshold:I
 
@@ -106,6 +107,7 @@
     iput-object v1, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->background:Landroid/graphics/drawable/Drawable;
     iget-object v2, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->bar:Landroid/view/ViewGroup;
     invoke-virtual {v2, v1}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    invoke-static {v2, v0}, Lcom/hengye/share/ui/adaptive/DetailLayout;->commentTheme(Landroid/view/View;Z)V
     invoke-virtual {v2}, Landroid/view/View;->invalidateOutline()V
     invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->applyTransparentNavigationBar()V
     return-void
@@ -236,11 +238,11 @@
     sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
     const/16 v1, 0x1e
     if-lt v0, v1, :legacy
-    invoke-static {}, Landroid/view/WindowInsets$Type;->navigationBars()I
+    const/16 v0, 0x18
+    invoke-direct {p0, v0}, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->dp(I)I
     move-result v0
-    invoke-virtual {p1, v0}, Landroid/view/WindowInsets;->getInsets(I)Landroid/graphics/Insets;
-    move-result-object v0
-    iget v0, v0, Landroid/graphics/Insets;->bottom:I
+    invoke-static {p1, v0}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->bottomInset(Landroid/view/WindowInsets;I)I
+    move-result v0
     iput v0, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->navigationInset:I
     invoke-static {}, Landroid/view/WindowInsets$Type;->ime()I
     move-result v0
@@ -250,7 +252,10 @@
     invoke-virtual {v1, v0}, Lcom/hengye/share/ui/widget/third/ImeAwareNavigationBarController;->setImeVisible(Z)V
     goto :apply
     :legacy
-    invoke-virtual {p1}, Landroid/view/WindowInsets;->getStableInsetBottom()I
+    const/16 v0, 0x18
+    invoke-direct {p0, v0}, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->dp(I)I
+    move-result v0
+    invoke-static {p1, v0}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->bottomInset(Landroid/view/WindowInsets;I)I
     move-result v0
     iput v0, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->navigationInset:I
     :apply
@@ -291,6 +296,8 @@
     check-cast p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBar;
     iget-object p0, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBar;->delegate:Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;
     if-eqz p0, :done
+    iget-boolean v0, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->pinned:Z
+    if-nez v0, :done
     const/4 v0, -0x1
     if-ne p2, v0, :down
     if-gez p1, :done
@@ -325,6 +332,19 @@
     if-eqz p0, :done
     iget-object p0, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->controller:Lcom/hengye/share/ui/widget/third/ImeAwareNavigationBarController;
     invoke-virtual {p0, p1}, Lcom/hengye/share/ui/widget/third/ImeAwareNavigationBarController;->setImeVisible(Z)V
+    :done
+    return-void
+.end method
+
+.method public setPinned(Z)V
+    .locals 2
+    iget-boolean v0, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->pinned:Z
+    if-eq v0, p1, :done
+    iput-boolean p1, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->pinned:Z
+    const/4 v1, 0
+    iput v1, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->scrollAccumulator:I
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->controller:Lcom/hengye/share/ui/widget/third/ImeAwareNavigationBarController;
+    invoke-virtual {v0, v1}, Lcom/hengye/share/ui/widget/third/ImeAwareNavigationBarController;->setScrollHidden(Z)V
     :done
     return-void
 .end method

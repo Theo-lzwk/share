@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView android:orientation="vertical" android:id="@id/aa6" android:scrollbars="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent"
+<androidx.core.widget.NestedScrollView android:orientation="vertical" android:id="@id/aa6" android:scrollbars="none" android:layout_width="fill_parent" android:layout_height="fill_parent"
   xmlns:android="http://schemas.android.com/apk/res/android">
     <LinearLayout android:orientation="vertical" android:id="@id/xm" android:paddingTop="@dimen/bn" android:paddingBottom="@dimen/bn" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingStart="@dimen/bj" android:paddingEnd="@dimen/bj">
         <include layout="@layout/hb" />

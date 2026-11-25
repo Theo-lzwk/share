@@ -1,6 +1,7 @@
 .class public Lcom/hengye/share/ui/widget/third/FloatingStatusActionBar;
 .super Landroid/widget/LinearLayout;
 .source "FloatingStatusActionBar.java"
+.implements Lcom/hengye/share/ui/adaptive/DetailLayout$PinActions;
 
 .field public delegate:Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;
 
@@ -56,5 +57,12 @@
 
 .method public setBackgroundColor(I)V
     .locals 0
+    return-void
+.end method
+
+.method public pinActions(Z)V
+    .locals 1
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBar;->delegate:Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;
+    invoke-virtual {v0, p1}, Lcom/hengye/share/ui/widget/third/FloatingStatusActionBarDelegate;->setPinned(Z)V
     return-void
 .end method

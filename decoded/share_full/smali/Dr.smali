@@ -84,40 +84,10 @@
 
     move-result p1
 
-    if-lez v0, :cond_0
-
-    if-lez p1, :cond_0
-
-    invoke-virtual {p0, v0, p1}, LJp;->O000000o(II)LlQ;
-
-    move-result-object p1
-
-    iget-object v0, p0, LJp;->O00000oO:Lcom/hengye/share/sina/view/ResizeImageView;
-
-    iget-object v1, p1, LlQ;->O000000o:Ljava/lang/Object;
-
-    check-cast v1, Ljava/lang/Float;
-
-    invoke-virtual {v1}, Ljava/lang/Float;->floatValue()F
-
-    move-result v1
-
-    invoke-virtual {v0, v1}, Lcom/hengye/share/sina/view/ResizeImageView;->setmWidthScale(F)V
-
-    iget-object v0, p0, LJp;->O00000oO:Lcom/hengye/share/sina/view/ResizeImageView;
-
-    iget-object p1, p1, LlQ;->O00000Oo:Ljava/lang/Object;
-
-    check-cast p1, Ljava/lang/Float;
-
-    invoke-virtual {p1}, Ljava/lang/Float;->floatValue()F
-
-    move-result p1
-
-    invoke-virtual {v0, p1}, Lcom/hengye/share/sina/view/ResizeImageView;->setmHeightScale(F)V
-
-    :cond_0
-    iget-object p1, p0, LJp;->O00000oO:Lcom/hengye/share/sina/view/ResizeImageView;
+    iget-object v1,p0,LJp;->O00000oO:Lcom/hengye/share/sina/view/ResizeImageView;
+    iput v0,v1,Lcom/hengye/share/sina/view/ResizeImageView;->feedWidth:I
+    iput p1,v1,Lcom/hengye/share/sina/view/ResizeImageView;->feedHeight:I
+    move-object p1,v1
 
     invoke-virtual {p1}, Landroid/widget/ImageView;->requestLayout()V
 

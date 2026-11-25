@@ -38,12 +38,14 @@
 
 # virtual methods
 .method public onClick(Landroid/view/View;)V
-    .locals 1
+    .locals 2
 
     iget-object p1, p0, LoOoooooo;->O00000Oo:LoOoOooO;
 
     iget-object v0, p0, LoOoooooo;->O000000o:LO000oO0O;
 
+    const/4 v1, 0x1
+    invoke-static {v0, v1}, LoOoOooO;->manualModeChange(Landroid/content/Context;Z)V
     invoke-virtual {p1, v0}, LoOoOooO;->O00000Oo(LO000oO0O;)V
 
     invoke-static {}, LoOoOooOo;->O0000Oo0()V

@@ -12,6 +12,7 @@
         <Preference android:title="@string/as1" android:key="@string/as1" />
         <Preference android:title="@string/as6" android:key="@string/as6" />
         <Preference android:title="@string/ary" android:key="@string/ary" />
+        <Preference android:title="折叠屏与大屏" android:key="fold_display_settings" android:summary="分栏比例、底栏样式、玻璃效果" />
     </com.hengye.appbase.ui.widget.theme.preference.CustomPreferenceCategory>
     <com.hengye.appbase.ui.widget.theme.preference.CustomPreferenceCategory android:title="@string/avp" android:key="other_category">
         <Preference android:title="@string/aru" android:key="Share_Advanced" />

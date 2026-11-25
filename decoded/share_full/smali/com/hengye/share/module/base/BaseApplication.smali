@@ -124,6 +124,8 @@
 
     invoke-super {p0}, Landroid/app/Application;->onCreate()V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/Embedding;->install(Landroid/content/Context;)V
+
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
     move-result-wide v0

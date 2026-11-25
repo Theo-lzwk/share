@@ -1,0 +1,125 @@
+# 版本号管理规则
+
+本文件规定版本号怎么起、APK 怎么命名、文件放在哪里、什么时候打标签。Codex 和人工构建都按这里执行。
+
+## 1. 三个编号，各管一件事
+
+| 编号 | 格式 | 例子 | 管什么 | 谁改 |
+| --- | --- | --- | --- | --- |
+| 上游版本 | `X.Y.Z`（加 versionCode） | `3.9.6`（925） | 原版 Share 的版本，写在 APK 里 | **不改**（见第 2 节） |
+| 项目版本 | `上游版本-功能线.序号[-rc.测试号]` | `3.9.6-foldable.1-rc.2` | 本修改项目的每一个产物 | 每次构建交付时 |
+| 反馈轮次 | `R两位数` | `R01` | 一轮"真机反馈 → 修改指示 → 测试包"的对应关系 | 每轮反馈时 |
+
+## 2. 为什么不改 APK 里的 versionName / versionCode
+
+- CONTEXT.md 要求"不替换原客户端身份"。原 App 或服务端可能读取版本号（更新检查、请求参数、反馈信息），改了有让客户端身份变化的风险。
+- 签名证书不变时，**相同 versionCode 的 APK 可以直接覆盖安装**（`adb install -r` 或系统安装器都可以）。所以任意两个 rc 包之间可以互相升级、回退，不需要卸载，也不会丢数据。
+- 因此项目版本只体现在**文件名、Git 标签、CHANGELOG 和交付报告**里，APK 内部保持 `3.9.6` / `925`。
+
+> 如果以后确实需要在 App 内显示项目版本，只能在 adaptive 代码里加一个常量，显示在设置页「折叠屏与大屏」分组底部，不能改 Manifest。
+
+## 3. 项目版本怎么变
+
+```
+3.9.6-foldable.1-rc.1  第一个折叠屏测试包
+3.9.6-foldable.1-rc.2  按 R01 反馈修改后的测试包
+3.9.6-foldable.1-rc.3  按 R02 反馈修改后的测试包
+3.9.6-foldable.1       通过最终检查，正式发布（去掉 -rc）
+3.9.6-foldable.2-rc.1  下一批改动的第一个测试包
+```
+
+| 情况 | 怎么变 |
+| --- | --- |
+| 交给用户测试的每一个 APK | `rc` 号 +1，不能重复使用，构建失败没交付的号也作废 |
+| 用户最终检查通过，正式发布 | 去掉 `-rc.M`，打 Git 标签，上传 GitHub Release |
+| 发布后开始新一批改动 | 序号 +1，`rc` 从 1 重新开始 |
+| 开始一个全新方向的功能 | 新起一条功能线（例如 `tablet`），序号从 1 开始 |
+| 更换原版 APK 基线（例如原版升级到 3.9.7） | 上游版本跟着变，各功能线序号从 1 重新开始：`3.9.7-foldable.1-rc.1` |
+
+**功能线名称**（小写英文，用连字符连接）：
+
+| 功能线 | 内容 | 状态 |
+| --- | --- | --- |
+| `floating-navigation` | 手机端悬浮胶囊导航、主题同步、沉浸式等 | 已发布 `.1`–`.4` |
+| `foldable` | 折叠屏和大屏适配 | 进行中 |
+
+## 4. 文件命名和存放位置
+
+| 内容 | 命名 | 位置 |
+| --- | --- | --- |
+| 真机反馈原文 | `R{NN}_{yyyy-mm-dd}_debug.md` | `review/R{NN}/` |
+| 本轮总结 | `R{NN}_summary.md` | `review/R{NN}/` |
+| 给 Codex 的修改指示 | `R{NN}_{主题}.md` | `review/R{NN}/` |
+| APK | `Share-{项目版本}.apk` | `output/release/` |
+| 交付报告、验收清单 | `Share-{项目版本}.report.md`、`Share-{项目版本}.验收清单.md` | `review/R{NN}/reports/` |
+| 交付截图 | `Share-{项目版本}_screens/` | `review/R{NN}/reports/` |
+| Codex 日志、审核构建输出、真机日志 | 按组号命名，如 `R03-A.jsonl` | `review/R{NN}/codex/`、`build/`、`device/` |
+
+`review/` 整个目录被 `.gitignore` 忽略，只留在本地，不进 GitHub。交付报告放在产出它的那一轮：例如 rc.5 由 R02 产出，报告在 `review/R02/reports/`。
+| 签名材料 | 保持原名 | `signing/`（只在本机，已加入 `.gitignore`，不进仓库） |
+
+- `scripts/build_signed.sh` 读取环境变量 `SHARE_BUILD_VERSION`（例如 `foldable.1-rc.2`），自动输出 `output/release/Share-3.9.6-foldable.1-rc.2.apk`。上游版本号从 `decoded/share_full/apktool.yml` 里读取。从 rc.9 起，脚本在打包前还会把完整项目版本（如 `3.9.6-foldable.1-rc.9`）写进 `decoded/share_full/assets/foldable_version.txt`，App 关于页的「版本号」读这一行；APK 内的 `versionName` / `versionCode` 仍是上游的 `3.9.6` / `925`。
+- 历史产物 `Share_floating_navigation_ui_fixed.apk` 是已发布的旧文件，保留原名，不重命名。
+
+## 5. 轮次与版本对照表
+
+每一轮反馈都在这里加一行，方便查"哪份反馈对应哪个包"。
+
+| 轮次 | 反馈 | 修改指示 | 被测包 | 修改后的包 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| — | — | — | — | `Share-3.9.6-foldable.1-rc.1.apk`（原 `artifacts/Share_foldable.apk`） | 已交付 |
+| R01 | `review/R01/R01_2026-11-21_debug.md` | `review/R01/R01_fold-debug.md` | `foldable.1-rc.1` | `foldable.1-rc.2`（A 组）；`foldable.1-rc.3`（A+B 组）；`foldable.1-rc.4`（C、D 组） | rc.2、rc.3、rc.4 已交付（R01 全部 A–D 组）；rc.4 真机反馈见 R02 |
+| R02 | `review/R02/R02_2026-11-22_debug.md` | `review/R02/R02_fold-polish.md` | `foldable.1-rc.4` | `foldable.1-rc.5`（A–D 组） | rc.5 已签名交付（2026-11-22，A–D 组审核通过、ART 校验 0 错误）；Claude 真机初测（F3）发现 6 处问题；用户真机反馈见 R03 |
+| R03 | `review/R03/R03_2026-11-22_debug.md` | `review/R03/R03_fold-fixes.md` | `foldable.1-rc.5` | `foldable.1-rc.6`（A–E 组） | rc.6 已签名交付（2026-11-23，A–E 组审核通过、ART 校验 0 错误；B 组、D1 各返修一次）；Claude 真机初测和用户实测（F3 / F4 / F1）的反馈见 R04 |
+| R04 | `review/R04/R04_2026-11-23_debug.md` | `review/R04/R04_fold-fixes.md` | `foldable.1-rc.6` | `foldable.1-rc.7`（A–E 组）；`foldable.1-rc.8`（返修 F 组） | rc.7 已签名交付（2026-11-23，A–E 组逐组一次审核通过、ART 校验 0 错误）；Claude 真机初测发现 E2 回退，用户要求转发块改 X 式描边，返修为 rc.8（2026-11-23，Claude 直接修改，ART 校验 0 错误，验收清单 `review/R04/reports/Share-3.9.6-foldable.1-rc.8.验收清单.md`）；rc.8 用户实测（20:2x – 21:5x）的反馈第 12–20 项见 R05；不参与修改的内容记在 `review/BACKLOG.md` |
+| R05 | `review/R05/R05_2026-11-23_debug.md` | `review/R05/R05_fold-fixes.md` | `foldable.1-rc.8` | `foldable.1-rc.9`（A–G 组） | rc.9 已签名（2026-11-24 17:06；A–C 组 Codex、D–G 组 Gemini 执行，逐组审核通过，ART 校验 0 错误；验收清单 `review/R05/reports/Share-3.9.6-foldable.1-rc.9.验收清单.md`）；用户实测反馈第 24–31 项见 R06；不参与修改的内容记在 `review/BACKLOG.md` |
+| R06 | `review/R06/R06_2026-11-24_debug.md` | `review/R06/R06_fold-fixes.md`（rc.10）；`review/R06/R06_rc11_视频播放器升级方案.md`（rc.11） | `foldable.1-rc.9` | `foldable.1-rc.10`（A 组：第 24–27、30 项）；`foldable.1-rc.11`（视频播放器 A–E 组 + 第 28 项） | rc.10 已签名（2026-11-24 21:28；A 组 Gemini 执行，Claude 一次审核通过，ART 校验 0 错误；验收清单 `review/R06/reports/Share-3.9.6-foldable.1-rc.10.验收清单.md`），未单独装机，按用户决定与 rc.11 一起真机验收；rc.11 已签名（2026-11-25 01:46；A–E 组 + F 组（删除 `PerfLog`）Gemini 执行，Claude 逐组审核通过、无返工，ART 校验 0 错误；验收清单 `review/R06/reports/Share-3.9.6-foldable.1-rc.11.验收清单.md`，已并入 rc.10 第 1–17 项）；rc.11 真机上点视频即崩溃（R07 第 34 项），rc.12 已签名（2026-11-25 10:22，A 组返工一次审核通过，ART 校验 0 错误，`final_override_scan` 0 处；10:23 装到 Fold 8；验收清单 `review/R06/reports/Share-3.9.6-foldable.1-rc.12.验收清单.md`）；rc.10 / rc.11 真机反馈第 32 项起见 R07 |
+| R07 | `review/R07/R07_2026-11-25_debug.md` | `review/R07/R07_fold-fixes.md` | `foldable.1-rc.12` | `foldable.1-rc.13`（A 组：第 32、33、35、40 项；B 组：第 36、37 项；C 组：第 41、38、39 项） | rc.13 已签名（2026-11-25 12:25；A、B、C 组 Gemini 执行，Claude 逐组审核通过、无返工，`final_override_scan` 0 处，正式包 ART 校验 0 错误；验收清单 `review/R07/reports/Share-3.9.6-foldable.1-rc.13.验收清单.md`；2026-11-25 12:43 装到 Fold 8，用户真机验收全部通过）；诊断 `review/R07/R07_diagnosis.md`；监制手册 `review/SUPERVISOR.md` |
+
+**历史版本**
+
+| 项目版本 | Git 标签 / 提交 | 说明 |
+| --- | --- | --- |
+| `3.9.6-floating-navigation.1` | 标签 `v3.9.6-floating-navigation.1`（9423a889） | 悬浮导航首发 |
+| `3.9.6-floating-navigation.2` | 标签 `v3.9.6-floating-navigation.2`（ce00d58e） | 冷启动主题 |
+| `3.9.6-floating-navigation.3` | 标签 `v3.9.6-floating-navigation.3`（af8bcb78） | Android 16 评论遮挡；README 的下载链接指向这一版 |
+| `3.9.6-floating-navigation.4` | 标签 `v3.9.6-floating-navigation.4`（4caed7eb） | 搜索结果讨论栏胶囊 |
+| — | `Share_floating_navigation_ui_fixed.apk` 最后更新于提交 298cba79（`.3` 之后、`.4` 之前） | 仓库里跟踪的手机端 APK |
+
+## 6. Git 规则
+
+- **只有正式发布才打标签**：`v{项目版本}`，例如 `v3.9.6-foldable.1`。rc 包不打标签。
+- **APK 不进 Git 提交**：`.gitignore` 已经忽略 `output/release/*.apk`。正式包作为 GitHub Release 附件上传。历史上已经被跟踪的 `Share_floating_navigation_ui_fixed.apk` 不受影响。
+- 提交信息里注明版本，例如 `fold: R01 修复内外屏切换（3.9.6-foldable.1-rc.2）`。
+- 签名密码不能出现在任何提交、文档、日志或交付报告里。
+
+## 7. CHANGELOG 写法
+
+每一个交付的 rc 包和正式包都在 `CHANGELOG.md` 最上面加一节：
+
+```markdown
+## 3.9.6-foldable.1-rc.2（2026-11-xx）
+
+- 对应反馈：R01（review/R01/R01_fold-debug.md）
+- 修复：……
+- 变更：……
+- 验证：设备、系统版本、覆盖的测试矩阵编号
+- 已知问题：……
+```
+
+正式发布那一节把版本号去掉 `-rc`，并汇总这一批所有 rc 的要点。
+
+## 8. 发布前的最终检查
+
+- [ ] 文件名符合第 4 节。
+- [ ] `apksigner verify --print-certs` 显示的证书 SHA-256 为 `4abaeb3cd7a99ac96985806f1a5f1f2f096504ebd20c834d68fc862d9b5bbe75`。
+- [ ] APK 内的 versionName / versionCode 仍是 `3.9.6` / `925`。
+- [ ] 交付报告里逐条写明反馈状态，SHA-256 与实际文件一致。
+- [ ] `CHANGELOG.md`、第 5 节对照表、README 下载信息都已更新。
+- [ ] 用户在主测机（Z Fold 8）和普通手机（OnePlus 12）上确认通过后，才去掉 `-rc` 并打标签。
+
+## 9. 清理规则
+
+- 当前序号的所有 rc 包都留在 `output/release/`。
+- 正式发布后，把这一批的 rc 包移到 `output/release/archive/{项目版本}/`；报告和截图已经按轮次放在 `review/R{NN}/reports/`，不再移动。
+- `review/R{NN}/` 里的反馈、总结、指示文件不删除，作为本地历史记录保留。

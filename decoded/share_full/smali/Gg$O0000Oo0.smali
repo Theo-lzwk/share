@@ -73,7 +73,7 @@
 
     iget-object p1, p0, LGg$O0000OoO;->O00000o:Lcom/hengye/share/module/video/view/MediaPlayerItemView;
 
-    const/4 p2, 0x1
+    const/4 p2, 0x0
 
     invoke-virtual {p1, p2}, LoOooo0O;->setAutoAdjustAspectRatio(Z)V
 

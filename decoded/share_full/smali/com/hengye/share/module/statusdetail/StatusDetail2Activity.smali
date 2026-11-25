@@ -2,6 +2,7 @@
 .super LooO00000;
 
 # interfaces
+.implements Lcom/hengye/share/ui/adaptive/DetailLayout$CommentTabs;
 .implements Lcom/hengye/appbase/ui/widget/scrollview/ScrollableHeaderLayout$O00000Oo;
 .implements LGd;
 .implements Lxi;
@@ -260,7 +261,7 @@
 
     xor-int/2addr p3, v2
 
-    invoke-virtual {p1, p3}, Landroidx/recyclerview/widget/RecyclerView;->setNestedScrollingEnabled(Z)V
+    invoke-static {p0, p1, p3}, Lcom/hengye/share/ui/adaptive/DetailLayout;->syncCommentNestedScroll(Landroid/app/Activity;Landroid/view/View;Z)V
 
     :cond_1
     iget-object p1, p0, Lcom/hengye/share/module/statusdetail/StatusDetail2Activity;->O000Ooo0:Landroid/view/View;
@@ -3169,6 +3170,8 @@
 
     invoke-super {p0, p1}, LoOo0OOoO;->onCreateOptionsMenu(Landroid/view/Menu;)Z
 
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/DetailLayout;->installMenu(Landroid/app/Activity;Landroid/view/Menu;)V
+
     const v0, 0x7f0a0054
 
     invoke-interface {p1, v0}, Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;
@@ -3909,9 +3912,58 @@
 .end method
 
 .method public onResume()V
-    .locals 0
+    .locals 1
 
     invoke-super {p0}, LooO00000;->onResume()V
 
     return-void
+.end method
+
+.method public dispatchKeyEvent(Landroid/view/KeyEvent;)Z
+    .locals 1
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/DetailLayout;->key(Landroid/app/Activity;Landroid/view/KeyEvent;)Z
+    move-result v0
+    if-eqz v0, :legacy_key
+    return v0
+    :legacy_key
+    invoke-super {p0, p1}, LooO00000;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
+    move-result v0
+    return v0
+.end method
+
+.method public selectComments()V
+    .locals 5
+    iget-object v0, p0, Lcom/hengye/share/module/statusdetail/StatusDetail2Activity;->O000OooO:LCi;
+    if-eqz v0, :done
+    invoke-virtual {v0}, LoOo0ooOO;->O00OoOO0()Landroidx/viewpager/widget/ViewPager;
+    move-result-object v1
+    if-eqz v1, :done
+    invoke-virtual {v0}, LoOo0ooO0;->O00Ooo0o()Ljava/util/ArrayList;
+    move-result-object v0
+    if-eqz v0, :done
+    const/4 v2, 0x0
+    :next
+    invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
+    move-result v3
+    if-ge v2, v3, :done
+    invoke-virtual {v0, v2}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
+    move-result-object v3
+    check-cast v3, LoOo0ooO0$O00000o0;
+    iget v3, v3, LoOo0ooO0$O00000o0;->O000000o:I
+    const/4 v4, 0x2
+    if-eq v3, v4, :select
+    add-int/lit8 v2, v2, 0x1
+    goto :next
+    :select
+    invoke-virtual {v1, v2}, Landroidx/viewpager/widget/ViewPager;->setCurrentItem(I)V
+    :done
+    return-void
+.end method
+
+
+.method public surfaceColor()I
+    .locals 1
+    sget-object v0, LRy;->O000o0:LRy;
+    iget v0, v0, LoOoOooO;->O000O0OO:I
+    return v0
 .end method

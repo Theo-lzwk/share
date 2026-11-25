@@ -34,13 +34,39 @@
 
 # virtual methods
 .method public O000000o(Z)V
-    .locals 1
+    .locals 2
 
+    iget-object v0, p0, L_n;->O000000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
+
+    iget-object v1, v0, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->playerChrome:Lcom/hengye/share/ui/adaptive/PlayerChrome;
+
+    if-eqz v1, :cond_legacy
+
+    if-eqz p1, :cond_chrome_unlock
+
+    invoke-virtual {v1}, Lcom/hengye/share/ui/adaptive/PlayerChrome;->hide()V
+
+    goto :goto_chrome_done
+
+    :cond_chrome_unlock
+    invoke-virtual {v1}, Lcom/hengye/share/ui/adaptive/PlayerChrome;->show()V
+
+    :goto_chrome_done
+    iget-object p1, v0, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000Ooo:Landroid/view/View;
+
+    if-eqz p1, :cond_chrome_end
+
+    const/16 v0, 0x8
+
+    invoke-virtual {p1, v0}, Landroid/view/View;->setVisibility(I)V
+
+    :cond_chrome_end
+    return-void
+
+    :cond_legacy
     if-eqz p1, :cond_0
 
-    iget-object p1, p0, L_n;->O000000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
-
-    iget-object p1, p1, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000Ooo:Landroid/view/View;
+    iget-object p1, v0, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000Ooo:Landroid/view/View;
 
     const/16 v0, 0x8
 
@@ -57,9 +83,7 @@
     goto :goto_0
 
     :cond_0
-    iget-object p1, p0, L_n;->O000000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
-
-    iget-object p1, p1, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000Ooo:Landroid/view/View;
+    iget-object p1, v0, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000Ooo:Landroid/view/View;
 
     const/4 v0, 0x0
 

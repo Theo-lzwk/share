@@ -101,11 +101,51 @@
     invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O000000o(Ljava/lang/CharSequence;)V
 
     :cond_0
+    const/4 v0, 0x0
+
+    const-string p1, "Share_Advanced"
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :hide_share_entry
+
+    invoke-virtual {p1, v0}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :hide_share_entry
+    const p1, 0x7f12080f
+
+    invoke-virtual {p0, p1}, LoOo00;->O0000Oo(I)Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :done_hide_prefs
+
+    invoke-virtual {p1, v0}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :done_hide_prefs
     return-void
 .end method
 
 .method public O00000o0(Landroidx/preference/Preference;)Z
     .locals 5
+
+    invoke-virtual {p1}, Landroidx/preference/Preference;->O0000OOo()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "fold_display_settings"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :legacy_preference
+    const/4 v2, 0x0
+    const-class v0, Lcom/hengye/share/ui/adaptive/FoldSettingsFragment;
+    goto/16 :goto_1
+
+    :legacy_preference
 
     invoke-virtual {p1}, Landroidx/preference/Preference;->O0000o0o()Ljava/lang/CharSequence;
 
@@ -286,6 +326,10 @@
 
     const-string v1, "setting"
 
+    invoke-virtual {p1}, Landroidx/preference/Preference;->O0000o0o()Ljava/lang/CharSequence;
+    move-result-object v3
+    invoke-static {v0, v3}, Lcom/hengye/share/ui/adaptive/SettingsSelection;->select(Landroid/app/Activity;Ljava/lang/CharSequence;)V
+
     invoke-static {v0, v1}, Lcom/hengye/share/module/pay/SharePurchaseActivity;->O000000o(Landroid/content/Context;Ljava/lang/String;)V
 
     goto :goto_0
@@ -415,6 +459,10 @@
     invoke-static {v1, v0, v2, v3}, Lcom/hengye/share/module/util/FragmentActivity;->O000000o(Landroid/content/Context;Ljava/lang/Class;Landroid/os/Bundle;Ljava/lang/Class;)Landroid/content/Intent;
 
     move-result-object v0
+
+    invoke-virtual {p1}, Landroidx/preference/Preference;->O0000o0o()Ljava/lang/CharSequence;
+    move-result-object v3
+    invoke-static {v1, v3}, Lcom/hengye/share/ui/adaptive/SettingsSelection;->select(Landroid/app/Activity;Ljava/lang/CharSequence;)V
 
     invoke-virtual {p0, v0}, LoOo00;->O000000o(Landroid/content/Intent;)V
     :try_end_0

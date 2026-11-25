@@ -77,7 +77,7 @@
 
     iget-object v0, p0, LJe;->O000000o:Lcom/hengye/share/module/status/StatusActivity;
 
-    invoke-virtual {p2, v0, p1}, LoOoOooO;->O00000Oo(LO000oO0O;Ljava/lang/String;)V
+    invoke-virtual {p2, v0, p1}, LoOoOooO;->applyManualTheme(LO000oO0O;Ljava/lang/String;)V
 
     invoke-static {}, LoOoOooOo;->O0000Oo0()V
 

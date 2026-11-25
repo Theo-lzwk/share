@@ -329,7 +329,7 @@
 
     iget-object v1, v0, LoOoOo000;->O00000o:LoO0OOOOo;
 
-    const-string v2, "\u5f53\u8fdb\u5165\u5fae\u535a\u6b63\u6587\u6210\u529f\u52a0\u8f7d\u5fae\u535a\u65f6\uff0c\u672c\u5730\u4f1a\u7f13\u5b58\u6b64\u6761\u5fae\u535a\u6d4f\u89c8\u8bb0\u5f55\uff0c\u672c\u5730\u4e0d\u540c\u5fae\u535a\u8d26\u53f7\u5171\u4eab\u6240\u6709\u6d4f\u89c8\u5386\u53f2\uff0c\u4e0d\u652f\u6301\u540c\u6b65\u548c\u5220\u9664\u5355\u6761\u8bb0\u5f55\uff0c\u6700\u591a\u53ef\u4ee5\u663e\u793a300\u6761\uff0c\u666e\u901a\u7528\u6237\u53ef\u4ee5\u514d\u8d39\u67e5\u770b3\u6b21\u3002"
+    const-string v2, "\u5f53\u8fdb\u5165\u5fae\u535a\u6b63\u6587\u6210\u529f\u52a0\u8f7d\u5fae\u535a\u65f6\uff0c\u672c\u5730\u4f1a\u7f13\u5b58\u6b64\u6761\u5fae\u535a\u6d4f\u89c8\u8bb0\u5f55\uff0c\u672c\u5730\u4e0d\u540c\u5fae\u535a\u8d26\u53f7\u5171\u4eab\u6240\u6709\u6d4f\u89c8\u5386\u53f2\uff0c\u4e0d\u652f\u6301\u540c\u6b65\u548c\u5220\u9664\u5355\u6761\u8bb0\u5f55\uff0c\u6700\u591a\u53ef\u4ee5\u663e\u793a300\u6761\u3002"
 
     invoke-virtual {v1, v2}, LoO0OOOOo;->O000000o(Ljava/lang/CharSequence;)LoO0OOOOo;
 
@@ -432,26 +432,6 @@
     add-int/lit8 v3, v2, 0x1
 
     invoke-static {v0, v3}, LGz;->O00000o0(Ljava/lang/String;I)V
-
-    new-instance v0, Ljava/lang/StringBuilder;
-
-    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v3, "\u7b2c"
-
-    invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-
-    const-string v2, "\u6b21\u63d0\u793a"
-
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v0
-
-    invoke-virtual {p0, v0}, LO00O0000;->O00000oO(Ljava/lang/String;)V
 
     :goto_0
     if-eqz v1, :cond_1

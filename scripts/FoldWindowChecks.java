@@ -1,0 +1,575 @@
+import com.hengye.share.ui.adaptive.AdaptiveWindow;
+import com.hengye.share.ui.adaptive.BlurPolicy;
+import com.hengye.share.ui.adaptive.BarColors;
+import com.hengye.share.ui.adaptive.ChoicePopup;
+import com.hengye.share.ui.adaptive.Embedding;
+import com.hengye.share.ui.adaptive.LoginCard;
+import com.hengye.share.ui.adaptive.SplitPreference;
+import com.hengye.share.ui.adaptive.MediaSizes;
+import com.hengye.share.ui.adaptive.ManualTheme;
+import com.hengye.share.ui.adaptive.GroupMenu;
+import com.hengye.share.ui.adaptive.HomeLayout;
+import com.hengye.share.ui.adaptive.GalleryLayout;
+import com.hengye.share.ui.adaptive.FeedColumns;
+import com.hengye.share.ui.adaptive.FeedMedia;
+import com.hengye.share.ui.adaptive.DetailLayout;
+import com.hengye.share.ui.adaptive.DetailTabStyle;
+import com.hengye.share.ui.adaptive.FoldVersion;
+import com.hengye.share.ui.adaptive.RetryButton;
+
+import com.hengye.share.ui.adaptive.Orientation;
+import com.hengye.share.ui.adaptive.PlayerChrome;
+import com.hengye.share.ui.adaptive.PlayerMoreSheet;
+import com.hengye.share.ui.adaptive.QuoteBlock;
+import com.hengye.share.ui.adaptive.MediaFrame;
+import com.hengye.share.ui.adaptive.MiniPlayer;
+import com.hengye.share.ui.adaptive.VideoGlass;
+
+public class FoldWindowChecks {
+    private static void mode(int w, int h, AdaptiveWindow.Mode expected) {
+        if (AdaptiveWindow.mode(w,h) != expected) throw new AssertionError(w+"x"+h);
+    }
+    private static void ratio(String name, int w, float expected) {
+        if (Math.abs(SplitPreference.ratio(name,w,704)-expected) > .0001f)
+            throw new AssertionError(name+" at "+w);
+    }
+    private static void check(boolean condition, String caseName) {
+        if (!condition) throw new AssertionError(caseName);
+    }
+
+    private static void media() {
+        for (int w : new int[]{411,475,640}) {
+            for (int h : new int[]{411,704,905}) {
+                int cap = (int)Math.round(Math.min(.7*h, 4.0*w/3));
+                for (int ih : new int[]{40,50,100,150,299,300,1000}) {
+                    double r = ih/100.0;
+                    int[] size = MediaSizes.single(w,h,100,ih);
+                    int expectedWidth = r>=3 ? Math.round(w*2f/3) :
+                            r>1 ? Math.min(w,(int)Math.round(cap/r)) : w;
+                    int expectedHeight = r>=3 ? cap : (int)Math.round(w*Math.max(.5,r));
+                    if (r>1) expectedHeight=Math.min(expectedHeight,cap);
+                    check(size[0]==expectedWidth && size[1]==expectedHeight,"single "+w+"/"+h+"/"+r);
+                    float fit = Math.min(w/100f,(float)h/ih);
+                    float initial = r>=3 || r>=2.0*h/w ? w/100f : fit;
+                    check(Math.abs(MediaSizes.fit(w,h,100,ih)-fit)<.0001,"fit");
+                    check(Math.abs(MediaSizes.initial(w,h,100,ih,640)-initial)<.0001,"initial");
+                    check(MediaSizes.maximum(initial)==Math.max(2f,3*initial),"maximum");
+                    check(MediaSizes.videoHeight(w,h,100f/ih)==(ih>100 ? cap : Math.round(w*ih/100f)),"video");
+                }
+            }
+            for (int n : new int[]{2,3,4,5,9}) {
+                int cols = n==2 || n==4 ? 2 : 3;
+                check(MediaSizes.columns(n)==cols,"columns "+n);
+                check(MediaSizes.cell(w,n,4,480)==((n>=5 ? Math.min(w,480) : w)-4*(cols-1))/cols,"cell");
+            }
+        }
+        check(MediaSizes.initial(933,704,1000,3000,640)==.64f,"640dp gallery cap");
+        check(MediaSizes.maximum(.1f)==2,"one-to-one zoom floor");
+        check(MediaSizes.initial(0,704,100,300,640)==0,"unmeasured gallery");
+    }
+
+    public static void main(String[] args) {
+        check(!BarColors.light(0xff232b2f) && BarColors.readable(0xff232b2f,0xffe5e7e8)==0xffe5e7e8,
+                "dark secondary toolbar");
+        check(BarColors.light(0xfffefbff) && BarColors.readable(0xfffefbff,0xff202124)==0xff202124,
+                "light secondary toolbar");
+        check(BarColors.readable(0xfffefbff,0xffffffff)==0xff000000 && BarColors.light(0xfffefbff),
+                "white text from a colored toolbar on a light surface");
+        check("equal".equals(SplitPreference.normalizeMode("equal"))
+                && "detail_first".equals(SplitPreference.normalizeMode("detail_first"))
+                && "list_first".equals(SplitPreference.normalizeMode("list_first"))
+                && "off".equals(SplitPreference.normalizeMode("off")),
+                "known split modes preserved");
+        for (String unknown : new String[]{null, "", "0.55", "0.45", "0.62", "custom"}) {
+            check("equal".equals(SplitPreference.normalizeMode(unknown)), "unknown split mode falls back to equal: " + unknown);
+            ratio(unknown, 933, .5f);
+        }
+        check(DetailLayout.leftPaneWidth(2448, .5f, true) == 1224 && DetailLayout.dividerX(2448, .5f, true) == 1224,
+                "detail split 50:50 hairline");
+        check(DetailLayout.leftPaneWidth(2448, .42f, true) == 1028 && DetailLayout.dividerX(2448, .42f, true) == 1028,
+                "detail split 42:58 hairline");
+        check(DetailLayout.leftPaneWidth(2448, .58f, true) == 1420 && DetailLayout.dividerX(2448, .58f, true) == 1420,
+                "detail split 58:42 hairline");
+        check(DetailLayout.leftPaneWidth(2448, .5f, false) == 2448 && DetailLayout.dividerX(2448, .5f, false) == -1,
+                "collapsed detail hides hairline");
+        check(DetailLayout.leftPaneWidth(1248, 0f, false) == 1248 && DetailLayout.dividerX(1248, 0f, false) == -1,
+                "single-pane detail hides hairline");
+        check(DetailLayout.leftPaneWidth(1248, 0f, true) == 1248 && DetailLayout.dividerX(1248, 0f, true) == -1,
+                "zero-ratio detail hides hairline");
+        check(MediaFrame.dividerColor(false) == 0xffe6e1e5 && MediaFrame.dividerColor(true) == 0xff2b2930,
+                "detail hairline uses MediaFrame divider colors");
+        check(RetryButton.rippleColor(0xffe5e7e8) == 0x33ffffff && RetryButton.rippleColor(0xff000000) == 0x1f000000,
+                "retry button ripple contrast");
+        boolean perfLogRemoved = false;
+        try {
+            Class.forName("com.hengye.share.ui.adaptive.PerfLog");
+        } catch (ClassNotFoundException expected) {
+            perfLogRemoved = true;
+        }
+        check(perfLogRemoved, "PerfLog must be removed in rc.11");
+        for (int topInset : new int[]{0, 24}) {
+            for (int railH : new int[]{704, 600, 480}) {
+                for (int bottomInset : new int[]{0, 24, 48}) {
+                    int expectedTop = railH - bottomInset - HomeLayout.RAIL_AVATAR_BOTTOM_MARGIN_DP - HomeLayout.RAIL_AVATAR_HEIGHT_DP;
+                    int itemsBottom = HomeLayout.railItemsBottom(railH, topInset + 8, bottomInset + 8, HomeLayout.RAIL_ITEMS_HEIGHT_DP);
+                    int actualTop = HomeLayout.railAvatarTop(railH, topInset, bottomInset);
+                    check(actualTop == expectedTop && actualTop >= itemsBottom + 8,
+                            "rail avatar bottom position " + railH + "/" + topInset + "/" + bottomInset);
+                }
+            }
+        }
+        int fb1ItemsBottom = HomeLayout.railItemsBottom(430, 24 + 8, 24 + 8, HomeLayout.RAIL_ITEMS_HEIGHT_DP);
+        int fb1Top = HomeLayout.railAvatarTop(430, 24, 24);
+        check(fb1Top == fb1ItemsBottom + 8 && fb1Top + 56 <= 430 - 24,
+                "rail avatar first fallback 8dp below last button");
+        int fb1TaskbarItemsBottom = HomeLayout.railItemsBottom(440, 24 + 8, 48 + 8, HomeLayout.RAIL_ITEMS_HEIGHT_DP);
+        int fb1TaskbarTop = HomeLayout.railAvatarTop(440, 24, 48);
+        check(fb1TaskbarTop == fb1TaskbarItemsBottom + 8 && fb1TaskbarTop + 56 <= 440 - 48,
+                "rail avatar first fallback with persistent taskbar");
+        check(HomeLayout.railAvatarTop(400, 24, 24) == 24
+                && HomeLayout.railAvatarTop(360, 24, 48) == 24,
+                "rail avatar second fallback returns to top inset");
+        for (int height : new int[]{0,120,500}) {
+            check(GroupMenu.slideOffset(height,0f)==-height,"hidden menu bottom meets toolbar");
+            check(GroupMenu.slideOffset(height,.5f)==-height/2f,"half-revealed menu");
+            check(GroupMenu.slideOffset(height,1f)==0,"open menu at anchor");
+        }
+        check(GroupMenu.containsCard(0,0,100,64,16) && GroupMenu.containsCard(99,0,100,64,16),
+                "menu top corners accept touches");
+        check(!GroupMenu.containsCard(1,63,100,64,16) && !GroupMenu.containsCard(99,63,100,64,16),
+                "menu bottom corners dismiss");
+        check(GroupMenu.containsCard(50,63,100,64,16) && !GroupMenu.containsCard(50,-1,100,64,16),
+                "menu bottom center and top gutter");
+        check(!BlurPolicy.late(15,10) && !BlurPolicy.late(20,10) && BlurPolicy.late(21,10),"late boundary");
+        check(BlurPolicy.streak(0,120,12)==0,"12 late frames");
+        int two = BlurPolicy.streak(BlurPolicy.streak(0,120,13),120,13);
+        check(two==2 && BlurPolicy.streak(two,120,13)==BlurPolicy.LIMIT,"three bad windows");
+        check(BlurPolicy.streak(BlurPolicy.streak(two,120,12),120,13)==1,"good window resets streak");
+        check(BlurPolicy.streak(BlurPolicy.streak(two,119,13),120,13)==BlurPolicy.LIMIT,"idle discards partial window");
+        check(ManualTheme.shouldDisable(true, true), "manual switch while following system");
+        check(!ManualTheme.shouldDisable(false, true), "manual switch with follow off");
+        check(!ManualTheme.shouldDisable(true, false), "automatic switch while following system");
+        check(!ManualTheme.shouldDisable(false, false), "automatic switch with follow off");
+        check(QuoteBlock.frameInset(42)==21 && 42-QuoteBlock.frameInset(42)==21,"detail quote even inset");
+        check(QuoteBlock.frameInset(43)==21 && 43-QuoteBlock.frameInset(43)==22,"detail quote odd inset");
+        check(QuoteBlock.frameInset(0)==0 && QuoteBlock.frameInset(-4)==0,"detail quote without padding");
+        check(MediaFrame.quoteColor(false)==0x1f000000 && MediaFrame.quoteColor(true)==0x29ffffff,"quote hairline colors");
+        // 18 cells, 56dp wide with 4dp gaps, inside 16dp end gutters.
+        check(GalleryLayout.scrollTarget(16,56,360,400,1108,16)==0,"first thumbnail");
+        check(GalleryLayout.scrollTarget(1036,56,360,0,1108,16)==748,"last thumbnail");
+        check(GalleryLayout.scrollTarget(556,56,360,0,1108,16)==268,"middle thumbnail to right");
+        check(GalleryLayout.scrollTarget(556,56,360,600,1108,16)==540,"middle thumbnail to left");
+        check(GalleryLayout.scrollTarget(556,56,360,300,1108,16)==300,"visible thumbnail");
+        check(GalleryLayout.scrollTarget(136,56,360,20,208,16)==0,"short strip");
+        for (int width : new int[]{360,387,460,534}) {
+            for (int count : new int[]{3,4}) {
+                int first=DetailTabStyle.cellEdge(width,count,16,0);
+                check(first==16,"first icon aligns with avatar");
+                int sum=0;
+                for (int i=0; i<count; i++) {
+                    int start=DetailTabStyle.cellEdge(width,count,16,i);
+                    int cell=DetailTabStyle.cellEdge(width,count,16,i+1)-start;
+                    check(start==first+sum && cell==(width-32)/count+(i==count-1?(width-32)%count:0),
+                            "detail tab "+i+" of "+count+" at "+width);
+                    sum+=cell;
+                }
+                check(sum+32==width,"detail tabs fit viewport");
+            }
+        }
+        check(DetailTabStyle.countMode(80,80,74)==0,"full count fits");
+        check(DetailTabStyle.countMode(74,80,74)==1,"reduce count only");
+        check(DetailTabStyle.countMode(73,80,74)==2,"omit count only");
+        check(FeedColumns.needsMargins(0,0,0,0,179,42),"first margin assignment");
+        check(FeedColumns.needsMargins(179,42,28,28,179,42),"recycled physical margins");
+        check(FeedColumns.needsMargins(179,42,179,28,179,42),"recycled right margin");
+        check(!FeedColumns.needsMargins(179,42,179,42,179,42),"stable row skips writes");
+        check(GalleryLayout.plainCaption(null)==null && GalleryLayout.plainCaption(" \u200b\ufffc ")==null,"absent caption");
+        check("[哈哈] #话题#\n正文".equals(GalleryLayout.plainCaption(" [哈哈] \u200b#话题#\n正文\ufffc ")),"plain caption");
+        // Window content after the Rail/safe insets. Last three columns are list padding and body width.
+        int[][] feeds = {
+            {475,0,0,0,423}, {751,0,0,0,699}, {849,104,52,105,640},
+            {620,24,24,24,520}, {411,0,0,0,359}, {905,0,0,0,853},
+            {744,52,0,52,640}, {742,51,51,51,588}
+        };
+        for (int[] c : feeds) {
+            int gutter = FeedColumns.gutter(c[0],c[1]!=0,24,640);
+            check(gutter==c[1],"feed gutter "+c[0]);
+            FeedColumns.Geometry feed = FeedColumns.measure(c[0],gutter,52,640);
+            check(feed.left==c[2] && feed.right==c[3] && feed.body==c[4],"feed columns "+c[0]);
+            check(feed.outside==(c[1]>=52) && feed.body+52+feed.left+feed.right==c[0],
+                    "avatar fits inside the touchable row "+c[0]);
+        }
+        // Window width, list left/right, card inset, visible avatar left, body left/right/width.
+        for (int[] c : new int[][]{
+                {411,0,0,0,20,68,395,327}, {411,0,0,12,32,80,383,303},
+                {475,0,0,0,20,68,459,391}, {475,0,0,12,32,80,447,367},
+                {849,52,105,0,72,120,728,608}, {849,52,105,12,84,132,716,584}}) {
+            int origin=c[1]+c[3], content=c[0]-c[1]-c[2]-2*c[3];
+            FeedColumns.RowBounds row=FeedColumns.rowBounds(content,16,52,48,40);
+            check(origin+row.avatar==c[4] && row.avatar-4>=0 && row.avatar+40+4<=content,
+                    "avatar and touch area inside card "+c[0]+"/"+c[3]);
+            check(origin+row.start==c[5] && origin+row.end==c[6] && row.width==c[7],
+                    "body edges "+c[0]+"/"+c[3]);
+        }
+        FeedColumns.install(null);
+        for (int[] c : new int[][]{{280,3},{351,3},{352,4},{360,4},{387,4},{400,4},{440,5},{560,6},{700,6}}) {
+            check(GroupMenu.columns(c[0])==c[1],"menu columns at "+c[0]+"dp");
+        }
+        for (int[] c : new int[][]{
+                {475,0,475,12,400}, {933,188,640,200,400}, {704,108,572,120,400},
+                {411,0,411,12,387}, {390,60,330,72,306}, {390,60,360,72,306}}) {
+            int[] menu = GroupMenu.bounds(c[0],c[1],c[2],12,400);
+            check(menu[0]==c[3] && menu[1]==c[4],"group menu in "+c[0]+"dp window");
+        }
+        check(ChoicePopup.settingsLimit(390, 411, 411) == 0, "P1 settings dialog fits");
+        check(ChoicePopup.settingsLimit(443, 466, 466) == 0, "F3 settings dialog fits its pane");
+        check(ChoicePopup.settingsLimit(466, 466, 466) == 0, "exact fit keeps original width");
+        check(ChoicePopup.settingsLimit(700, 466, 466) == 466, "oversized dialog in F3 pane");
+        check(ChoicePopup.settingsLimit(700, 466, 933) == 466, "host narrower than window");
+        check(ChoicePopup.settingsLimit(700, 933, 466) == 466, "window narrower than host");
+        check(Embedding.launchAllowed(true, false, null, 0), "first embedded launch at boot");
+        for (int elapsed : new int[]{0, 299, 300, 501}) {
+            for (boolean open : new boolean[]{true, false}) {
+                check(Embedding.launchAllowed(true, open, 1000L, 1000L + elapsed) == (elapsed >= 300),
+                        "embedded launch after " + elapsed);
+                check(Embedding.launchAllowed(false, open, 1000L, 1000L + elapsed) == open,
+                        "single pane launch lock " + open);
+            }
+        }
+        media();
+        String sso = "com.hengye.share.module.sso.";
+        for (String page : new String[]{"ThirdPartyLoginActivity","WeiboVerifiedCodeActivity",
+                "WeiboSafetyVerifyActivity","WeiboSmsVerifyActivity"})
+            check(LoginCard.limitDp(sso+page)==480,page);
+        check(LoginCard.limitDp(sso+"WeiboWebAuthorizeActivity")==600,"Web card");
+        check(LoginCard.limitDp("com.hengye.share.module.accountmanage.AccountManageActivity")==480,"Accounts");
+        check(LoginCard.limitDp(sso+"OtherActivity")==0,"Other activity");
+        check(LoginCard.wide(704,933,600),"Wide portrait");
+        check(LoginCard.wide(600,475,475),"Landscape threshold");
+        check(!LoginCard.wide(599,475,475),"Narrow landscape");
+        check(!LoginCard.wide(600,751,599),"Narrow portrait");
+        if (AdaptiveWindow.useRail(599) || !AdaptiveWindow.useRail(600)) throw new AssertionError("sw boundary");
+        mode(599,479,AdaptiveWindow.Mode.COMPACT_SHORT);
+        mode(599,480,AdaptiveWindow.Mode.COMPACT);
+        mode(600,479,AdaptiveWindow.Mode.MEDIUM);
+        mode(839,933,AdaptiveWindow.Mode.MEDIUM);
+        mode(840,479,AdaptiveWindow.Mode.EXPANDED_SHORT);
+        mode(840,480,AdaptiveWindow.Mode.EXPANDED);
+        mode(933,704,AdaptiveWindow.Mode.EXPANDED);
+        mode(1199,900,AdaptiveWindow.Mode.EXPANDED);
+        mode(1200,900,AdaptiveWindow.Mode.LARGE);
+        ratio("equal",933,.5f);
+        ratio("detail_first",959,.42f);
+        ratio("list_first",959,.58f);
+        ratio("detail_first",960,.42f);
+        ratio("list_first",960,.58f);
+        ratio("off",933,0);
+        ratio("equal",679,0);
+        ratio("equal",680,0);
+        ratio("equal",839,0);
+        ratio("equal",840,.5f);
+        ratio("detail_first",869,0);
+        ratio("detail_first",870,.42f);
+        check(!AdaptiveWindow.canSplit(933,479,.5f) && AdaptiveWindow.canSplit(840,480,.5f),"height");
+        for (int[] wh : new int[][]{{704,933},{933,704},{475,751},{751,475},{446,704},{704,446}}) {
+            int w = wh[0], h = wh[1];
+            int[] size = AdaptiveWindow.dimensions(w*2,h*2,2);
+            check(size[0]==w && size[1]==h && size[2]==Math.min(w,h),"dimensions");
+            check(AdaptiveWindow.useRail(size[2])==(w>=704 && h>=704),"rail "+w+"x"+h);
+            for (float f : new float[]{.42f,.5f,.58f})
+                check(AdaptiveWindow.canSplit(w,h,f)==(w==933),"split "+w+"x"+h+" "+f);
+        }
+        for (boolean fold : new boolean[]{false,true}) {
+            for (String pref : new String[]{null,"0","1","2"}) {
+                int expected = pref==null ? (fold ? -1 : 1) : "0".equals(pref) ? -1 : "2".equals(pref) ? 6 : 1;
+                check(Orientation.request(pref,599,fold,false)==expected,"compact orientation");
+                check(Orientation.request(pref,600,fold,false)==-1,"large orientation");
+                check(Orientation.request(pref,599,fold,true)==-1,"translucent");
+            }
+        }
+        for (int[] wh : new int[][]{{933,704},{704,933},{475,751}}) {
+            int w=wh[0], h=wh[1], cap=w==475 ? w : 640;
+            for (int[] image : new int[][]{{1000,1400},{1600,900},{1000,1000},{1000,4000}}) {
+                int iw=image[0], ih=image[1];
+                float fit=Math.min((float)w/iw,(float)h/ih);
+                float start=ih==4000 ? (float)Math.min(w,cap)/iw/fit : 1;
+                float[] levels=com.hengye.share.ui.adaptive.PhotoZoom.levels(w,h,iw,ih,cap);
+                check(Math.abs(levels[0]-start)<.0001f,"PhotoView initial");
+                check(Math.abs(levels[1]-Math.max(2,3*start*fit)/fit)<.0001f,"PhotoView max");
+                check(Math.abs(levels[2]-(ih==4000 ? start : Math.min(2.5f,levels[1])))<.0001f,"PhotoView double tap");
+            }
+        }
+        check("3.9.6-foldable.1-rc.9".equals(FoldVersion.parseLabel("3.9.6-foldable.1-rc.9", "3.9.6")),
+                "foldable version from asset line");
+        check("3.9.6-foldable.1-rc.9".equals(FoldVersion.parseLabel("  \ufeff3.9.6-foldable.1-rc.9 \r\n", "3.9.6")),
+                "foldable version trims whitespace and BOM");
+        check("3.9.6".equals(FoldVersion.parseLabel(null, "3.9.6"))
+                && "3.9.6".equals(FoldVersion.parseLabel("   ", "3.9.6")),
+                "missing or blank asset falls back to package versionName");
+        check("3.9.6".equals(FoldVersion.parseLabel(null, null))
+                && "3.9.6".equals(FoldVersion.parseLabel("", "  ")),
+                "missing asset and package versionName falls back to 3.9.6");
+        check("https://github.com/Theo-lzwk/share/releases".equals(FoldVersion.RELEASES_URL),
+                "foldable releases URL");
+        int[] unchanged = FeedMedia.fitWithin(800, 600, 1000);
+        check(unchanged[0] == 800 && unchanged[1] == 600, "comment image within width unchanged");
+        int[] exactFit = FeedMedia.fitWithin(1000, 600, 1000);
+        check(exactFit[0] == 1000 && exactFit[1] == 600, "comment image exact width unchanged");
+        int[] shrunk = FeedMedia.fitWithin(1200, 900, 800);
+        check(shrunk[0] == 800 && shrunk[1] == 600, "comment image scales proportionally down");
+        int[] tallShrunk = FeedMedia.fitWithin(1000, 2000, 600);
+        check(tallShrunk[0] == 600 && tallShrunk[1] == 1200, "tall comment image preserves ratio");
+        int[] thinShrunk = FeedMedia.fitWithin(1000, 1, 100);
+        check(thinShrunk[0] == 100 && thinShrunk[1] == 1, "comment image height floor at 1px");
+        check("0:12".equals(PlayerChrome.compactTime("00:12"))
+                && "1:05".equals(PlayerChrome.compactTime("01:05"))
+                && "12:34".equals(PlayerChrome.compactTime("12:34"))
+                && "1:02:03".equals(PlayerChrome.compactTime("1:02:03"))
+                && "0:00".equals(PlayerChrome.compactTime(null)),
+                "player compact time formatting");
+        check("1x".equals(PlayerChrome.formatSpeedLabel("倍速"))
+                && "1x".equals(PlayerChrome.formatSpeedLabel("1.0x"))
+                && "2x".equals(PlayerChrome.formatSpeedLabel("2.0x"))
+                && "0.5x".equals(PlayerChrome.formatSpeedLabel("0.5x"))
+                && "1.25x".equals(PlayerChrome.formatSpeedLabel("1.25x"))
+                && "1.5x".equals(PlayerChrome.formatSpeedLabel("1.5X")),
+                "player speed label formatting");
+        check("赞".equals(PlayerChrome.formatLikeLabel(0, "0"))
+                && "41".equals(PlayerChrome.formatLikeLabel(41, "41"))
+                && "1.2万".equals(PlayerChrome.formatLikeLabel(12345, "1.2万"))
+                && "7".equals(PlayerChrome.formatLikeLabel(7, "")),
+                "player like count formatting");
+        check(VideoGlass.CAPTURE_FPS == 15
+                && VideoGlass.CAPTURE_INTERVAL_MS == 1000L / 15
+                && VideoGlass.DOWNSAMPLE_DIVISOR == 8
+                && VideoGlass.PLAYER_RENDER_MODE == VideoGlass.RENDER_MODE_TEXTURE
+                && VideoGlass.playerRenderMode() == 2
+                && "player_glass_effect".equals(VideoGlass.PREF_PLAYER_GLASS),
+                "video glass constants and defaults");
+        int[] landSample = VideoGlass.sampleSize(2448, 1377, VideoGlass.DOWNSAMPLE_DIVISOR);
+        check(landSample[0] == 306 && landSample[1] == 173, "video glass 1/8 landscape sample size");
+        int[] tinySample = VideoGlass.sampleSize(80, 60, VideoGlass.DOWNSAMPLE_DIVISOR);
+        check(tinySample[0] == 16 && tinySample[1] == 16, "video glass minimum sample floor");
+        int[] bigSample = VideoGlass.sampleSize(3840, 2160, VideoGlass.DOWNSAMPLE_DIVISOR);
+        check(bigSample[0] == 360 && bigSample[1] == 270, "video glass sample ceiling cap");
+        int[] zeroSample = VideoGlass.sampleSize(0, 1080, VideoGlass.DOWNSAMPLE_DIVISOR);
+        check(zeroSample[0] == 0 && zeroSample[1] == 0, "video glass invalid dimensions");
+        check(PlayerMoreSheet.SPEED_COUNT == 5
+                && "0.5x".equals(PlayerMoreSheet.speedLabelForIndex(0))
+                && "1x".equals(PlayerMoreSheet.speedLabelForIndex(1))
+                && "1.25x".equals(PlayerMoreSheet.speedLabelForIndex(2))
+                && "1.5x".equals(PlayerMoreSheet.speedLabelForIndex(3))
+                && "2x".equals(PlayerMoreSheet.speedLabelForIndex(4))
+                && PlayerMoreSheet.normalizeSpeedIndex(-1) == 1
+                && PlayerMoreSheet.normalizeSpeedIndex(99) == 1,
+                "player more sheet speed labels and bounds");
+        check(PlayerMoreSheet.cardWidthPx(411 * 3, 892 * 3, 3f) == (411 - 24) * 3,
+                "player more sheet phone portrait width");
+        check(PlayerMoreSheet.cardWidthPx(892 * 3, 411 * 3, 3f) == 400 * 3,
+                "player more sheet landscape width cap");
+        check(PlayerMoreSheet.cardWidthPx(704 * 3, 933 * 3, 3f) == 440 * 3,
+                "player more sheet unfolded portrait width cap");
+        check(PlayerMoreSheet.cardWidthPx(933 * 3, 704 * 3, 3f) == 400 * 3,
+                "player more sheet unfolded landscape width cap");
+        check(PlayerMoreSheet.cardWidthPx(0, 1000, 3f) == 0,
+                "player more sheet invalid width");
+        check(Math.abs(MiniPlayer.DEFAULT_WIDTH_RATIO - 0.70f) < 0.0001f
+                && Math.abs(MiniPlayer.MIN_WIDTH_RATIO - 0.30f) < 0.0001f
+                && MiniPlayer.MAX_HORIZONTAL_MARGIN_DP == 16
+                && "mini_player_x".equals(MiniPlayer.PREF_X)
+                && "mini_player_y".equals(MiniPlayer.PREF_Y)
+                && "mini_player_width".equals(MiniPlayer.PREF_WIDTH),
+                "mini player constants and preference keys");
+        // Phone portrait 1080x2400 @3x: short side 1080 -> default 756, min 324, max 1080-96=984.
+        check(MiniPlayer.defaultWidthPx(1080, 2400, 3f) == 756
+                && MiniPlayer.minWidthPx(1080, 2400) == 324
+                && MiniPlayer.maxWidthPx(1080, 3f) == 984,
+                "mini player phone portrait width limits");
+        // Fold 8 unfolded landscape 2448x1848 @2.625x: short side 1848 -> default 1294, min 554, max 2448-84=2364.
+        check(MiniPlayer.defaultWidthPx(2448, 1848, 2.625f) == Math.round(1848 * 0.70f)
+                && MiniPlayer.minWidthPx(2448, 1848) == Math.round(1848 * 0.30f)
+                && MiniPlayer.maxWidthPx(2448, 2.625f) == 2448 - Math.round(16 * 2.625f) * 2,
+                "mini player unfolded landscape width limits");
+        int[] miniLand = MiniPlayer.clampSize(756, 16f / 9f, 1080, 2400, 3f);
+        check(miniLand[0] == 756 && miniLand[1] == 425, "mini player 16:9 default size");
+        int[] miniSmall = MiniPlayer.clampSize(100, 16f / 9f, 1080, 2400, 3f);
+        check(miniSmall[0] == 324 && miniSmall[1] == 182, "mini player min width clamp");
+        int[] miniBig = MiniPlayer.clampSize(2000, 16f / 9f, 1080, 2400, 3f);
+        check(miniBig[0] == 984 && miniBig[1] == 554, "mini player max width clamp");
+        // Portrait 9:16 video on short landscape screen 2400x1080 @3x: height cap keeps window inside screen and keeps ratio.
+        int[] miniTallOnLand = MiniPlayer.clampSize(756, 9f / 16f, 2400, 1080, 3f);
+        check(miniTallOnLand[1] <= 1080 - 96 && Math.abs((float) miniTallOnLand[0] / miniTallOnLand[1] - 9f / 16f) < 0.02f,
+                "mini player portrait video clamped to landscape height with ratio");
+        int[] posClamp = MiniPlayer.clampPosition(-50, 3000, 756, 425, 1080, 2400);
+        check(posClamp[0] == 0 && posClamp[1] == 2400 - 425, "mini player position clamped inside screen");
+        check(MiniPlayer.projectedResizeWidth(640, 360, 0f, 0f, 16f / 9f) == 640
+                && MiniPlayer.projectedResizeWidth(640, 360, 160f, 90f, 16f / 9f) == 800,
+                "mini player proportional corner resize projection");
+        check("https://f.video.weibocdn.com/a/b/clip.mp4".equals(
+                MiniPlayer.normalizeUrl("https://f.video.weibocdn.com/a/b/clip.mp4?Expires=1700&ssig=abc#t=5")),
+                "mini player url normalization strips query and fragment");
+        check(MiniPlayer.isSameVideo("51001", "m1", "https://v/1.mp4?Expires=1", "51001", "m1", "https://v/1.mp4?Expires=2"),
+                "mini player same video by statusId");
+        check(!MiniPlayer.isSameVideo("51001", "m1", "https://v/1.mp4", "51002", "m2", "https://v/2.mp4"),
+                "mini player different video by statusId");
+        check(!MiniPlayer.isSameVideo("51001", "m1", "https://v/1.mp4", "51001", "m2", "https://v/2.mp4"),
+                "mini player different mediaKey with same statusId");
+        check(MiniPlayer.isSameVideo(null, null, "https://v/clip.mp4?Expires=1&ssig=a", "", null, "https://v/clip.mp4?Expires=9&ssig=b"),
+                "mini player same video fallback by normalized url");
+        check(!MiniPlayer.isSameVideo(null, null, "https://v/a.mp4", null, null, "https://v/b.mp4"),
+                "mini player different video fallback by normalized url");
+        // R06 rc.11 Group E: player -> detail 58:42 split rule, marked action only, and compact left-pane chrome.
+        check("player-detail".equals(Embedding.PLAYER_DETAIL_TAG)
+                && "com.hengye.share.PLAYER_DETAIL_SPLIT".equals(Embedding.ACTION_PLAYER_DETAIL_SPLIT)
+                && Math.abs(Embedding.PLAYER_DETAIL_RATIO - 0.58f) < 0.0001f
+                && Embedding.PLAYER_DETAIL_MIN_WIDTH_DP == 870,
+                "player-detail embedding rule constants");
+        check(Embedding.matchesPlayerDetailAction(Embedding.ACTION_PLAYER_DETAIL_SPLIT)
+                && !Embedding.matchesPlayerDetailAction(null)
+                && !Embedding.matchesPlayerDetailAction("")
+                && !Embedding.matchesPlayerDetailAction("android.intent.action.VIEW")
+                && !Embedding.matchesPlayerDetailAction("com.hengye.share.FULL_PUBLISH"),
+                "player-detail split matches only marked intent action");
+        check(Embedding.canPlayerDetailSplit(933, 704)
+                && Math.abs(Embedding.splitFractionForTag(Embedding.PLAYER_DETAIL_TAG, 933, 704) - 0.58f) < 0.0001f,
+                "Fold 8 inner landscape splits player-detail 58:42");
+        check(Embedding.canPlayerDetailSplit(1200, 800)
+                && Math.abs(Embedding.splitFractionForTag(Embedding.PLAYER_DETAIL_TAG, 1200, 800) - 0.58f) < 0.0001f,
+                "tablet landscape splits player-detail 58:42");
+        check(Embedding.canPlayerDetailSplit(870, 480)
+                && Math.abs(Embedding.splitFractionForTag(Embedding.PLAYER_DETAIL_TAG, 870, 480) - 0.58f) < 0.0001f,
+                "player-detail exact minimum split boundary");
+        for (int[] noSplit : new int[][]{{869, 480}, {870, 479}, {870, 870}, {704, 933}, {900, 1200},
+                {475, 751}, {751, 475}, {411, 892}, {892, 411}}) {
+            check(!Embedding.canPlayerDetailSplit(noSplit[0], noSplit[1])
+                    && Embedding.splitFractionForTag(Embedding.PLAYER_DETAIL_TAG, noSplit[0], noSplit[1]) == 0f,
+                    "player-detail expands instead of splitting at " + noSplit[0] + "x" + noSplit[1]);
+        }
+        for (String existingTag : new String[]{"settings", "messages", "settings-placeholder"}) {
+            check(Math.abs(Embedding.splitFractionForTag(existingTag, 933, 704) - 0.5f) < 0.0001f
+                    && Embedding.splitFractionForTag(existingTag, 704, 933) == 0f,
+                    "existing split rule unchanged: " + existingTag);
+        }
+        check(Embedding.splitFractionForTag("other", 933, 704) < 0f, "unknown split tag keeps defaults");
+        check(PlayerChrome.COMPACT_LANDSCAPE_MAX_DP == 600
+                && PlayerChrome.EMBEDDED_LANDSCAPE_MIN_DP == 420
+                && PlayerChrome.useLandscapeLayout(933, 704, false)
+                && !PlayerChrome.useCompactLandscape(933)
+                && PlayerChrome.useLandscapeLayout(541, 704, true)
+                && PlayerChrome.useCompactLandscape(541)
+                && PlayerChrome.useLandscapeLayout(505, 480, true)
+                && PlayerChrome.useCompactLandscape(505)
+                && !PlayerChrome.useLandscapeLayout(704, 933, false)
+                && !PlayerChrome.useLandscapeLayout(475, 751, false)
+                && PlayerChrome.useLandscapeLayout(751, 475, false)
+                && !PlayerChrome.useCompactLandscape(751)
+                && !PlayerChrome.useLandscapeLayout(380, 704, true),
+                "player chrome layout mode and compact left-pane thresholds");
+        check(DetailLayout.activePagerChildIndex(0, 0, 1028, new int[]{0, 1028, 2056}, new int[]{1028, 2056, 3084}) == 0
+                && DetailLayout.activePagerChildIndex(1028, 0, 1028, new int[]{0, 1028, 2056}, new int[]{1028, 2056, 3084}) == 1
+                && DetailLayout.activePagerChildIndex(2056, 0, 1028, new int[]{0, 1028, 2056}, new int[]{1028, 2056, 3084}) == 2
+                && DetailLayout.activePagerChildIndex(0, 0, 1028, new int[]{1028, 0, 2056}, new int[]{2056, 1028, 3084}) == 1
+                && DetailLayout.activePagerChildIndex(1028, 0, 1028, new int[]{1028, 0, 2056}, new int[]{2056, 1028, 3084}) == 0
+                && DetailLayout.activePagerChildIndex(2056, 0, 1028, new int[]{1028, 0, 2056}, new int[]{2056, 1028, 3084}) == 2
+                && DetailLayout.activePagerChildIndex(0, 0, 1028, new int[]{0, 0}, new int[]{0, 0}) == -1
+                && DetailLayout.activePagerChildIndex(0, 0, 1028, null, null) == -1,
+                "detail split active pager child selection");
+        // R07 rc.13 Group B: player-detail registry, inline auto-play guard, bottom padding shift, and edge blur guard.
+        check(Embedding.isMediaPlayerClassName("com.hengye.share.module.media.MediaPlayerActivity")
+                && !Embedding.isMediaPlayerClassName("com.hengye.share.module.statusdetail.StatusDetail2Activity")
+                && !Embedding.isMediaPlayerClassName(null),
+                "embedding media player class name match");
+        check(Embedding.isStatusDetailClassName("com.hengye.share.module.statusdetail.StatusDetailActivity")
+                && Embedding.isStatusDetailClassName("com.hengye.share.module.statusdetail.StatusDetail2Activity")
+                && !Embedding.isStatusDetailClassName("com.hengye.share.module.media.MediaPlayerActivity")
+                && !Embedding.isStatusDetailClassName(null),
+                "embedding status detail class name match");
+        check(Embedding.shouldSuppressInlineAutoPlay(true, true, true)
+                && Embedding.shouldSuppressInlineAutoPlay(true, true, false)
+                && Embedding.shouldSuppressInlineAutoPlay(true, false, false)
+                && Embedding.shouldSuppressInlineAutoPlay(false, true, true)
+                && !Embedding.shouldSuppressInlineAutoPlay(false, true, false)
+                && !Embedding.shouldSuppressInlineAutoPlay(false, false, true)
+                && !Embedding.shouldSuppressInlineAutoPlay(false, false, false),
+                "inline auto-play suppression matrix");
+        check(PlayerChrome.LAND_BOTTOM_PADDING_DP == 5
+                && PlayerChrome.LAND_COMPACT_BOTTOM_PADDING_DP == 10
+                && PlayerChrome.landscapeBottomPaddingDp(false) == 5
+                && PlayerChrome.landscapeBottomPaddingDp(true) == 10,
+                "player chrome non-compact landscape bottom shift");
+        // Fold 8 F3 (2448x1848 @2.625x): 16:9 video is y=[235, 1612]; bottom capsules clear the video edge.
+        int f3BottomPad = Math.round(PlayerChrome.landscapeBottomPaddingDp(false) * 2.625f);
+        int f3CtrlH = Math.round(40 * 2.625f);
+        int f3InfoGap = Math.round(8 * 2.625f);
+        int f3PillH = Math.round(36 * 2.625f);
+        int f3PillBottom = 1848 - f3BottomPad - f3CtrlH - f3InfoGap;
+        int f3PillTop = f3PillBottom - f3PillH;
+        check(f3PillTop == 1614 && f3PillBottom == 1709 && f3PillTop > 1612,
+                "Fold 8 F3 16:9 bottom capsules sit completely below video edge");
+        check(Math.abs(VideoGlass.MIN_BLUR_OVERLAP_RATIO - 0.20f) < 0.0001f
+                && VideoGlass.verticalOverlap(235f, 1612f, 1614f, 1709f) == 0f
+                && VideoGlass.verticalOverlap(235f, 1612f, 1602f, 1697f) == 10f
+                && !VideoGlass.shouldSkipEdgeBlur(235f, 1612f, 1614f, 1709f)
+                && VideoGlass.shouldSkipEdgeBlur(235f, 1612f, 1602f, 1697f)
+                && VideoGlass.shouldSkipEdgeBlur(235f, 1612f, 1594f, 1689f)
+                && !VideoGlass.shouldSkipEdgeBlur(235f, 1612f, 1593f, 1688f)
+                && !VideoGlass.shouldSkipEdgeBlur(0f, 1848f, 1614f, 1709f)
+                && VideoGlass.shouldSkipEdgeBlur(160f, 1688f, 70f, 175f)
+                && !VideoGlass.shouldSkipEdgeBlur(235f, 1612f, 1600f, 1600f),
+                "video glass edge blur overlap threshold");
+        // R07 rc.13 Group C: split-detail control, circular detail/fullscreen button sizes, and pinch/spread thresholds.
+        check(Embedding.isPlayerDetailSplitActiveState(true, true, true)
+                && !Embedding.isPlayerDetailSplitActiveState(false, true, true)
+                && !Embedding.isPlayerDetailSplitActiveState(true, false, true)
+                && !Embedding.isPlayerDetailSplitActiveState(true, true, false)
+                && !Embedding.isPlayerDetailSplitActiveState(false, false, false),
+                "player-detail split active state matrix");
+        check("https://f.video.weibocdn.com/a/b/clip.mp4".equals(
+                Embedding.normalizeVideoUrl("https://f.video.weibocdn.com/a/b/clip.mp4?Expires=1700&ssig=abc#t=5"))
+                && Embedding.normalizeVideoUrl(null) == null
+                && Embedding.normalizeVideoUrl("   ") == null,
+                "embedding video url normalization");
+        check(Embedding.isSameVideoIdentity("51001", "m1", "https://v/1.mp4?Expires=1", "51001", "m1", "https://v/1.mp4?Expires=2")
+                && Embedding.isSameVideoIdentity("51001", null, null, "51001", "m1", "https://v/1.mp4")
+                && !Embedding.isSameVideoIdentity("51001", "m1", "https://v/1.mp4", "51002", "m2", "https://v/2.mp4")
+                && !Embedding.isSameVideoIdentity("51001", "m1", "https://v/1.mp4", "51001", "m2", "https://v/2.mp4")
+                && Embedding.isSameVideoIdentity(null, "m1", null, "", "m1", null)
+                && !Embedding.isSameVideoIdentity(null, "m1", null, null, "m2", null)
+                && Embedding.isSameVideoIdentity(null, null, "https://v/clip.mp4?Expires=1", null, null, "https://v/clip.mp4?Expires=9")
+                && !Embedding.isSameVideoIdentity(null, null, "https://v/a.mp4", null, null, "https://v/b.mp4"),
+                "embedding split detail video identity comparison");
+        check(PlayerChrome.DETAIL_BTN_SIZE_DP == 36
+                && PlayerChrome.DETAIL_BTN_COMPACT_SIZE_DP == 34
+                && PlayerChrome.detailButtonSizeDp(false) == 36
+                && PlayerChrome.detailButtonSizeDp(true) == 34,
+                "player chrome circular detail button dimensions");
+        check(Math.abs(PlayerChrome.PINCH_OPEN_DETAIL_SCALE - 0.80f) < 0.0001f
+                && Math.abs(PlayerChrome.PINCH_EXIT_SPLIT_SCALE - 1.25f) < 0.0001f
+                && PlayerChrome.PINCH_MIN_SPAN_DELTA_DP == 28
+                && PlayerChrome.PINCH_COOLDOWN_MS == 500L,
+                "player chrome pinch gesture constants");
+        check(PlayerChrome.canAcceptPinchGesture(false, false, false, false)
+                && !PlayerChrome.canAcceptPinchGesture(true, false, false, false)
+                && !PlayerChrome.canAcceptPinchGesture(false, true, false, false)
+                && !PlayerChrome.canAcceptPinchGesture(false, false, true, false)
+                && !PlayerChrome.canAcceptPinchGesture(false, false, false, true),
+                "player chrome pinch gesture guard states");
+        check(PlayerChrome.isPinchCooldownElapsed(0L, 100L)
+                && !PlayerChrome.isPinchCooldownElapsed(1000L, 1499L)
+                && PlayerChrome.isPinchCooldownElapsed(1000L, 1500L)
+                && PlayerChrome.isPinchCooldownElapsed(1000L, 1600L),
+                "player chrome pinch gesture cooldown");
+        float minDelta = PlayerChrome.PINCH_MIN_SPAN_DELTA_DP * 2.625f;
+        check(PlayerChrome.evaluatePinchAction(0.80f, 300f, 220f, minDelta, false, true) == PlayerChrome.PINCH_ACTION_OPEN_DETAIL
+                && PlayerChrome.evaluatePinchAction(0.80f, 300f, 250f, minDelta, false, true) == PlayerChrome.PINCH_ACTION_NONE
+                && PlayerChrome.evaluatePinchAction(0.81f, 300f, 200f, minDelta, false, true) == PlayerChrome.PINCH_ACTION_NONE
+                && PlayerChrome.evaluatePinchAction(0.70f, 300f, 200f, minDelta, false, false) == PlayerChrome.PINCH_ACTION_NONE
+                && PlayerChrome.evaluatePinchAction(1.30f, 200f, 300f, minDelta, false, true) == PlayerChrome.PINCH_ACTION_NONE
+                && PlayerChrome.evaluatePinchAction(0.70f, 300f, 200f, minDelta, true, true) == PlayerChrome.PINCH_ACTION_NONE
+                && PlayerChrome.evaluatePinchAction(1.25f, 200f, 280f, minDelta, true, true) == PlayerChrome.PINCH_ACTION_EXIT_SPLIT
+                && PlayerChrome.evaluatePinchAction(1.25f, 200f, 250f, minDelta, true, true) == PlayerChrome.PINCH_ACTION_NONE
+                && PlayerChrome.evaluatePinchAction(1.24f, 200f, 300f, minDelta, true, true) == PlayerChrome.PINCH_ACTION_NONE,
+                "player chrome pinch and spread gesture action evaluation");
+        System.out.println("Window and split boundaries passed");
+    }
+}

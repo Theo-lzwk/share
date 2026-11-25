@@ -510,7 +510,7 @@
 
     iget-object p2, p2, LAk;->O000000o:Ljava/lang/String;
 
-    invoke-virtual {p1, v0, p2}, LoOoOooO;->O00000Oo(LO000oO0O;Ljava/lang/String;)V
+    invoke-virtual {p1, v0, p2}, LoOoOooO;->applyManualTheme(LO000oO0O;Ljava/lang/String;)V
 
     invoke-static {}, LoOoOooOo;->O0000Oo0()V
 
@@ -1164,7 +1164,7 @@
 
     const-string v2, "custom"
 
-    invoke-virtual {v0, v1, v2}, LoOoOooO;->O00000Oo(LO000oO0O;Ljava/lang/String;)V
+    invoke-virtual {v0, v1, v2}, LoOoOooO;->applyManualTheme(LO000oO0O;Ljava/lang/String;)V
 
     invoke-static {}, LoOoOooOo;->O0000Oo0()V
 
@@ -1278,7 +1278,7 @@
 
     move-result-object v2
 
-    invoke-virtual {v0, v1, v2}, LoOoOooO;->O00000Oo(LO000oO0O;Ljava/lang/String;)V
+    invoke-virtual {v0, v1, v2}, LoOoOooO;->applyManualTheme(LO000oO0O;Ljava/lang/String;)V
 
     invoke-static {}, LoOoOooOo;->O0000Oo0()V
 

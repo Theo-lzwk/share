@@ -22,6 +22,8 @@
 
     invoke-direct {p0, p1, p2, v1, v0}, Landroid/widget/Button;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;II)V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/RetryButton;->install(Landroid/widget/Button;)V
+
     return-void
 .end method
 
@@ -32,6 +34,8 @@
 
     invoke-direct {p0, p1, p2, p3, v0}, Landroid/widget/Button;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;II)V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/RetryButton;->install(Landroid/widget/Button;)V
+
     return-void
 .end method
 
@@ -39,6 +43,8 @@
     .locals 0
 
     invoke-direct {p0, p1, p2, p3, p4}, Landroid/widget/Button;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;II)V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/RetryButton;->install(Landroid/widget/Button;)V
 
     return-void
 .end method

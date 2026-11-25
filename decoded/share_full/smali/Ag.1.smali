@@ -54,6 +54,13 @@
 
 .field public O00oOoOo:LTg;
 
+.field public dividerReady:Z
+.field public dividerCard:Z
+.field public dividerNight:Z
+.field public dividerTheme:I
+.field public dividerSurface:I
+.field public dividerResource:I
+
 .field public O00oOooO:LMf;
 
 .field public O00oOooo:Lsg;
@@ -369,44 +376,15 @@
 
     sget-object v0, LRy;->O000o0:LRy;
 
-    iget v0, v0, LoOoOooO;->O000Oo00:I
+    iget v0, v0, LoOoOooO;->O000O0OO:I
 
-    invoke-virtual {p1, v0}, Landroid/view/View;->setBackgroundColor(I)V
+    invoke-static {p1, v0}, Lcom/hengye/share/ui/adaptive/MediaFrame;->divider(Landroid/view/View;I)V
 
     goto :goto_0
 
     :cond_4
-    sget-object p1, LRy;->O000o0:LRy;
-
-    iget p1, p1, LoOoOooO;->O00O0Oo:I
-
-    invoke-static {p1}, Lo0o0OoO;->O0000O0o(I)Landroid/graphics/drawable/Drawable;
-
-    move-result-object p1
-
     iget-object v0, p0, LAg;->O000O0Oo:Landroid/view/View;
-
-    invoke-virtual {v0}, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
-
-    move-result-object v0
-
-    invoke-virtual {p1}, Landroid/graphics/drawable/Drawable;->getIntrinsicHeight()I
-
-    move-result v1
-
-    int-to-double v1, v1
-
-    const-wide/high16 v5, 0x3ff8000000000000L    # 1.5
-
-    mul-double v1, v1, v5
-
-    double-to-int v1, v1
-
-    iput v1, v0, Landroid/view/ViewGroup$LayoutParams;->height:I
-
-    iget-object v0, p0, LAg;->O000O0Oo:Landroid/view/View;
-
-    invoke-virtual {v0, p1}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    invoke-static {v0}, LAg;->cardDivider(Landroid/view/View;)V
 
     :goto_0
     const p1, 0x7f0a03cf
@@ -772,4 +750,45 @@
     iget-object v0, p0, LAg;->O00oOooO:LMf;
 
     return-object v0
+.end method
+
+.method public static cardDivider(Landroid/view/View;)V
+    .locals 7
+
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/MediaFrame;->plainDivider(Landroid/view/View;)V
+
+    sget-object v3, LRy;->O000o0:LRy;
+
+    iget v3, v3, LoOoOooO;->O00O0Oo:I
+
+    invoke-static {v3}, Lo0o0OoO;->O0000O0o(I)Landroid/graphics/drawable/Drawable;
+
+    move-result-object v3
+
+
+
+    invoke-virtual {p0}, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
+
+    move-result-object v0
+
+    invoke-virtual {v3}, Landroid/graphics/drawable/Drawable;->getIntrinsicHeight()I
+
+    move-result v1
+
+    int-to-double v1, v1
+
+    const-wide/high16 v5, 0x3ff8000000000000L    # 1.5
+
+    mul-double v1, v1, v5
+
+    double-to-int v1, v1
+
+    iput v1, v0, Landroid/view/ViewGroup$LayoutParams;->height:I
+
+
+
+    invoke-virtual {p0, v3}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+
+    return-void
 .end method

@@ -34,12 +34,13 @@
     <uses-feature android:name="android.software.vr.mode" android:required="false"/>
     <uses-feature android:name="android.hardware.vr.high_performance" android:required="false"/>
     <uses-permission android:name="com.android.vending.BILLING"/>
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <supports-screens android:anyDensity="true" android:largeScreens="true" android:normalScreens="true" android:resizeable="true" android:smallScreens="true"/>
     <uses-permission android:name="android.permission.FLASHLIGHT"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
     <application android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:hardwareAccelerated="true" android:icon="@mipmap/ic_launcher" android:label="@string/ai" android:largeHeap="true" android:name="com.minusoneapp.HookApplication" android:networkSecurityConfig="@xml/f" android:requestLegacyExternalStorage="true" android:resizeableActivity="true" android:supportsRtl="false" android:theme="@style/jc" android:usesCleartextTraffic="true">
+        <uses-library android:name="androidx.window.extensions" android:required="false"/>
+        <property android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED" android:value="true"/>
         <uses-library android:name="org.apache.http.legacy" android:required="false"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.zhihu.matisse.ui.MatisseActivity" android:screenOrientation="behind"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.zhihu.matisse.internal.ui.AlbumPreviewActivity" android:screenOrientation="behind"/>
@@ -178,6 +179,7 @@
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.util.FragmentTransparentActivity" android:screenOrientation="behind" android:theme="@style/g3"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.util.FullScreenThemeActivity" android:screenOrientation="behind" android:theme="@style/jo"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.util.SystemFragmentActivity" android:screenOrientation="behind"/>
+        <activity android:name="com.hengye.share.ui.adaptive.SettingsPlaceholderActivity" android:exported="false" android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" />
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/aqy" android:name="com.hengye.share.module.setting.SettingActivity" android:screenOrientation="behind">
             <intent-filter>
                 <action android:name="android.intent.action.MANAGE_NETWORK_USAGE"/>
@@ -320,7 +322,7 @@
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.util.ComposerDispatchActivity" android:screenOrientation="behind" android:theme="@style/g3"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/ar8" android:name="com.hengye.share.module.util.web.WebViewActivity" android:process=":tools" android:screenOrientation="behind" android:theme="@style/k3" android:windowSoftInputMode="adjustResize|stateHidden"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/ar8" android:name="com.hengye.share.module.util.web.WebViewWeiboActivity" android:screenOrientation="behind" android:windowSoftInputMode="adjustResize|stateHidden"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/ay4" android:name="com.hengye.share.module.publish.StatusPublishActivity" android:screenOrientation="behind">
+        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/ay4" android:name="com.hengye.share.module.publish.StatusPublishActivity" android:theme="@style/FoldPublishTheme" android:screenOrientation="behind">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
             </intent-filter>
@@ -522,7 +524,7 @@
         </activity>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.media.MediaPlayerActivity" android:theme="@style/gl"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/ar6" android:name="com.hengye.share.module.theme.ThemeListActivity" android:screenOrientation="behind"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/ar5" android:name="com.hengye.share.module.theme.ThemeCustomActivity" android:screenOrientation="portrait"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/ar5" android:name="com.hengye.share.module.theme.ThemeCustomActivity"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/aqa" android:name="com.hengye.share.module.directmessage.DirectMessageUsersActivity" android:screenOrientation="behind"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.directmessage.DirectMessageChatActivity" android:screenOrientation="behind" android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -582,7 +584,7 @@
         </activity>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/aqw" android:name="com.hengye.share.module.qrcode.QRCodeScanActivity" android:screenOrientation="behind"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/aqo" android:name="com.hengye.share.module.hotpage.HotPageActivity" android:screenOrientation="behind"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.music.MusicPlayerActivity" android:screenOrientation="portrait"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.music.MusicPlayerActivity"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.pay.SharePurchaseActivity" android:screenOrientation="behind"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.util.TextDetailActivity" android:screenOrientation="behind" android:theme="@style/jo"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/asl" android:name="com.hengye.share.module.search.HotSearchActivity" android:screenOrientation="behind"/>
@@ -733,12 +735,6 @@
         <meta-data android:name="com.google.android.play.billingclient.version" android:value="3.0.0"/>
         <activity android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize" android:name="com.android.billingclient.api.ProxyBillingActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <provider android:authorities="com.hengye.share.FlurryContentProvider" android:exported="false" android:name="com.flurry.android.agent.FlurryContentProvider"/>
-        <service android:name="com.hpplay.sdk.source.process.LelinkSdkService" android:process=":lelinkps">
-            <intent-filter>
-                <action android:name="com.hpplay.sdk.source.LelinkSdkService.ACTION"/>
-            </intent-filter>
-        </service>
-        <activity android:excludeFromRecents="true" android:name="com.hpplay.sdk.source.permission.PermissionBridgeActivity" android:process=":lelinkps" android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"/>
         <activity android:configChanges="keyboardHidden|navigation|orientation|screenSize" android:exported="false" android:name="com.alipay.sdk.app.H5PayActivity"/>
         <activity android:configChanges="keyboardHidden|navigation|orientation|screenSize" android:exported="false" android:name="com.alipay.sdk.app.H5AuthActivity"/>
         <activity android:configChanges="keyboardHidden|navigation|orientation|screenSize" android:exported="true" android:launchMode="singleInstance" android:name="com.alipay.sdk.app.PayResultActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar">

@@ -23,7 +23,13 @@
 
 # virtual methods
 .method public onClick(Landroid/view/View;)V
-    .locals 0
+    .locals 1
+
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/DetailLayout;->openComments(Landroid/view/View;)Z
+    move-result v0
+    if-eqz v0, :legacy
+    return-void
+    :legacy
 
     iget-object p1, p0, LNh;->O000000o:Lcom/hengye/share/module/statusdetail/StatusDetail2Activity;
 

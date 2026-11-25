@@ -47,6 +47,8 @@
     const/4 v2, 0x0
 
     invoke-direct {v0, v1, v2}, LLx;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V
+    sget-object v3,Landroid/widget/ImageView$ScaleType;->CENTER_CROP:Landroid/widget/ImageView$ScaleType;
+    invoke-virtual {v0,v3}, Landroid/widget/ImageView;->setScaleType(Landroid/widget/ImageView$ScaleType;)V
 
     const/4 v1, 0x0
 

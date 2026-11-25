@@ -275,22 +275,6 @@
 
     invoke-virtual {p2, p1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    new-instance p1, Lsj$O000000o;
-
-    const/4 v0, 0x0
-
-    const/4 v1, 0x4
-
-    const-string v2, "\u548c\u963f\u9e21\ud83d\udc14\u4e00\u8d77\u53d1\u8d22\ud83d\udcb0"
-
-    invoke-direct {p1, v2, v0, v1}, Lsj$O000000o;-><init>(Ljava/lang/String;Ljava/lang/String;I)V
-
-    const-string v0, "\u957f\u6309\u53ef\u590d\u5236\u53e3\u4ee4\u641c\u7d22"
-
-    iput-object v0, p1, Lsj$O000000o;->O00000Oo:Ljava/lang/String;
-
-    invoke-virtual {p2, p1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
-
     new-instance p1, Lsj$O00000Oo;
 
     invoke-virtual {p0}, LoOo00;->O000OoOo()Landroid/content/Context;
@@ -310,14 +294,6 @@
     invoke-direct {p2, p0}, Lpj;-><init>(Lsj;)V
 
     iput-object p2, p1, LoOoO0OO0;->O0000o0O:LoOoO00Oo;
-
-    iget-object p1, p0, Lsj;->O000oO00:Lsj$O00000Oo;
-
-    new-instance p2, Lrj;
-
-    invoke-direct {p2, p0}, Lrj;-><init>(Lsj;)V
-
-    iput-object p2, p1, LoOoO0OO0;->O0000o0o:LoOoO00o0;
 
     return-void
 .end method

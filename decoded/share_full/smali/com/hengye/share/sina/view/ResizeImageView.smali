@@ -3,6 +3,8 @@
 
 
 # instance fields
+.field public feedWidth:I
+.field public feedHeight:I
 .field public O000000o:Z
 
 .field public O00000Oo:F
@@ -75,6 +77,19 @@
 
 .method public onMeasure(II)V
     .locals 3
+    iget v0,p0,Lcom/hengye/share/sina/view/ResizeImageView;->feedWidth:I
+    if-lez v0,:legacy
+    iget v1,p0,Lcom/hengye/share/sina/view/ResizeImageView;->feedHeight:I
+    if-lez v1,:legacy
+    invoke-static {p0,p1,v0,v1}, Lcom/hengye/share/ui/adaptive/FeedMedia;->single(Landroid/widget/ImageView;III)[I
+    move-result-object v0
+    const/4 v1,0
+    aget p1,v0,v1
+    const/4 v1,1
+    aget p2,v0,v1
+    invoke-virtual {p0,p1,p2}, Landroid/view/View;->setMeasuredDimension(II)V
+    return-void
+    :legacy
 
     invoke-static {p1}, Landroid/view/View$MeasureSpec;->getMode(I)I
 

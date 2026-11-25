@@ -149,6 +149,8 @@
 
 .field public oooOoO:Landroid/app/Dialog;
 
+.field public playerChrome:Lcom/hengye/share/ui/adaptive/PlayerChrome;
+
 
 # direct methods
 .method public constructor <init>(Landroid/content/Context;)V
@@ -3027,8 +3029,17 @@
 .end method
 
 .method public O0000oo()V
-    .locals 0
+    .locals 1
 
+    iget-object v0, p0, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->playerChrome:Lcom/hengye/share/ui/adaptive/PlayerChrome;
+
+    if-eqz v0, :cond_orig
+
+    invoke-virtual {v0}, Lcom/hengye/share/ui/adaptive/PlayerChrome;->onSingleTap()V
+
+    return-void
+
+    :cond_orig
     invoke-virtual {p0}, LoOooo0O;->O0000o0()V
 
     return-void
@@ -3528,51 +3539,8 @@
 .end method
 
 .method public O000OO00()V
-    .locals 5
+    .locals 0
 
-    invoke-direct {p0}, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->getTargetActivity()LoOo0Oo0O;
-
-    move-result-object v0
-
-    if-eqz v0, :cond_1
-
-    iget-object v1, p0, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000OOo0:Ljava/lang/String;
-
-    if-nez v1, :cond_0
-
-    goto :goto_0
-
-    :cond_0
-    sput-object v1, Lvo;->O000000o:Ljava/lang/String;
-
-    new-instance v1, Lvo;
-
-    invoke-virtual {p0}, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O0000oO()Z
-
-    move-result v2
-
-    invoke-virtual {p0}, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O0000ooO()Z
-
-    move-result v3
-
-    new-instance v4, Lbo;
-
-    invoke-direct {v4, p0}, Lbo;-><init>(Lcom/hengye/share/module/video/view/ShareMediaPlayerView;)V
-
-    invoke-direct {v1, v0, v2, v3, v4}, Lvo;-><init>(Landroid/content/Context;ZZLandroid/content/DialogInterface$OnDismissListener;)V
-
-    invoke-virtual {v1}, Lvo;->O00000o0()V
-
-    invoke-virtual {p0}, LoOooo0O;->getPlayerControl()LoOooOoO;
-
-    move-result-object v0
-
-    check-cast v0, LoOooo0O$O000000o;
-
-    invoke-virtual {v0}, LoOooo0O$O000000o;->O00000oo()V
-
-    :cond_1
-    :goto_0
     return-void
 .end method
 

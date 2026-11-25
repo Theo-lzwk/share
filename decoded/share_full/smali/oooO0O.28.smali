@@ -43,18 +43,22 @@
 .end method
 
 .method public O000000o(ZI)V
-    .locals 0
+    .locals 2
 
-    const/4 p1, 0x4
+    const/4 v0, 0x4
 
-    if-ne p2, p1, :cond_0
+    if-ne p2, v0, :cond_0
 
-    iget-object p1, p0, LoooO0O;->O000000o:Lcom/hengye/share/module/media/MediaPlayerActivity;
+    iget-object v1, p0, LoooO0O;->O000000o:Lcom/hengye/share/module/media/MediaPlayerActivity;
 
-    const/4 p2, 0x0
+    const/4 v0, 0x0
 
-    invoke-static {p1, p2}, Lcom/hengye/share/module/media/MediaPlayerActivity;->O00000Oo(Lcom/hengye/share/module/media/MediaPlayerActivity;Z)V
+    invoke-static {v1, v0}, Lcom/hengye/share/module/media/MediaPlayerActivity;->O00000Oo(Lcom/hengye/share/module/media/MediaPlayerActivity;Z)V
 
     :cond_0
+    iget-object v1, p0, LoooO0O;->O000000o:Lcom/hengye/share/module/media/MediaPlayerActivity;
+
+    invoke-virtual {v1, p2}, Lcom/hengye/share/module/media/MediaPlayerActivity;->onPlaybackStateChanged(I)V
+
     return-void
 .end method

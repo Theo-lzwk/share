@@ -100,6 +100,18 @@
     goto/16 :goto_6
 
     :cond_0
+    iget-object v1,p0,Lgm$O000000o;->O000000o:Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;
+    const/4 v8,0
+    invoke-virtual {v1,v8}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->configureGallery(Landroid/graphics/PointF;)F
+    move-result v0
+    cmpl-float v2,v0,v8
+    if-lez v2,:legacy_ready
+    invoke-virtual {v1}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->getSHeight()I
+    move-result v2
+    const/4 v6,1
+    invoke-virtual {v1,v6}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->setPanLimit(I)V
+    goto/16 :cond_7
+    :legacy_ready
     const/high16 v0, 0x3f800000    # 1.0f
 
     iget-object v1, p0, Lgm$O000000o;->O000000o:Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;

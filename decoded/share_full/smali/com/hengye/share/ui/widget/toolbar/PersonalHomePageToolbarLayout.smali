@@ -1,5 +1,6 @@
 .class public Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;
 .super LoOoo00O;
+.implements Lcom/hengye/share/ui/adaptive/BarColors$Target;
 
 
 # annotations
@@ -165,7 +166,7 @@
 
     iput p2, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000Oo0O:I
 
-    invoke-virtual {p1}, LoOoOooO;->O0000Ooo()I
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
 
     move-result p2
 
@@ -175,7 +176,8 @@
 
     iput p2, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000OoO0:I
 
-    iget p2, p1, LoOoOooO;->O0000oo0:I
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
+    move-result p2
 
     iput p2, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O00O0Oo:I
 
@@ -205,13 +207,11 @@
 
     iput p2, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000Ooo:I
 
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
+    move-result p3
     iput p3, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000Ooo0:I
 
-    iget p2, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000Ooo0:I
-
-    const p3, 0x3fb33333    # 1.4f
-
-    invoke-static {p2, p3}, Lo0o0OoO;->O00000Oo(IF)I
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->secondary()I
 
     move-result p2
 
@@ -266,7 +266,7 @@
 
     iput p2, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000o00O:F
 
-    invoke-virtual {p1}, LoOoOooO;->O0000Oo0()I
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
 
     move-result p1
 
@@ -288,6 +288,9 @@
     goto/16 :goto_2
 
     :cond_0
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000O0OO:Lcom/hengye/appbase/ui/widget/common/CommonToolBar;
+    iget v1, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000OoO0:I
+    invoke-static {v0, p1, v1}, Lcom/hengye/share/ui/adaptive/BarColors;->cover(Landroid/view/View;FI)V
     iput p1, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000Oo0:F
 
     const/high16 v0, 0x3f800000    # 1.0f
@@ -902,6 +905,7 @@
 
     invoke-virtual {v0, v1}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->watch(Lcom/hengye/share/ui/adaptive/BarColors$Target;)V
     return-void
 .end method
 
@@ -1118,5 +1122,26 @@
 
     iget p1, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000o00o:F
 
+    return-void
+.end method
+
+.method public refreshBarPalette()V
+    .locals 2
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
+    move-result v0
+    iput v0, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000Oo0o:I
+    invoke-virtual {p0, v0}, LoO0000o;->setStatusBarScrimColor(I)V
+    
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
+    move-result v0
+    iput v0, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O00O0Oo:I
+    iput v0, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000Ooo0:I
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->secondary()I
+    move-result v0
+    iput v0, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000OooO:I
+    iget v0, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000Oo0:F
+    const/high16 v1, -0x40800000    # -1.0f
+    iput v1, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000Oo0:F
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000000o(Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;F)V
     return-void
 .end method

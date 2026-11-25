@@ -1,5 +1,6 @@
 .class public Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;
 .super LoOoo00O;
+.implements Lcom/hengye/share/ui/adaptive/BarColors$Target;
 
 
 # instance fields
@@ -97,7 +98,7 @@
 
     iget-boolean p2, p1, LoOoOooO;->O0000Oo0:Z
 
-    invoke-virtual {p1}, LoOoOooO;->O0000Ooo()I
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
 
     move-result p2
 
@@ -107,7 +108,8 @@
 
     iput p2, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O00oOoOo:I
 
-    iget p2, p1, LoOoOooO;->O0000oo0:I
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
+    move-result p2
 
     iput p2, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0o0:I
 
@@ -139,7 +141,8 @@
 
     invoke-virtual {p0, p2}, LoO0000o;->setExpandedTitleColor(I)V
 
-    iget p2, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0oo:I
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
+    move-result p2
 
     invoke-virtual {p0, p2}, LoO0000o;->setCollapsedTitleTextColor(I)V
 
@@ -147,7 +150,7 @@
 
     invoke-virtual {p0, p2}, LoO0000o;->setContentScrimColor(I)V
 
-    invoke-virtual {p1}, LoOoOooO;->O0000Oo0()I
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
 
     move-result p1
 
@@ -177,6 +180,9 @@
     goto :goto_0
 
     :cond_0
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000OOo:Lcom/hengye/appbase/ui/widget/common/CommonToolBar;
+    iget v1, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O00oOoOo:I
+    invoke-static {v0, p1, v1}, Lcom/hengye/share/ui/adaptive/BarColors;->cover(Landroid/view/View;FI)V
     iput p1, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0Oo:F
 
     iget-object v0, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000OOo0:Lcom/google/android/material/appbar/AppBarLayout;
@@ -350,6 +356,7 @@
 
     invoke-virtual {p0, v0}, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->setToolbarLayoutHeight(I)V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->watch(Lcom/hengye/share/ui/adaptive/BarColors$Target;)V
     return-void
 .end method
 
@@ -401,6 +408,8 @@
 .method public setInfoEndColor(I)V
     .locals 0
 
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
+    move-result p1
     iput p1, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0o:I
 
     invoke-virtual {p0, p1}, LoO0000o;->setContentScrimColor(I)V
@@ -497,5 +506,23 @@
 
     iput-object p1, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000OOoO:Ljava/lang/String;
 
+    return-void
+.end method
+
+.method public refreshBarPalette()V
+    .locals 2
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
+    move-result v0
+    iput v0, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0o:I
+    invoke-virtual {p0, v0}, LoO0000o;->setStatusBarScrimColor(I)V
+    invoke-virtual {p0, v0}, LoO0000o;->setContentScrimColor(I)V
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
+    move-result v0
+    iput v0, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0o0:I
+    invoke-virtual {p0, v0}, LoO0000o;->setCollapsedTitleTextColor(I)V
+    iget v0, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0Oo:F
+    const/high16 v1, -0x40800000    # -1.0f
+    iput v1, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0Oo:F
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000000o(Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;F)V
     return-void
 .end method

@@ -1,0 +1,149 @@
+package com.hengye.share.ui.adaptive;
+
+import android.graphics.*;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import android.view.*;
+import android.widget.*;
+
+/** Keeps the existing title view, popup anchor, menu presenter and drawer avatar loader. */
+public final class TopBar {
+    private static final String[] AVATAR_PLACEHOLDERS = {"if", "ig", "ih"};
+
+    private static Drawable unwrapAvatar(Drawable drawable) {
+        int depth = 0;
+        while (drawable instanceof LayerDrawable && depth++ < 8) {
+            LayerDrawable layers = (LayerDrawable) drawable;
+            int count = layers.getNumberOfLayers();
+            if (count <= 0) break;
+            Drawable top = layers.getDrawable(count - 1);
+            if (top == null || top == drawable) break;
+            drawable = top;
+        }
+        return drawable;
+    }
+
+    private static Drawable[] loadPlaceholders(View anchor) {
+        Drawable[] result = new Drawable[AVATAR_PLACEHOLDERS.length];
+        String pkg = anchor.getContext().getPackageName();
+        for (int i = 0; i < AVATAR_PLACEHOLDERS.length; i++) {
+            int id = anchor.getResources().getIdentifier(AVATAR_PLACEHOLDERS[i], "drawable", pkg);
+            if (id != 0) result[i] = anchor.getContext().getDrawable(id);
+        }
+        return result;
+    }
+
+    private static boolean isPlaceholder(Drawable src, Drawable[] placeholders) {
+        if (src == null || src instanceof ColorDrawable) return true;
+        Drawable.ConstantState state = src.getConstantState();
+        Bitmap srcBitmap = src instanceof BitmapDrawable ? ((BitmapDrawable) src).getBitmap() : null;
+        for (Drawable placeholder : placeholders) {
+            if (placeholder == null) continue;
+            if (src == placeholder) return true;
+            Drawable.ConstantState pState = placeholder.getConstantState();
+            if (state != null && pState != null && state.equals(pState)) return true;
+            if (srcBitmap != null && placeholder instanceof BitmapDrawable
+                    && srcBitmap == ((BitmapDrawable) placeholder).getBitmap()) return true;
+        }
+        return false;
+    }
+
+    public static void install(ViewGroup toolbar, TextView title, ImageView avatar, View navigation) {
+        if (!(navigation instanceof AdaptiveWindow.Tabs)) return;
+        AdaptiveWindow.Tabs tabs = (AdaptiveWindow.Tabs)navigation;
+        ViewParent parent = toolbar.getParent();
+        while (parent instanceof View && !(parent instanceof HomeLayout)) parent = parent.getParent();
+        if (!(parent instanceof HomeLayout)) return;
+        HomeLayout home = (HomeLayout)parent;
+        home.railAvatar.setContentDescription("打开侧边菜单");
+        int size = AdaptiveWindow.dp(toolbar,32);
+        Drawable fallback = NavItem.icon(toolbar.getContext(),"menu");
+        Drawable[] placeholders = loadPlaceholders(toolbar);
+        fallback.setBounds(0,0,size,size);
+        toolbar.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            private ImageButton drawer;
+            private Drawable previous;
+            private int previousInk;
+            private ImageButton active;
+            public boolean onPreDraw() {
+                Drawable src = avatar == null ? null : unwrapAvatar(avatar.getDrawable());
+                if (isPlaceholder(src, placeholders)) src = null;
+                if (drawer == null) {
+                    for (int i=0; i<toolbar.getChildCount(); i++) {
+                        View child = toolbar.getChildAt(i);
+                        if (child instanceof ImageButton) {
+                            drawer = (ImageButton)child;
+                            drawer.setOnClickListener(v -> tabs.openDrawer());
+                            drawer.setContentDescription("打开侧边菜单");
+                            break;
+                        }
+                    }
+                }
+                if (drawer != null) {
+                    boolean rail = home.usesRail();
+                    ImageButton target = rail ? home.railAvatar : drawer;
+                    drawer.setVisibility(rail ? View.GONE : View.VISIBLE);
+                    int bg = tabs.surfaceColor();
+                    int ink = Color.red(bg)*299+Color.green(bg)*587+Color.blue(bg)*114 < 128000 ? -1 : Color.BLACK;
+                    if (previous != src || previousInk != ink || active != target || !(target.getDrawable() instanceof Portrait)) {
+                        fallback.setTint(ink);
+                        if (active != null && active != target) active.setImageDrawable(null);
+                        active = target;
+                        target.setImageDrawable(new Portrait(size,src == null ? fallback : src));
+                        previous = src;
+                        previousInk = ink;
+                    }
+                    if (title != null && title.getParent() == toolbar) {
+                        int left = rail ? ((HomeFeed)home.menuBackdrop()).titleLeft(toolbar,tabs) : drawer.getRight();
+                        title.setTranslationX(left-title.getLeft());
+                    }
+                }
+                return true;
+            }
+        });
+    }
+
+    public static void limitMenu(Menu menu, int publish, int search) {
+        if (menu.size() <= 2) return;
+        for (int i=0; i<menu.size(); i++) {
+            MenuItem item = menu.getItem(i);
+            if (item.getItemId() != publish && item.getItemId() != search)
+                item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        }
+    }
+
+    private static final class Portrait extends Drawable {
+        private final int size;
+        private final Drawable image;
+        private final Path circle = new Path();
+        private final Rect original = new Rect();
+        Portrait(int size,Drawable image) { this.size=size; this.image=image; }
+        @Override public int getIntrinsicWidth() { return size; }
+        @Override public int getIntrinsicHeight() { return size; }
+        @Override protected void onBoundsChange(Rect b) {
+            circle.reset();
+            circle.addCircle(b.exactCenterX(),b.exactCenterY(),Math.min(b.width(),b.height())/2f,Path.Direction.CW);
+        }
+        @Override public void draw(Canvas c) {
+            c.save();
+            c.clipPath(circle);
+            original.set(image.getBounds());
+            // Transform the canvas so the drawable keeps its original callback and bounds.
+            if (original.isEmpty()) image.setBounds(getBounds());
+            else {
+                float scale=Math.max(getBounds().width()/(float)original.width(),getBounds().height()/(float)original.height());
+                c.translate(getBounds().exactCenterX(),getBounds().exactCenterY());
+                c.scale(scale,scale);
+                c.translate(-original.exactCenterX(),-original.exactCenterY());
+            }
+            image.draw(c);
+            if (original.isEmpty()) image.setBounds(original);
+            c.restore();
+        }
+        public void setAlpha(int value) {}
+        public void setColorFilter(ColorFilter filter) {}
+        public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+}

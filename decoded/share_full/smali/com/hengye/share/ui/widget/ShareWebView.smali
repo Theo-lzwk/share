@@ -12,6 +12,8 @@
 
     invoke-direct {p0, p1}, Landroid/webkit/WebView;-><init>(Landroid/content/Context;)V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->hideScrollbar(Landroid/view/View;)V
+
     return-void
 .end method
 
@@ -24,6 +26,8 @@
 
     invoke-direct {p0, p1, p2}, Landroid/webkit/WebView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->hideScrollbar(Landroid/view/View;)V
+
     return-void
 .end method
 
@@ -35,6 +39,8 @@
     move-result-object p1
 
     invoke-direct {p0, p1, p2, p3}, Landroid/webkit/WebView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;I)V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->hideScrollbar(Landroid/view/View;)V
 
     return-void
 .end method
@@ -50,6 +56,8 @@
     move-result-object p1
 
     invoke-direct {p0, p1, p2, p3, p4}, Landroid/webkit/WebView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;II)V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->hideScrollbar(Landroid/view/View;)V
 
     return-void
 .end method

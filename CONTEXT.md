@@ -1,5 +1,11 @@
 # Project Context
 
+## R02 C 组（rc.5）
+
+- Material 的 g8 在默认及 sw600dp 均为 72dp。两个详情页的 onCreateOptionsMenu 接入 DetailControls，比例偏好仅控制详情。DetailLayout 在测量时按正文列定位 zq。
+- settings、settings-placeholder 和 messages 按当前父窗口判定，宽窗固定均分。设置子页嵌入时只关闭自己；左栏也过滤无目标实例的返回广播。切换设置项时替换右栏。
+- 快速评论使用 FoldPublishTheme、20% 黑色遮罩并保留 behind；完整发布使用不透明背景。折叠往返的任务栈、标签与胶囊位置、OnePlus 黑屏原版对照仍待真机验证。
+
 ## Baseline And Deliverable
 
 - Original APK: `original/Share.apk`
@@ -7,11 +13,14 @@
 - Package: `com.hengye.share`
 - Version: `3.9.6` (`versionCode 925`)
 - SDK metadata: `minSdk 21`, `targetSdk 29`
-- Current APK: `artifacts/Share_floating_navigation_ui_fixed.apk`
+- Current APK: `output/release/Share_floating_navigation_ui_fixed.apk`
+- Previous foldable test APK: `output/release/Share-3.9.6-foldable.1-rc.1.apk` (versioning rules: `docs/VERSIONING.md`)
 - Current SHA-256: `f423fa85e1038bcea48531db8714180b05199989611d079f63bbf8912a1094ef`
 - Signing certificate SHA-256: `4abaeb3cd7a99ac96985806f1a5f1f2f096504ebd20c834d68fc862d9b5bbe75`
 
-The current APK is installed on the connected test device. It uses the local signing key in `artifacts/`; future update APKs must reuse this exact key. Credentials are recorded in `artifacts/Share_floating_navigation_签名说明.md`.
+The current APK is installed on the connected test device. It uses the local signing key in `signing/`; future update APKs must reuse this exact key. Credentials are recorded in `signing/Share_floating_navigation_签名说明.md`.
+
+Repository layout and agent rules: `AGENTS.md`. Current task instructions: the highest-numbered `review/R{NN}/` folder (`R{NN}_{topic}.md`; local only, ignored by git).
 
 The main-page search transition is also patched to avoid a brief black frame on Android 16 while preserving the original search screen and back-stack behavior.
 
@@ -104,3 +113,269 @@ Verified on a Xiaomi `24129PN74C`, Android 16 / API 36, 1200x2670, 520dpi, gestu
 - Original native libraries match the baseline APK byte-for-byte.
 
 Still pending: three-button navigation, IME open/close, rotation, larger font scales, and TalkBack verification.
+
+## 折叠屏验证记录
+
+2026-11-21，三星 SM-F971B，Android 17。ADB 在内屏横向读取到 2448×1848 px、420dpi，系统配置为 w933dp × h704dp、sw704dp。采样时显示级的底部 navigationBars 和 tappableElement 帧为空，左右 systemGestures 各为 78px。此项记录只代表当时的显示状态，应用窗口实际收到的 inset、任务栏展开与常驻仍待实测。
+
+使用与补丁相同的 Jetpack WindowManager 实现，以独立包名、targetSdk 29 注册主页和占位页。在三星内屏和 Android 17 模拟器的 933dp 窗口上，SplitController 均报告 AVAILABLE，占位页成功启动，主 Activity 报告 embedded=true、宽 466dp。三星上的临时程序已移除。
+
+正式包使用仓库现有证书。三星手机上既有 Share 的证书不同，系统拒绝覆盖安装。Android 17 x86_64 模拟器上，仓库悬浮导航基线和折叠屏测试包均在 ARM 转译的 native 启动阶段发生 SIGSEGV。完整 Share 的业务页面、连续开合时的草稿/列表锚点/图片索引、任务栏与系统导航组合、一加 12 的回归检查仍待可安装该证书的 ARM 设备验证。
+
+rc.1 实现使用 WindowManager 1.3.0，主页窗格提供拖动和双击的比例把手，详情菜单提供专注视图切换。三栏大平板、悬停姿态、双向拖放等 P3 项目仍为可选增强。
+### R01 A 组 · rc.2（2026-11-21）
+
+窗口监听现由 BaseApplication 安装，每个 Activity 使用自身的 WindowMetrics 和最小宽度；日志标签为 ShareFold。首页、信息流和设置分屏以及占位页已移除。私信继续使用 Embedding。详情页由同一窗口内的正文、评论视图切换布局，可从设置首页或详情菜单调整比例。图库沿用原实例并按旧窗口中心保留长图缩放。
+
+rc.2 的验收范围为静态回归、dex 构建及未签名打包。Fold 8 和 OnePlus 12 的页面交互、连续开合以及 OEM 的封面屏续用策略均待真机。本轮交付报告（本地 `review/R01/reports/Share-3.9.6-foldable.1-rc.2.report.md`，不进仓库）
+
+### R01 B 组 · rc.3（2026-11-21）
+
+首页沿用 rc.2 的 sw600 分界。窄窗口按设备和设置使用玻璃胶囊或 X 通栏，宽窗口使用图标 Rail。两种底栏继续使用原滚动及输入法显隐控制器，正文主题色取自 O000O0OO。顶栏使用原分组标题、菜单和抽屉头像。玻璃效果与底栏样式保存在 adaptive_window。
+
+本轮完成源码和构建验证。此前小米设备的实测记录对应旧版。rc.3 的滑动帧率、实时主题切换、未读圆点、任务栏避让和 F1–F6、P1–P2 交互仍待设备验收。rc.3 交付报告（本地 `review/R01/reports/Share-3.9.6-foldable.1-rc.3.report.md`，不进仓库）
+
+### R01 C 组 · rc.4（2026-11-22）
+
+信息流使用实际容器宽度和当前窗口高度排图；普通手机也使用新尺寸。图库的最小缩放为整图适配，长图另有铺宽默认值。开合时按新窗口重算默认缩放，并复用旧窗口中心对应的原图坐标。视频卡片收到实际视频尺寸后更新比例，播放页沿用现有配置变化声明。私信气泡在附着期间监听会话容器的布局变化。
+
+以上为实现及静态检查记录。Fold 8 的连续开合、OnePlus 12 的手势和视觉回归仍待设备验证，具体窗口和动作见 rc.4 交付报告（本地 `review/R01/reports/Share-3.9.6-foldable.1-rc.4.report.md`，不进仓库）。
+
+### R01 D 组 · rc.4（2026-11-22）
+
+六个登录及账号页面复用 AdaptiveWindow 回调，在页面内容创建后由 LoginCard 调整布局。最小宽度 ≥600dp 或横向窗口宽度 ≥600dp 时，授权页限宽 600dp，其余页面限宽 480dp。原生表单可在键盘上方滚动，窄窗恢复原有布局。静态回归覆盖窗口边界和登录页 smali 基线。Fold 8 的内屏横屏、内屏竖屏和外屏各一次完整登录仍待真机。rc.4 验收步骤（本地 `review/R01/reports/Share-3.9.6-foldable.1-rc.4.report.md`，不进仓库）
+
+### R02 A 组 · rc.5（2026-11-22）
+
+首页导航使用 Activity 当前 WindowMetrics 的宽高，短边达到 600dp 时使用 Rail。配置变化同步计算并在 post 中复查，Decor 尺寸变化及观察视图附着也触发计算。ShareFold 的 sw 是当前窗口短边，cfgSw 是配置值，dsw 是最大显示窗口短边。Embedding 按系统传入的父任务窗口计算。
+
+AdaptiveWindow.canSplit 要求宽 ≥840dp、高 ≥480dp，扣除 12dp 分隔区后较窄一栏 ≥360dp。详情用设置中的比例，私信固定 50:50；关闭仅影响详情。设置分栏留待 C4 接入，当前设置内容按自身宽度居中至 640dp。
+
+基类按显示屏短边重算屏幕方向。达到 600dp 时请求 UNSPECIFIED；小屏按存储的 1（竖屏）、2（传感器横屏）、0（跟随系统）处理。未保存时按铰链传感器能力选默认值；半透明及浮动窗口跳过方向请求。改设置会刷新存活且启用了基类方向策略的 Activity。以上为源码、静态测试及构建记录；设备验收见 rc.5 报告（本地 `review/R02/reports/Share-3.9.6-foldable.1-rc.5.report.md`，不进仓库）。
+
+### R02 B 组 · rc.5（2026-11-22）
+
+首页 StatusActivity.O00O0OO() 由 HomeLayout.edgeToEdge 接管。原抽屉专用 StatusBarUtil 会加 acw、修改正文顶部 padding，再在 android.R.id.content 上加 acx；与 R01 的正文顶部 margin 叠加。首页现在由 AppBar 消费一次实际顶部 inset。玻璃层和正文共用同一坐标系，顶部玻璃在内容列两侧延伸至 Rail 边缘；显示、折叠和反向滚动沿用 AppBar 和列表原有联动。BlurMonitor 统一控制上下两处采样，主题表面色仍来自 tabs.surfaceColor()。
+
+头像展示位与四个 Rail 导航项独立。DrawerStyle 固定现有资料块，保留账号切换、菜单及原点击对象；夜间底色跟随正文表面。布局、Activity 视图树和 WebView 分别关闭系统滚动条。此记录为离线实现与构建结果；实际像素、触控、帧率及一加手势区与主题切换的验收方法见 rc.5 B 组报告（本地 `review/R02/reports/Share-3.9.6-foldable.1-rc.5.report.md`，不进仓库）。
+
+### R02 D 组 · rc.5（2026-11-22）
+
+Ag 绑定卡片时设置 m1 的 1px 分割线，MediaFrame 跟随原主题表面亮度更新线色和图片边框。信息流裁剪覆盖单图、网格每格、视频封面和链接预览的角标层。Em 的 CustomPhotoView 路径使用 FIT_CENTER 基准，PhotoZoom 将原图缩放比例换算为附加矩阵倍率。MediaSizes 和 SSIV 源码保留 rc.4 的长图路径。
+
+GalleryLayout.CORNER_BUTTONS 控制试行布局；false 恢复 rc.4 控件位置。开启时缩略条位于按钮上方，面板显示实时页序和可用的微博正文。rc.5 已生成未签名包，正式路径待签名后可用。像素、手势、帧率及 A–C 设备复测见 交付报告（本地 `review/R02/reports/Share-3.9.6-foldable.1-rc.5.report.md`，不进仓库）。
+
+### R03 A 组 · rc.6（2026-11-23）
+
+Activity 附着时只保留应用有意覆盖的配置。AppCompat 差量保留语言、密度、字号、夜间模式及布局方向等字段，窗口宽、高、最小宽度、方向及 screenLayout 的 SIZE / LONG 位从当前窗口继承。手动语言包装器原先用 setTo 复制整份资源配置，现在只合入选定语言。ShareFold 的 cfgSw 直接读取 Activity 资源，sw 仍来自窗口。
+
+分栏启动按 Activity 实例和 uptimeMillis 防抖，距上次放行满 300ms 可再次启动。单页仍以原锁决定放行。
+
+原主题管理器把同一个背景 Drawable 交给多个页面根视图，设置栏和首页会争用其 bounds。首页绘制前为可复制的根背景保留独立实例，并在边界不符时按根视图实际宽高校正。此机制独立于 cfgSw；它与 rc.5 的 1224px 黑色分界吻合，实际像素及明暗主题仍待设备复核。
+
+### R03 B 组 · rc.6
+
+设置首页的 fold_display_settings 经过原来的分类启动和高亮路径打开 SettingChildActivity，承载 classes3.dex 中的 FoldSettingsFragment。它按名字加载 fold_settings.xml，从当前 Activity 弹出原版单选框。三项仍存于 adaptive_window。设置单选框保持原位置，超过宿主窗口可用宽度时才收窄。
+
+原主题管理器在完成调色后，把当前主题、实际正文底色及次要文字色交给设置占位页。设置左右页都沿用 a7 → rg 的 CommonToolBar，actionBarSize 在常用主题下取 q_（默认 56dp、sw600dp 64dp）；窗口变化时重新解析实际主题属性，避免复用旧 LayoutParams 高度。
+
+fast_scroll_indicator 的设置 XML 与运行时读取默认值均为 false；已保存值优先。上述为离线构建及静态验证结果。窗口顺序、真机动作与截图判据见本地 rc.6 报告 B 组。
+
+### R03 C 组 · rc.6
+
+详情窗口的外层 CoordinatorLayout 与内层 DetailLayout 可共用 a_r。菜单、快捷键和「展开评论」从当前内容树按类型查找，菜单初始化无需等待 attach。评论标签使用详情专用的 DetailTabStrip：b7 承载分栏和单页，ba 承载普通单页的列表内与吸顶副本。共有的 CommonTabLayout 和 g8 沿用原版及 R02 行为。
+
+评论正文起点按条目资源 eo + s4 + ep 计算（默认 60dp）。第一枚图标与正文对齐；标签内部两侧各 12dp、图文间 6dp、相邻标签间 8dp。图标使用信息流的 se、qj、rf；原生文字和计数继续由 Ci / Ki 更新。F3、F5 三种分栏比例及 F1、P1 单页的截图、键盘和手势验收见 rc.6 报告。
+
+### R03 D 组 · rc.6
+
+DrawerStyle 持有右侧两角 16dp 的 GradientDrawable，绘制前同步颜色并检查背景实例。NavigationView 的轮廓同时裁剪抽屉头和列表。信息流普通行和局部刷新都经 Qe.bindDivider，根据当前分割线偏好选取 Ag 的原版 drawable 画法或 MediaFrame.divider 的 1px 细线；后继项类型仍决定 m1 的可见性。
+
+首页标题在窄窗跟随头像右侧，在 Rail 模式对齐微博正文左沿。网格分组菜单从当前窗口和 appBar 的实测边界取位，卡片左侧留 12dp、宽度最多 400dp。GlassCapsule 跨窗口使用屏幕坐标采样 HomeFeed，沿用顶栏的玻璃开关和降级状态。窗口变形时关闭菜单，再次打开时重新量取。设备像素、交互与 ART 验收见本轮报告。
+
+D1 将列宽计算集中在 FeedColumns。首页的 HomeFeed、分页器和列表占满安全内容区。首页和独立列表都在原有左右 padding 上叠加列边距。左右白边容得下 52dp 头像列时，行向 640dp 列左侧延伸一列。独立列表按当前窗口短边决定宽窄模式。图片继续从正文子项的 MeasureSpec 取宽。
+
+FeedRow 保留行根背景的内缩，卡片模式左右各 12dp。以行内容区为基准，头像点击区从 16dp 开始，正文从 68dp 开始，右侧留 16dp。转发块只调整外边距，三个底部操作均分正文宽度。「更多」按竖点可见右沿对齐正文。Rail 标题取当前可见行的正文左沿，窄窗仍跟随顶栏头像。
+
+kp 根使用 FeedRow，Qe、lq 和 ooOooOo0 在原 holder 构造完毕后启用它。原 Bg 构造时仍能在 zp 内找到 vj。随后将同一个 vj 和可选快捷按钮移至标题行，保留原监听。Ag 保存分割线风格、主题、明暗、底色及 drawable 资源，Qe 的完整和局部绑定共用缓存，按下一行类型更新可见性。真机验收矩阵见 rc.6 报告 D1 部分。
+
+### R03 E 组 · rc.6
+
+GalleryActivity 打开九宫格时遍历可见源图。GalleryLayout.remember 展开 LayerDrawable 至末层，忽略占位色及无 ConstantState 的图层，缓存最多 64 张独立的 96×96 像素预览。缺图显示序号，缩略条再次测量时按 StatusImageView.thumbnailKey 核对仍存活的源格，防止复用后串图。
+
+信息流把与图片列表配对的微博传至图库入口，单图与九图共用已有的 kv 归属标签。GalleryActivity 将 getContent() 写入 img_caption；Yl 从参数中取正文并清理内部占位，旧 bm 参数可从 img_status 取回。转发内层取绑定该组图片的原微博。原图加载、普通图与长图的单击和缩放规则沿用 rc.5。
+
+最终未签名 APK、FoldWindowChecks 和七个静态脚本已通过离线验证。灰格当时的实际 drawable 类型、补图时序、动态图表现和信息面板交互均待真机复测。
+
+### R03 签名 · rc.6（2026-11-23）
+
+Claude 逐组审核 A–E（B 组弹窗限宽、D1 卡片留白各返修一次），每组 dex 重建与 Codex 产物逐字节一致，每组和最终签名包都在 Android 37 模拟器上通过 ART 类校验（0 错误）。`output/release/Share-3.9.6-foldable.1-rc.6.apk` 已签名，v1 / v2 / v3 通过，APK SHA-256 `17a8671e496edb6e99035c94685cb8732d16de10019658f8079f7c862cc9a97e`，证书与 rc.1–rc.5 相同。本轮未连接 Fold 8，没有 Claude 真机初测；F1–F6、P1/P2 真机验收步骤见本地 rc.6 验收清单。
+
+
+### R04 A 组 · rc.7（2026-11-23）
+
+原版 Sy 会在复用行展开 ViewStub 时直接写 leftMargin / rightMargin。应用关闭 RTL 支持，FeedRow.horizontalMargins 必须同时核对实际生效的左右边距和 start / end，只在有差异时写回四值。此规则覆盖媒体、超话标签及装饰头里的正文子项。
+
+kp.xml 的 acu 使用 QuoteBlock，信息流和两种详情布局共用。FeedRow 测量信息流行时按 acu 当前的左右 padding 抵扣外边距，使引用文字、计数及嵌套媒体对齐正文。详情沿用原位置。QuoteBlock 与 MediaFrame 共用 8dp 圆角，由 MediaFrame.palette 更新浅色 5%、深色 20% 的黑色叠层。A 组的复用、开合和交互仍待真机验收。
+
+### R04 B 组 · rc.7
+
+无背景的 ViewGroup 默认可在硬件绘制中跳过 draw()，只分发子项绘制。GroupMenu.Card 必须在绘制前安装玻璃背景，挂载和预绘制阶段按开关、降级及底色更新配置。16dp 裁剪覆盖卡片及子项。首次布局树显示焦点落在整个 Shell；只有该透明外壳关闭系统默认焦点高亮。
+
+网格弹窗每次打开时用实际卡片宽度扣除网格水平内边距。两个 RecyclerView 分别检查 manager 类型，只对 GridLayoutManager 调用已核对的 O0000o00(I)V 设置 3–6 列。首次与再次打开的像素、四至五字标签及独立列表菜单行为待真机复测。
+
+### R04 C 组 · rc.7
+
+b7 与 ba 的详情标签替换 R03 C2 排法。视口左右各留 eo，按实际三项或四项等分，余数归末格，首图标与评论头像对齐。计数按格宽在原字号、小 2sp 和省略之间恢复或切换。a1h=false 配合详情专用文字行边界定位下划线。
+
+不要在父布局测量中改兄弟视图参数。DetailLayout 测量时只记录 zq 最新宽度和两侧边距，合并投递后再用 setLayoutParams 触发父布局重排。评论栏收起时两个入口均展开并选中评论；已展开时，输入胶囊和零评论的正文按钮沿用原输入流程，已有评论的正文按钮切到右栏评论。
+
+### R04 D 组 · rc.7
+
+看图缩略条沿用九宫格的图片加载器。GalleryLayout 先取 thumbnail(key) 的独立位图，缺图时通过 Pages.loadThumbnail 把固定尺寸的 ImageView 交给 Yl.smali。Yl 读取 Pl.O0000O0o()，经信息流自动加载开关检查后使用 App 的 MA、aB 和 iB。adaptive 只依赖 Pages 接口。格子解绑时通过 Pages.clearThumbnail 清理视图目标。大图、SSIV 和缩放沿用原路径。
+
+图片键晚到时由列表更新触发重新核对，每格仅在键变化时重新绑定。Yl 的翻页回调通知 GalleryLayout 更新白框并按最小距离滚动。两端 16dp 留白位于缩略条内，刘海安全区由 footer 处理。
+
+### R04 E 组 · rc.7
+
+用户选定手动切换深浅模式时关闭「夜间模式跟随系统」。只在手动入口跨模式且开关已开启时写入 com.hengye.share_preferences 的 auto_night_mode_follow_system、使原有缓存失效，并在主线程发短 Toast。自动时段、冷启动判断和同色系主题编辑沿用原行为。设置页监听偏好变更，恢复时再同步开关。
+
+设置占位页使用 CommonToolBar 的 O0000Ooo() 实际背景色，单独着色状态栏，在其下按当前主题 actionBarSize 排顶栏。正文提示居于剩余区域。抽屉使用矩形纯色背景，封面、菜单和底色合成后，仅由 NavigationView 的右侧 16dp 轮廓裁剪。
+
+### R04 签名 · rc.7（2026-11-23）
+
+Claude 逐组审核 A–E（五组均一次通过），每组 dex 重建与 Codex 产物逐字节一致，新增 smali 引用逐条核对无缺失，每组和最终签名包都在 Android 37 模拟器上通过 ART 类校验（0 错误）。`output/release/Share-3.9.6-foldable.1-rc.7.apk` 已签名，v1 / v2 / v3 通过，APK SHA-256 `41b9cfd0bda17beda70b88bd6476ed6859e8b7fffc4d83e92f065b36691897fc`，证书与 rc.1–rc.6 相同。F1–F6、P1/P2 真机验收步骤见本地 rc.7 验收清单。
+
+### R04 返修 · rc.8（2026-11-23）
+
+抽屉背景必须对 DrawerLayout 报告非不透明：App 的 DrawerLayout（`smali/oOoOo0O0.10.smali` 的 `drawChild`）遇到 `getOpacity() == OPAQUE` 的抽屉背景，会把整个抽屉矩形从正文和遮罩里裁掉，圆角外就露出窗口底色。`DrawerStyle.DrawerSurface` 是只把 `getOpacity()` 改成 TRANSLUCENT 的纯色背景，圆角仍只靠一次轮廓裁剪。
+
+转发块是 X 式引用框：底色同卡片、1dp 细描边（`MediaFrame.quoteColor`）、12dp 圆角（`QuoteBlock.RADIUS_DP`，媒体仍用 `MediaFrame.radius` 的 8dp）。信息流里 FeedRow 把外框放在正文视图边界上，块内对齐正文的几何不变；详情页 FeedRow 不安装，`QuoteBlock` 把外框（轮廓、描边、按压色）从视图两边各收进原内缩的一半（`frameInset`），不改布局和 padding。rc.8 由 Claude 直接修改（用户要求，Codex 额度用完）。
+
+### R05 A 组 · rc.9（2026-11-24）
+
+HomeLayout.BlurMonitor 用 BlurPolicy 判断帧耗时是否严格超过两倍 DEADLINE。120 个滑动帧中超过 12 帧明显掉帧算坏窗口，连续三个才降级，正常窗口清零。两次移动间隔超过 600ms 时丢弃半个窗口的样本，保留连续坏窗口数。每个完整窗口写 ShareFold 日志，降级持续到首页重建。
+
+GlassCapsule 对首页顶栏、底部胶囊、分组卡片的已采样背景用 135/255；图库按钮独立保留浅 158、深 148。FloatingStatusActionBarDelegate.refreshTheme 通知 DetailLayout 在内容层上绘制输入胶囊的采样与阴影，分栏取左侧 reader，单页取列表容器。详情独立读取玻璃开关。StatusPublishActivity.onCreate 在 quick 面板 a1i 的圆角背景就绪后交给 PublishWindow 和 PanelBackdrop，PixelCopy 按当前面板位置复制下层详情窗口，RenderEffect 仅作用于背景快照。两处叠层均为深色 #1C2226、浅色 #F2F3F5、alpha 184。面板缺少可用快照时沿用原底色。
+
+
+### R05 B 组 · rc.9
+
+网格分组菜单顶边贴齐顶栏底线。GroupMenu.cardEdge 从左上沿两侧和底部画开放路径，两个下角半径为 16dp。Card 用开放路径描边，闭合轮廓用于裁剪标签、GlassCapsule 的菜单采样及 outline、CapsuleShadow 的菜单阴影。阴影从卡片顶边向下裁，Shell 再以顶栏底线裁剪整个绘制区。上角可点，下角的弧外区域按卡外处理。
+
+ooo0o0.O000000o(Z)V 将原位移交给 GroupMenu.slide。Shell 用同一个 250ms 加速减速动画驱动卡片和阴影，按每帧位置重新采样。原遮罩监听恢复滚动位置、完成关闭。窗口尺寸变化仍由 Shell.refresh 调用原 dismiss()。
+
+### R05 C 组 · rc.9
+
+二级页顶栏底色唯一来源是主题解析的正文色 theme_background_color（Ry.O000O0OO），与首页 CustomBottomBar.surfaceColor() 同源。普通二级页读 BarColors.surface()，图标和 D2 的入口为 public static int BarColors.foreground()。设置占位栏沿用 actionBarSize。顶栏与首页 GlassCapsule 共用 0.5dp 底线和明暗描边色。状态栏图标按表面亮度选择，已打开的顶栏、标签和搜索行随主题分发刷新。
+
+首页继续使用玻璃顶栏，看图页、选图器和外部浏览器保留原配色。个人与话题页仅在完全折叠时使用普通顶栏，展开时恢复封面背景和状态栏。搜索框与热门标题根据正文色提亮或加深。搜索仍从透明窗口进入，原 SearchOpaqueRunnable 延迟及键盘流程沿用。
+
+### R05 D 组 · rc.9
+
+详情分栏不再有 `SplitHandle` 拖动条，只保留 50:50 / 42:58 / 58:42 三档固定比例，`SplitPreference.normalizeMode` 将未知值回落为 `equal`。`AdaptiveWindow.canSplit` 仍保留 12dp 判定门槛（`SPLIT_THRESHOLD_GAP_DP`），布局分隔宽为 0（`SPLIT_LAYOUT_DIVIDER_PX`）。两栏交界处在 `DetailLayout.dispatchDraw` 中绘制 1px 细线（不占布局宽、不吃触摸，位于子视图之上、overlay 评论玻璃之下），取色复用 `MediaFrame.dividerColor()`，收起评论或单页时不画。
+
+详情顶栏「分栏比例」「收起评论」按钮改用 `BarColors.foreground()`，与「分享」「⋮」同源并经 `BarColors.watch` 随主题刷新。全应用状态页「刷新试试」按钮（`or.xml`、`p0.xml`、`p3.xml` 的 `@id/h0` `CustomStyleButton`）经 `RetryButton.install` 统一着色：取色来自 `oOoOooO` 经 `BarColors.tabPalette` 分发的 `O000O0o0`（`theme_main_background_color`，评论标签条底色）与 `O000OOo0`（`android:textColorPrimary`，标签条选中文字色），保留原圆角、尺寸与按压 ripple，并随 `BarColors` 主题刷新。`DetailLayout.refreshBarPalette()` 在 `invalidate()` 前同步 `MediaFrame.palette(commentTabs.surfaceColor())`，保证仅打开详情页切深浅色时交界细线及时换色。
+
+### R05 F 组 · rc.9
+
+- **F1 临时耗时日志（rc.11 已整体删除）**：原 rc.9 新增并延至 rc.10 采样的临时诊断类 `adaptive/PerfLog.java` 已在 rc.11 F 组整体删除，同时移除全部 18 处调用点：`adaptive/TopBar.java`（3 处：`watchFirstFrame`、`drawerAvatarReady`、`topBarAvatarCopied`）、`StatusActivity.smali`（4 处：`userAvatarSet`、`homeCreate`、`userProfileCacheBranch`、`loadCachedProfileBeforeFetch` 中的 `userProfileBranch` 及仅供其传参的常量寄存器准备）、`hd.3.smali`（2 处：`userProfileReqOk`/`Fail`）、`ld.3.smali`（1 处：`userProfileReqStart`）、`Te.1.smali`（5 处：`homeFeedCacheSkipped`/`Hit`/`Miss`、`homeFeedNetDelivered`、`homeFeedReqStart`）、`Mf.1.smali`（1 处：`feedAvatar`）、`smali_classes2/pf.smali`（2 处：`homeFeedReqOk`/`Fail`）。`scripts/FoldWindowChecks.java` 与 `scripts/test_foldable.sh` 已改为断言 `PerfLog` 不存在且无残留引用；F2（`StatusActivity.loadCachedProfileBeforeFetch()`）、A1（`TopBar` 头像解包）与 A2（`Te.1` `pendingAutoRefresh`）行为保持不变。
+- **F2 冷启动头像缓存优先**：`StatusActivity.onCreate` 的 `Gz.O0000oOo() == true` 分支在调用原版 `ld.O00000o0()` 前新增 `loadCachedProfileBeforeFetch()`，只读 `Gz.O00000oo()`，当缓存用户与头像 URL（`O0000OOo()`）非空时立即调用 `StatusActivity.O000000o(Loo00o0o;)V` 先显示缓存头像；缓存无头像 URL 时保持原行为。不写账号存储、不补填 `oo0O00o.O0000OoO`、不改网络请求。
+- **F3（仅调查未改代码）**：首页信息流冷启动缓存链路（`StatusActivity` → `_b.O00Oo00o()` `start_refresh_status` → `Te` → `rf` → `ShareJsonDao`，含 `rf.O00000o0 = true` 主线程同步读最多 10 分片）与 Glide 缓存键（`iB.2.smali` 已剥离精确大小写 `Expires`/`ssig`）的详细结论和 R06 候选方案记于 rc.9 交付报告。
+
+### R05 E 组 · rc.9
+
+- **「Share高级版」只能隐藏不能从 XML 删除的原因（E2）**：设置首页父类 `Hl.O000000o(View,Bundle)`（`smali/Hl.smali` 约 71–86 行，`Xb.O00Oo00()` 返回 `true`）在视图创建后执行 `LooOOo00;->O000000o("Share_Advanced")`（委托 `PreferenceGroup.O00000o0`，遍历全部子项列表 `O000OOoO`，不检查可见性）；若从 `res/xml/g.xml` 删除导致返回 `null`，就会把防篡改标志 `iz.O00000o` 置为 `true`，使 `WSUtils.O000000o(String)` 请求签名直接返回假值 `"bnujkl"`，导致后续网络请求全部失败。因此 `g.xml` 完整保留 `Share_Advanced` 与 `@string/as3`（「分享」），仅在 `Xb.O000000o(Bundle,String)` 末尾对两项调用混淆后的 `setVisible(false)`（`Landroidx/preference/Preference;->O00000oo(Z)V`）。`Hl`、`iz`、`WSUtils`、`Lf`、`zA` 与 `_b.O000o00()` 均未改动。
+- **四处主动弹窗与推广处理位置（E3）**：
+  1. 启动自动检查更新：`smali/oo0OO0OO.17.smali` 的 `accept(Object)` 保留 `LoOoooOOo;->O000000o()V`，跳过创建 `Lxl` 及 `Lxl;->O00000o0()V`（`xl`/`wl`/`ul.O000000o(Lyl;Z)` 不写任何远程开关或 `billing_service_enable`，只服务更新弹窗并在无更新时转调 `ul.O00000Oo()`），改为直接调用 `new Lul().O00000Oo()`。
+  2. 版本升级「支持一下」说明框：`smali_classes2/ul.2.smali` 的 `O00000Oo()` 保留 `versionCode` 写入 `925`（`0x39d`），删除 `LoOoOo000` 对话框及 `Ltl`。
+  3. 首次使用 120 秒用户手册提示：同一 `ul.O00000Oo()` 保留 `showUserGuide1.0` 置 `false` 与 `versionCode` 写入 `925`，删除 `Handler.postDelayed(sl, 120000)`。
+  4. 首页抽屉底部「开通高级版」推广条：`StatusActivity.smali` 的 `onCreate` 去掉 `_b.O000o00()` 分支及 `O00O0Oo`/`O000OoO`/`LKe`/`LLe` 初始化，改调私有方法 `removeDrawerPromo()`，将 `NavigationView`（`O000Oo0O`）padding 清零、移除 `@id/yo`（`0x7f0a03a9`）并置空 `O00O0Oo` / `O000OoO`（与原版已开通分支一致，不调 `_b.O000o00()`，保留 `DrawerStyle` 布局与圆角）。
+- **内屏 Rail 头像位置与回退（E1）**：`HomeLayout.onMeasure` 在 `wide`（Rail）模式下由 `HomeLayout.railItemsBottom` 与 `HomeLayout.railAvatarTop` 计算 `railAvatar` 纵坐标：默认底边位于 `railHeight - bottomInset - 16dp`（`top = railHeight - bottomInset - 72dp`）；若 `top < itemsBottom + 8dp`，一级回退到最后一个按钮下方 `8dp`（`itemsBottom + 8dp`，需满足底边 `<= railHeight - bottomInset`）；仍放不下时二级回退到顶部 `inset`。外屏顶栏头像与 `TopBar` 复制逻辑不变。
+
+### R05 G 组 · rc.9
+
+- **关于页版本号来源与检查更新（G1）**：APK 内 `apktool.yml` 的 `versionName`（`3.9.6`）与 `versionCode`（`925`）保持不改；完整折叠屏构建版本存放在单行文本 `decoded/share_full/assets/foldable_version.txt`（由 `scripts/build_signed.sh` 在 `apktool.jar b` 前按 `SHARE_BUILD_VERSION` 自动写入 `<upstream_version>-<SHARE_BUILD_VERSION>`）。关于页 `smali/Mb.1.smali` 在 `O000000o(Bundle,String)` 中通过 `FoldVersion.label(Context)` 读取该文件首行作为 `version_code` 摘要（读不到或为空时回退 `PackageInfo.versionName`）；`download_update_auto` 用 `Preference.O00000oo(false)` 保持隐藏，`res/xml/h.xml` 其余 5 项删除，只显示「检查更新」与「版本号」。「检查更新」分支改为调用 `FoldVersion.openReleases(Context)`，以 `Intent.ACTION_VIEW` 打开 `https://github.com/Theo-lzwk/share/releases`（无可用浏览器时 Toast 提示，不发网络请求）。
+- **去投屏与移除乐播 SDK（G2）**：从播放器顶栏布局 `res/layout/aj.xml`、`res/layout/gm.xml` 及 `MediaPlayerActivity`、`MediaPlayerDetailView`、`oooO0Ooo.51` 中移除投屏按钮 `@id/hm`（`0x7f0a0134`）入口，并将 `ShareMediaPlayerView.O000OO00()` 置为空方法；确认非投屏路径零引用后，已完整删除 `decoded/share_full/smali/com/hpplay/`（834 个 smali）、24 个投屏专用类（`bo.1`、`do.1`–`no.1`、`po.2`–`wo.2`、`vo$*`）、`o00OOO.8.smali` 两处合成 `hpplay` 日志辅助方法、`AndroidManifest.xml` 的 `:lelinkps` 服务/Activity 与 `CHANGE_WIFI_MULTICAST_STATE` 权限、`lib/arm64-v8a/libed25519.so` 以及专属资源 `drawable-xxhdpi/p3.png`、`layout/ef.xml`、`layout/lo.xml`（同步 `public.xml`）。内嵌/全屏播放与迷你窗 `@id/ff` 不受影响。
+- **浏览历史提示、「更多」清理与两项卡片设置隐藏（G3–G5）**：`smali/O00O0000.smali` 的 `O00Oo0o0()` 保留 `showHistoryTip` 前 3 次自增计数及第 4 次起 `O00o0O0o()` 的 `status_history` 高级版门槛，仅去掉自动弹框调用，并将 `O00000oO(String)` 帮助文案末尾的「，普通用户可以免费查看3次」删去；`smali_classes2/sj.2.smali` 与 `pj.2.smali` 移除「和阿鸡一起发财」条目及点击/长按处理，删除不可达的 `rj.2.smali`、`qj.2.smali`（`res/layout/kc.xml` 供「更多」其余项共用保留，`zc.smali` 预览卡昵称「阿鸡」无关推广保留）；「微博样式」页 `res/xml/q.xml` 的 `show_status_card` 与 `show_status_card_divider` **只是隐藏**——在 `zc.O000000o(Bundle,String)` 末尾调用 `Preference.O00000oo(false)`，XML 定义、默认值及 `_b` / `Qe` / `Ag` / `Tg` / `StatusActivity` 等所有读取逻辑保持原样不改。
+
+### R05 签名 · rc.9（2026-11-24）
+
+A–C 组由 Codex、D–G 组由 Gemini（Antigravity CLI，沙箱只给 `adaptive/`、`decoded/`、`scripts/` 等目录写权限）实现，Claude 逐组审核通过：每组 dex 重建与执行方产物逐字节一致，E 组受保护文件与基线逐字节相同，G 组删除的 864 个文件逐项核对无残留引用，每组和最终签名包都在 Android 37 模拟器上通过 ART 类校验（0 错误）。`output/release/Share-3.9.6-foldable.1-rc.9.apk` 已签名，v1 / v2 / v3 通过，APK SHA-256 `f67d1bd327f19f52f88d2f78b85fe6888a3208bd7be7b59a60ecb12a65bc89a6`，证书与 rc.1–rc.8 相同。native 库从 19 个变为 18 个（`libed25519.so` 随投屏 SDK 删除），其余与原版逐字节相同。真机验收步骤见本地 rc.9 验收清单。
+
+### R06 A 组 · rc.10（2026-11-24）
+
+- **A1 侧栏头像解包与占位图识别（#24）**：`adaptive/TopBar.java` 新增 `unwrapAvatar` 循环解包 `LayerDrawable`（覆盖 Glide 交叉淡入 `TransitionDrawable`，深度上限 8 且防自引用），`loadPlaceholders`/`isPlaceholder` 覆盖 `if`/`ig`/`ih` 三种默认占位图（含 `ConstantState` 与同源 `Bitmap` 校验）及 `ColorDrawable`；登出后 `src` 归零触发侧栏回退默认占位图标不残留旧头像。`PerfLog` 埋点本轮保留至 rc.11 删除。
+- **A2 首页冷启动缓存优先再顶部刷新（#25）**：`decoded/share_full/smali/Te.1.smali` 新增 `pendingAutoRefresh:Z` 字段与私有方法 `scheduleAutoRefresh()`，配合 `decoded/share_full/smali/Te$AutoRefresh.smali`（`Runnable`）。仅在 `savedInstanceState == null`、`!Gz.O0000oOO()`、`O000oOo == false`、`O000oOoO == false`（`StatusActivity` 冷启动分支，手动切分组与 `vj` 不触发）且 `rf.O00000o() == true` 时置标志并走本地缓存；缓存命中显示列表后清标志并通过 `PullToRefreshLayout.post` 推迟一帧（校验 `isAttachedToWindow()`）调用 `O0000oo(true)` 展示顶部圆圈并走 `Te.O00000oO()` 触发网络刷新与 `PerfLog.homeFeedReqStart()`；缓存未命中清标志走原全屏加载，不重复请求。
+- **A3 评论区单图夹宽与自适应测量兜底（#26）**：`decoded/share_full/smali/hh$O00000o.smali` 在调用受保护的 `LLf;->O000000o` 前经 `FeedMedia.clampCommentImageWidth(View, int)` 夹紧宽度（沿父链取评论 `RecyclerView` 或 `DetailLayout.commentsWidth()`，首次未挂载绑定时回退查当前 Activity 的 `DetailLayout`）；`StatusSingleImageView.onMeasure()` 非 `feedMeasure` 分支调用 `FeedMedia.constrainSingle` / `fitWithin` 在超宽时等比缩小，适配切换分栏比例/折叠/旋转且不改动 `Lf.1`、`Sy` 或卡片大图 `Gg$O00000oo`。
+- **A4 详情左栏滚动结构与胶囊白条修复（#27、#30）**：`adaptive/DetailLayout.java` 对左栏 `reader (ScrollView)` 开启 `setClipToPadding(false)` 与 `setFillViewport(true)`，并将水平留白 `side = split ? margin : gutter` 从 `reader` 移至 `article`（`reader` 仅留底部 `dp(80)`）；消除胶囊下方白/暗条及左栏留白/短内容底部 `inChild()` 死区，不额外添加触摸拦截（若单图区域真机仍拖不动由后续真机诊断确认）。交付报告见本地 `review/R06/reports/Share-3.9.6-foldable.1-rc.10.report.md`（不进仓库）。
+
+### R06 签名 · rc.10（2026-11-24）
+
+A 组由 Gemini（Antigravity CLI）实现，Claude 一次审核通过：dex 重建与执行方产物逐字节一致，受保护文件（`Hl`、`Hl$O000000o`、`iz.1`、`WSUtils`、`Lf.1`、`smali_classes2/zA`）与基线逐字节相同，`check_refs` missing=0，未签名构建和最终签名包都在 Android 37 模拟器上通过 ART 类校验（0 错误）。`output/release/Share-3.9.6-foldable.1-rc.10.apk` 已签名，v1 / v2 / v3 通过，APK SHA-256 `2991aade8f3ccee5f1a089b9e16ab4d7450fc45e38a4567fa0345c5f39f6eb2f`，证书与 rc.1–rc.9 相同；native 库 18 个与 rc.9 相同。`PerfLog` 按 R06 第 2 节推迟到 rc.11 删除。真机验收步骤见本地 rc.10 验收清单。
+
+### R06 rc.11 A 组
+
+- **全屏播放器新控制层（`adaptive/PlayerChrome.java`）**：由 `MediaPlayerActivity.installPlayerChrome()` 调用 `PlayerChrome.install(Activity, ViewGroup, View, TextView, TextView, TextView, PlayerChrome$Host)` 挂载至 `@id/a7n`（位于 `@id/aq6` 锁屏 `ViewStub` 之前），运行时重挂原 `oOooo00O` 的 `DefaultTimeBar` 并监听 `@id/a3d`/`@id/a3e`/`@id/a3u` 文本同步 `0:12 / 0:43` 与倍速标签。所有磨砂按钮与胶囊样式集中在 `PlayerChrome.applySurface(View)`（当前深灰半透明 `#8816181C` + 1px `#33FFFFFF` 浅边占位），供 B 组 `VideoGlass` 单点替换；另暴露 `getSurfaceViews()`、`setHoldVisible(boolean)`、`setMoreClickListener(View.OnClickListener)` 给 B/C 组。
+- **默认隐藏、单击切换与播完留末帧**：`res/layout/aj.xml` `@id/zy` 改为 `android:visibility="gone"`；`MediaPlayerActivity` 移除 `onCreate`/`O000oo0O` 的 2000ms `O000Oo00` 延迟与 `dispatchKeyEvent` 的 `LoOooo0O;->O0000o00()V`；`oOooo00O.15.smali` 新增 `externalChrome:Z` 字段（仅 `MediaPlayerActivity` 置 `true`），在 `O000000o(I)` 屏蔽旧底栏弹出、在 `O0000Oo()J` 保持进度更新；`ShareMediaPlayerView.O0000oo()`（`MediaPlayerTouchController` 单击回调，`MediaPlayerTouchController` 未改）在 `playerChrome != null` 时转调 `PlayerChrome.onSingleTap()`，否则保留原路径供悬浮窗与详情内嵌使用。`oooO0O.28.smali` 将播放状态转发给 `MediaPlayerActivity.onPlaybackStateChanged(I)`；`MediaPlayerActivity.O0000oOo()` 播完不再调 `O0000OOo(true)`（不弹 `r1.xml`）或 `O00000o0(0)`，仅置 `setReplayState(true)` 并通知 `PlayerChrome`，单击后点播放键或双击均可从头重播。
+- **点赞、方向与保留接口**：`MediaPlayerActivity` 实现 `PlayerChrome$Host`，点赞复用 `Loo00O.O0000oOO` + `LPd.O000000o(ZLjava/lang/String;Z)LNla;` + `LooO000Oo(LoOo0Oo0O;)`，在 `onCreate`/`onDestroy` 注册/注销 `LQwa` 并通过 `onStatusLikeEvent(Loo00ooO)` 同步状态与失败回滚。移除 `onCreate` 强制 `O000OOo()` 横屏并在 `Orientation.install` 跳过 `MediaPlayerActivity`，隐藏 `@id/a3g` 旋转钮、禁用隐藏 `@id/a3y` 旧中心播放钮与 `@id/w8` 锁屏钮（保留 `ShareMediaPlayerView.O000O0oo()`、`O000O0oO()` 与 `rc.xml` 供 C 组接入更多菜单）。侧滑退出淡出通过 `ViewTreeObserver.OnPreDrawListener` 跟踪 `SwipeBackLayout` 滑动子视图位移实现，不改动 `bta`/`oOo0OoO`。父类 `oOo0Oo0O.onBackPressed()` 是 `final`，返回键改由 `dispatchKeyEvent` → `PlayerChrome.consumeBackKey` 处理。交付报告见本地 `review/R06/reports/Share-3.9.6-foldable.1-rc.11.report.md`（不进仓库）。
+
+### R06 rc.11 B 组
+
+- **实时视频磨砂（`adaptive/VideoGlass.java`）**：`PlayerChrome.applySurface(View)` 单点委托 `VideoGlass.applySurface(View)` 为按钮与胶囊挂载 `FrostDrawable`；`MediaPlayerActivity.installPlayerChrome()` 调用 `VideoGlass.attach(Activity, ViewGroup, PlayerChrome)` 并在 `onChromeVisibilityChanged(Z)`、`onPlaybackStateChanged(I)`、`onResume()`、`onPause()`、`onStop()`、`onDestroy()` 转发状态。界面显示时以 `CAPTURE_FPS = 15`、`DOWNSAMPLE_DIVISOR = 8` 复用单张 `Bitmap` 从 `TextureView` 截帧，API 31+ 经隔离的 `GpuBlur`（`RenderNode` + `RenderEffect.createBlurEffect(..., TileMode.CLAMP)`）一次模糊后按窗口坐标（含旋转角）对齐共享绘制，叠加深色半透明与 1px 浅色描边；API < 31 走复用数组纯 Java 两遍盒式模糊；退回 `SurfaceView` 时走 `PixelCopy`（API 24+，带 generation 防并发），失败/不支持/关闭时回退 A 组 `#8816181C` 深色半透明。界面隐藏立即停止并经 `android.util.Log.d("ShareFold", "glass stop frames=<N> ms=<T>")` 记录单行统计（不用 `PerfLog`）；暂停态只截一次；`onStop`/`onDestroy` 停止并释放缓冲。
+- **渲染模式单点开关与设置开关**：原版 `aj.xml` 与 `rm.xml` 已通过 `app:a0z="ag5"` 启用模式 2（`TextureView` `oOooo0o0`），`MediaPlayerActivity.onCreate` 与 `MediaPlayerService.onCreate` 现显式写入 `LoOooo0O;->O0000oO = VideoGlass.playerRenderMode()`（`VideoGlass.PLAYER_RENDER_MODE = RENDER_MODE_TEXTURE (2)`），在 `setPlayer()` 前生效、不重建解码器不断流且不影响列表小播放器；回退 `SurfaceView` 只需改 `PLAYER_RENDER_MODE = RENDER_MODE_SURFACE (1)` 并重编 `classes4.dex`。「折叠屏与大屏」设置页（`res/xml/fold_settings.xml` + `SplitPreference`）新增「播放器磨砂效果」，键值存于 `adaptive_window` 的 `player_glass_effect`（默认 `true`），通过偏好监听与 `onResume` 返回播放页立即生效。交付报告见本地 `review/R06/reports/Share-3.9.6-foldable.1-rc.11.report.md`（不进仓库）。
+
+### R06 rc.11 C 组
+
+- **更多菜单与 Android 12+ 窗口模糊（`adaptive/PlayerMoreSheet.java`）**：`MediaPlayerActivity` 实现 `PlayerMoreSheet$Host`，`@id/g0`（`0x7f0a00f8`）与 `PlayerChrome`「更多」回调 `onMore()` 统一调用 `openMoreSheet()` 打开底部圆角磨砂弹窗（不再直接跳转详情，非微博视频不再隐藏 `@id/g0`），`onDetail()` 与菜单「查看微博详情」统一走 `openStatusDetail()`；`onDestroy()` 主动 `dismiss()` 防止泄漏。弹窗支持点外部、返回键、顶部下滑关闭及横竖屏/折叠动态限宽（横屏上限 400dp、竖屏上限 440dp）；API 31+ 通过隔离的 `BlurHelper` 调用 `Window.setBackgroundBlurRadius` 并监听 `WindowManager.addCrossWindowBlurEnabledListener`，系统关闭跨窗口模糊或用户关闭 `player_glass_effect` 时自动切回深色半透明（`#EB16191F`）。菜单打开期间调用 `PlayerChrome.setHoldVisible(true)` 且视频继续播，关闭后调用 `setHoldVisible(false)` 恢复 3 秒自动隐藏；`PlayerChrome.java` 零改动。
+- **菜单功能与锁屏解锁适配**：全部接 App 已有方法——倍速五档（0.5/1.0/1.25/1.5/1.9f，经 `o0o0OoO.O00000Oo`、`oOooO.O000000o(F)` 与 `ShareMediaPlayerView.O000Oo0`，换视频回 1x）、画质（仅 `O00oOooo()` 多码率显示，调 `ShareMediaPlayerView.O00000o`）、静音（`toggleMute` + `PlayerChrome.refreshMute`）、保存视频（`ShareMediaPlayerView.O000O0oO`）、复制视频链接（`hz.O00000o0`）、悬浮窗（原 `@id/ff` 入口，不动 `oooO0Ooo.51` 高级版判断）、锁定屏幕（`ShareMediaPlayerView.O000O0oo`，通过原 `rc.xml` `@id/w6`/`@id/w7` → `LLn.O000000o()` 解锁）与查看微博详情（`StatusDetailActivity.O000000o` + `finish()`）。`decoded/share_full/smali/_n.smali` 在 `ShareMediaPlayerView.playerChrome != null` 时锁屏调用 `PlayerChrome.hide()`、解锁调用 `PlayerChrome.show()` 且始终保持旧侧边钮 `@id/w8` 为 `GONE`，避免解锁后回漏。交付报告见本地 `review/R06/reports/Share-3.9.6-foldable.1-rc.11.report.md`（不进仓库）。
+
+### R06 rc.11 D 组
+
+- **悬浮窗重做（`adaptive/MiniPlayer.java`）**：`MediaPlayerService` 实现 `MiniPlayer$Host` 并在 `onCreate` 的 `WindowManager.addView` 前调用 `MiniPlayer.attach(...)`（同步设置 `PixelFormat.TRANSLUCENT`、`Gravity.TOP | Gravity.LEFT`、`14dp` 圆角 `ViewOutlineProvider` 裁剪、`ShareMediaPlayerView` 等比不裁切、`oOooo00O.externalChrome = true` 及隐藏旧 `rm.xml` 顶栏/25dp 黑条/旧触控层/旧播完遮罩，不改动 `rm.xml`、`MediaPlayerTouchController` 或 `oooO0Ooo.51` 的 `player_mini` 判断）。界面仅留左上「回到视频」与右上「关闭」两按钮，支持右下角拉动等比缩放（按钮隐藏时同样可拉）、按住直接拖动（超 `touchSlop` 才进入拖动/缩放，避免干扰双击；不自动吸边）、双击暂停/继续（播完双击重播）与单击 150ms 淡入淡出显隐（播放态 3 秒自动隐藏，暂停常显）。默认宽为屏幕短边 70%，最小 30%，最大 `屏宽 - 32dp`（竖片同步受屏高上下 16dp 约束），坐标与宽度记忆在 `adaptive_window` 的 `mini_player_x`、`mini_player_y`、`mini_player_width`；折叠/展开/旋转通过 `MediaPlayerService.onConfigurationChanged` 与 `DisplayManager.DisplayListener` 重新夹紧至新屏幕范围。`oooO0o0.29.smali` 将播放态转发给 `MiniPlayer.onPlaybackStateChanged(I)` 且不再回显旧 `@id/zz`。
+- **第 28 项方向解锁与视频路由**：`MediaPlayerService` 3 处 `WindowManager.LayoutParams.screenOrientation` 赋值（`O000000o(MediaPlayerService)`、`O000000o(Configuration)`、`onDestroy`）、`onCreate` 中 `O000O0oo`/`O000O0oO` 初始值及 `oooO0o00.13.smali` 延迟 Runnable 全部改为 `ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED (-1)`，悬浮窗不再锁方向。`MediaPlayerService.O00000Oo(Context, Loo00O, String, Loo00oOoO)` 在 `O000000o == true` 时经 `MiniPlayer.isSameVideo`（优先 `statusId` 兼校验 `mediaId`/`objectId`，缺省按剥离查询参数的规范化视频 URL 兜底）分流：点同一视频调用 `returnToVideoFrom` 置 `O00oOooo = true` 保留静音态与 `IjkMediaPlayer` 无缝回到播放页续播；点别的视频调用 `closeForNewVideo` 同步释放旧解码器并立即移除浮窗后再正常打开播放页，避免异步 `onDestroy` 误清 `oOooOO0o` 新目标。交付报告见本地 `review/R06/reports/Share-3.9.6-foldable.1-rc.11.report.md`（不进仓库）。
+
+### R06 rc.11 E 组
+
+- **播放页 → 详情页 58:42 固定分栏（`adaptive/Embedding.java`）**：将 `media.MediaPlayerActivity` 移出 `alwaysExpand`（全仓所有视频入口均在全屏容器内，单独打开播放页仍 100% 全屏），新增 `player-detail` `SplitPairRule` 同时配对 `StatusDetailActivity` 与 `StatusDetail2Activity`，通过 `SplitPairFilter.secondaryActivityIntentAction = "com.hengye.share.PLAYER_DETAIL_SPLIT"` 保证仅「详情」胶囊触发；规则固定 `0.58f` + `LEFT_TO_RIGHT`、`minWidthDp = 870`、`minHeightDp = 480`、`maxAspectRatioInPortrait = ALWAYS_DISALLOW`、`clearTop = true`、`finishPrimaryWithSecondary = NEVER`、`finishSecondaryWithPrimary = ADJACENT`。`SplitAttributesCalculator` 经 `splitFractionForTag` 分派，`player-detail` 仅在 `canPlayerDetailSplit(w, h)`（`w > h && AdaptiveWindow.canSplit(w, h, 0.58f)`）时分栏、否则退回 `SPLIT_TYPE_EXPAND`，不读 `SplitPreference`；`settings` / `messages` / `settings-placeholder` 与其他详情入口完全不变。42% 右栏（Fold 8 约 `392dp`）由 `DetailLayout` 自动退回单列详情（正文 + 转发/评论/赞）并隐藏顶栏分栏按钮。
+- **不断流播放、退路续播与窄左栏控制层（`MediaPlayerActivity.smali`、`AdaptiveWindow.java`、`PlayerChrome.java`）**：`MediaPlayerActivity.onDetail()` 改调 `openDetailFromCapsule()`（不 `finish()`，优先用缓存 `O000O0Oo` 构造秒开 Intent 或走 `Embedding.createStatusDetailIntent`，并打上 `ACTION_PLAYER_DETAIL_SPLIT`；更多菜单 `onViewStatusDetail()` 保持走原 `openStatusDetail()`）。`onPause()` 在分栏/悬浮窗期间仅保存进度不暂停（`O000O0o` 改至 `onResume()` 清理）；`onStop()` 对非悬浮窗播放安全暂停，仅在 `AdaptiveWindow.hasResumedActivity()` 为真（被应用内页面遮挡而非切后台/锁屏）时置 `resumeAfterReturn = true`；`onResume()` 在外屏/竖屏/直板机退路返回后自动续播（不打扰手动暂停或播完态）；`onWindowFocusChanged(true)` 重置 `oOo0OOoO.O0000ooO` 防连点锁；分栏态禁用左栏 `SwipeBackLayout` 与沉浸隐藏系统栏，并覆写 `onConfigurationChanged` 调用 `O000oo0O()`。`PlayerChrome` 新增 `useLandscapeLayout(w, h, embedded)`（分栏且 `widthDp >= 420dp` 保持 3.1 横屏布局）与 `useCompactLandscape(w)`（`< 600dp` 压缩边距/按钮/胶囊/进度条，适配 Fold 8 541dp 左栏），且分栏态右栏获焦不阻塞 3 秒自动隐藏与 `VideoGlass` 停帧。交付报告见本地 `review/R06/reports/Share-3.9.6-foldable.1-rc.11.report.md`（不进仓库）。
+
+### R06 签名 · rc.11（2026-11-25）
+
+A–E 组（视频播放器升级 + 第 28 项）和 F 组（删除 `PerfLog`）由 Gemini（Antigravity CLI）逐组实现，Claude 逐组审核全部通过、无返工：每组 dex 重建与执行方产物逐字节一致，受保护文件（`Hl`、`Hl$O000000o`、`iz.1`、`WSUtils`、`Lf.1`、`smali_classes2/zA`）始终不在改动列表中，`check_refs` missing=0，每组未签名构建都在 Android 37 模拟器上通过 ART 类校验（0 错误）。Claude 修了两处测试写法：`test_foldable.sh` 的版本文件断言不再写死 rc 号（rc.10 签名后版本文件已是 rc.10）；C 组新增的 `@id/g0` 断言 `sed` 范围改成截到标签行 `:cond_0`。`output/release/Share-3.9.6-foldable.1-rc.11.apk` 已签名，v1 / v2 / v3 通过，APK 32,185,444 字节，SHA-256 `133045b4a759f7b510213192a85fc5117877ca036856995fb9f06492a64b8e1a`，证书与 rc.1–rc.10 相同（`4abaeb3c…5bbe75`）；native 库 18 个与 rc.10 相同；正式包 ART 校验 0 错误。rc.10 没有单独装机，rc.11 验收清单已并入 rc.10 第 1–17 项。
+
+### R06 签名 · rc.12（2026-11-25）
+
+rc.11 真机上点视频就崩溃（R07 第 34 项）：A 组给 `MediaPlayerActivity` 加的 `onBackPressed()V` 重写了父类 `oOo0Oo0O` 的 `public final onBackPressed()V`，类加载时抛 `LinkageError`；ART `compile -m verify` 不报这种错误。rc.12 由 Gemini 续跑 A 组对话删掉该重写，返回键改由 `dispatchKeyEvent` → `PlayerChrome.consumeBackKey` 处理（只在竖屏正文展开时拦截），Claude 一次审核通过。审核流程新增 `review/tools/final_override_scan.py`（扫描全部 smali，凡重写 App 父类 `final` 方法即报错，签名前必须 `bad 0`）。`output/release/Share-3.9.6-foldable.1-rc.12.apk` 已签名，v1 / v2 / v3 通过，APK SHA-256 `c93ba25cebdc73a056ec688e38764aaa741d00546b52a11c0236fa4b25a362b6`，证书与 rc.1–rc.11 相同；正式包 ART 校验 0 错误；10:23 装到 Fold 8。
+
+### R07 A 组 · rc.13
+
+- **A1 详情评论胶囊毛玻璃采样修复（#32）**：`adaptive/GlassCapsule.java` 新增 4 参数 `capture(View source, View target, View overlayHost, long frame)` 与 `configureComment(View view, View host, boolean dark)`，采样尺寸沿用 `target`（`commentGlass`）自身宽高，屏幕位置取 `overlayHost.getLocationOnScreen` 叠加 `target.getX()/getY()`，可见性与硬件加速以宿主判断（不再对 overlay 子 View 调 `isShown()`），并在首次采样成功且 `!drawnWithBackdrop` 时触发 `invalidateSelf()`、`target.invalidate()` 与 `overlayHost.invalidate()` 保证重绘且避免 `onPreDraw` 无限重绘；`adaptive/DetailLayout.java` 传 `this` 作为 `overlayHost`，关闭「玻璃效果」回退路径不变。
+- **A2 详情左栏 80dp 底部留白迁移（#33）**：`adaptive/DetailLayout.java` 将 `dp(80)` 底边从 `ScrollView (reader)` 移至 `LinearLayout (article)`（`reader.setPadding(0,0,0,0)`、`article.setPadding(side,0,side,dp(80))`），保留 `setClipToPadding(false)` 与 `setFillViewport(true)`，避免 AOSP `ScrollView.canScrollVertically(1)` 误判不可滚导致 `#tb` 与单图区域拖不动。
+- **A3 分栏评论列表嵌套滚动与 `scrollUpChild` 同步（#35）**：`decoded/share_full/smali/com/hengye/share/module/statusdetail/StatusDetail2Activity.smali` 的 `O000000o(III)` 将 `RecyclerView.setNestedScrollingEnabled(Z)` 替换为 `DetailLayout.syncCommentNestedScroll(Activity, View, boolean)`；分栏态（`capable == true`）下始终保持评论页 `RecyclerView` 嵌套滚动开启，并通过 `DetailLayout.syncCommentsRefreshState` 在 `setSplit(true)`、`onLayout`、`updateGlass` 与 `dispatchTouchEvent(ACTION_DOWN)` 同步当前 `ViewPager`（`@id/apl`）可见页的 `RecyclerView` 到 `PullToRefreshLayout.setScrollUpChild(View)`（切换转发/评论/赞自动更新），退出分栏（`setSplit(false)`）时清零 `scrollUpChild` 恢复单栏原逻辑。
+- **A4 主题根背景源头克隆（#40）**：核查全仓 `oOoOooO.O000o000` 与 `Sy.O0000ooO` 无原地修改后，`adaptive/AdaptiveWindow.java` 新增 `applyThemedBackground(View, Drawable)`，使用 `ConstantState.newDrawable(view.getResources(), view.getContext().getTheme()).mutate()` 为每个根 View 分配独立背景实例（无 `ConstantState` 时安全回退原对象）；`decoded/share_full/smali/oOoOooO.86.smali` 的 `O000000o(View)` 将 `View.setBackground` 替换为该调用，保留 R03 A 组的 `HomeLayout.syncRootBackground()` 不动。交付报告见本地 `review/R07/reports/Share-3.9.6-foldable.1-rc.13.report.md`（不进仓库）。
+
+### R07 B 组 · rc.13
+
+- **B1 播放页/副栏登记表与行内自动播放抑制（#36）**：`adaptive/AdaptiveWindow.java` 在既有 `ActivityLifecycleCallbacks` 的 `onActivityCreated/Started/Stopped/Destroyed` 回调中驱动 `adaptive/Embedding.java` 登记表，按 `WeakReference<Activity>` 追踪两类状态：① 存活的 `MediaPlayerActivity` 及其 `started`（可见）态；② 由 `ACTION_PLAYER_DETAIL_SPLIT` 启动的 `StatusDetailActivity` / `StatusDetail2Activity` 副栏页面及在右栏中继续嵌入打开的二级页面。`Embedding` 公开 `hasAliveMediaPlayer()`、`hasVisibleMediaPlayer()`、`getActiveMediaPlayer()`、`hasAlivePlayerDetailSecondary()`、`isPlayerDetailSecondary(Activity)`、`getAlivePlayerDetailSecondaries()`、`registerPlayerDetailSplitListener(Runnable)` / `unregisterPlayerDetailSplitListener(Runnable)` 供 C 组复用。`decoded/share_full/smali/com/hengye/share/module/video/view/MediaPlayerItemView.smali` 的 `O0000oO()` 在悬浮窗检查后调用 `Embedding.suppressInlineAutoPlay(View)`，当存在可见播放页或位于副栏且播放页存活时直接返回不抢占全局单例 `oOooOO0o`；复核 `MediaPlayerItemView.onDetachedFromWindow` / `O0000o0O` 与 `oOooOO0o.24.smali:304-405` 确认未绑定时不会误杀左栏播放器；保留 `oOooO.22.smali` 的 `SurfaceTexture.release()` 不删。
+- **B2 底部胶囊避让与磨砂擦边守卫（#37）**：`adaptive/PlayerChrome.java` 新增 `LAND_BOTTOM_PADDING_DP = 5`、`LAND_COMPACT_BOTTOM_PADDING_DP = 10` 及 `landscapeBottomPaddingDp(boolean)`，非紧凑横屏 `landBottom` 底边距由 `10dp` 调为 `5dp`（Fold 8 F3 16:9 视频 `y=[235, 1612]` 时右下角胶囊由 `y=[1601, 1696]` 下移 `13px` 至 `y=[1614, 1709]`，完整落入下方黑边）；`adaptive/VideoGlass.java` 的 `drawBackdropFor()` 新增 `MIN_BLUR_OVERLAP_RATIO = 0.20f`、`verticalOverlap` 与 `shouldSkipEdgeBlur`，胶囊与视频竖直重叠在 `(0, 20%)` 区间时跳过绘制模糊帧仅绘统一 `FROST_TINT` 与描边。交付报告见本地 `review/R07/reports/Share-3.9.6-foldable.1-rc.13.report.md`（不进仓库）。
+
+### R07 C 组 · rc.13
+
+- **C1 播放器分栏状态、关闭右栏与右栏视频点击路由（#41）**：`adaptive/Embedding.java` 基于 B1 登记表新增 `isPlayerDetailSplitActive(Activity)`、`closePlayerDetailSplit(Activity)`（倒序关闭全部存活副栏及右栏内延伸嵌入式页面，跳过播放页并由 `FinishPrimaryWithSecondary = NEVER` 保证左栏不被连带关闭）、`bindMediaPlayerVideo(...)`、`isSameVideoIdentity(...)` 与 `handleVideoClickInSplitDetail(...)`（并在 `onActivityStopped` 中及时移除已 `isFinishing()` 的副栏并通知监听）；`MediaPlayerActivity.smali` 在 `onCreate` 绑定视频标识、`openDetailFromCapsule` 增加分栏防重守卫并实现 `PlayerChrome$Host` 的 `isDetailSplitActive()`/`onExitDetailSplit()`；`MediaPlayerService.smali` 的 `O00000Oo` 在 `:cond_not_floating` 入口拦截右栏视频点击（同视频关右栏回全屏续播，异视频关右栏与旧播放页后全屏起播新视频，不动悬浮窗分支与高级版判断）。
+- **C2 圆形纯图标「详情 ↔ 全屏」按钮（#38、#41）**：`adaptive/PlayerChrome.java` 将横竖屏右下角「详情」胶囊改为圆形磨砂图标按钮（常规 `36dp`、紧凑横屏 `34dp`，经 `registerSurface` 接入 `VideoGlass`），图标非分栏采用 `PlayerMoreSheet` 同款分栏矩形（`contentDescription = "查看微博详情"`）、分栏切换为双向外展全屏箭头 `EXPAND_FULLSCREEN`（`contentDescription = "全屏观看"`，点击关右栏）；通过窗口尺寸变化、`MediaPlayerActivity.onResume` → `PlayerChrome.onResume`、`onWindowFocusChanged`、`show()` 及 `Embedding.registerPlayerDetailSplitListener` 实时刷新并在 `onDestroy` 注销。
+- **C3 双指捏合/张开手势（#39）**：核查 `MediaPlayerActivity` 至 `android.app.Activity` 整条父类链 `dispatchTouchEvent(MotionEvent)` 均非 `final` 后，在 `MediaPlayerActivity.smali` 覆写 `dispatchTouchEvent` 前置分发给 `PlayerChrome.onActivityTouchEvent` 并实现 `isTouchLocked()`（检查 `ShareMediaPlayerView.getScreenLockHelper().O00000Oo` 可见性）；`PlayerChrome` 使用关闭 quick scale 的 `ScaleGestureDetector`，于 `ACTION_POINTER_DOWN` 即向下游补发单指合成 `ACTION_CANCEL` 并在 `onSingleTap()` 吸收 `MediaPlayerTouchController` 对 `ACTION_CANCEL` 误排的单击，捏合 ≤ `0.80` 且缩 ≥ `28dp` 触发 `onDetail()`（F3 分栏、F4/F1 普通详情），张开 ≥ `1.25` 且扩 ≥ `28dp` 在分栏态触发 `onExitDetailSplit()`（非分栏无动作），触发后冷却 `500ms` 并轻震，锁屏、竖屏正文展开、更多菜单打开、拖进度条时均不拦截不触发。交付报告见本地 `review/R07/reports/Share-3.9.6-foldable.1-rc.13.report.md`（不进仓库）。
+
+### R07 签名 · rc.13（2026-11-25）
+
+- rc.13 = R07 的 A 组（详情页：#32、#33、#35、#40）+ B 组（播放器分栏稳定性：#36、#37）+ C 组（播放器交互：#41、#38、#39），各组的改动位置见上面三节。
+- 2026-11-25 12:25 签名。APK 32,193,636 字节，SHA-256 `29bbd590a75fe7045cd24fd65d9978c36be97945268010e88f0d17e94170fde9`。证书 `4abaeb3c…5bbe75`，与以前相同。
+- 检查结果：
+  - 正式包在模拟器 API 37 上 ART 0 错误；`final_override_scan` `bad 0`；
+  - native 库 18 个；
+  - 包里的 `classes4.dex` 和构建产物一致；
+  - 密码泄漏检查 0。
+- 要记住的边界：
+  1. `oOoOooO.O000000o(View)` 现在给每个根 View 设的是主题背景的**复制品**（`AdaptiveWindow.applyThemedBackground`），以后不能再依赖「所有页面共用同一个背景对象」。
+  2. 播放页可见时，或者小播放器在播放器分栏的副栏里时，小播放器不会自动播放（`Embedding.suppressInlineAutoPlay`）。`oOooO` 里主动调用的 `SurfaceTexture.release()` 仍然保留（R07 ★Q2）。
+  3. 右栏详情里点视频，由 `Embedding.handleVideoClickInSplitDetail` 接管：同一条视频就关掉右栏；另一条视频就关掉右栏和旧播放页，再全屏打开。

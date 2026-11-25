@@ -442,7 +442,7 @@
 .end method
 
 .method public O000000o(Landroid/content/Context;)V
-    .locals 4
+    .locals 5
 
     invoke-virtual {p1}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
 
@@ -472,7 +472,10 @@
 
     move-result-object v2
 
+    iget v4, v2, Landroid/util/DisplayMetrics;->heightPixels:I
     iget v2, v2, Landroid/util/DisplayMetrics;->widthPixels:I
+    invoke-static {v2, v4}, Ljava/lang/Math;->min(II)I
+    move-result v4
 
     iget v3, p0, LSy;->O00000o:F
 
@@ -482,28 +485,15 @@
 
     iget v3, p0, LSy;->O00000oo:I
 
-    if-eq v3, v2, :cond_1
+    if-ne v3, v2, :cond_0
+    iget v3, p0, LSy;->O0000O0o:I
+    if-eq v3, v4, :cond_1
 
     :cond_0
     iput v1, p0, LSy;->O00000o:F
 
     iput v2, p0, LSy;->O00000oo:I
-
-    invoke-virtual {p1}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
-
-    move-result-object p1
-
-    invoke-virtual {p1}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
-
-    move-result-object p1
-
-    iget p1, p1, Landroid/util/DisplayMetrics;->heightPixels:I
-
-    invoke-static {v2, p1}, Ljava/lang/Math;->min(II)I
-
-    move-result p1
-
-    iput p1, p0, LSy;->O0000O0o:I
+    iput v4, p0, LSy;->O0000O0o:I
 
     invoke-virtual {p0}, LSy;->O0000O0o()V
 

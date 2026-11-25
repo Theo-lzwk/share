@@ -23,11 +23,21 @@
     return-object p0
 
     :cond_0
+    instance-of v2, p0, Lcom/hengye/share/ui/adaptive/DetailTabStrip;
+
     invoke-virtual {p0}, LoO0o0O0o;->O00000o()Z
 
     move-result p0
 
     if-nez p0, :cond_2
+
+    if-eqz v2, :native_content
+
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/DetailTabStyle;->indicator(Landroid/view/View;)Landroid/graphics/RectF;
+    move-result-object v0
+    return-object v0
+
+    :native_content
 
     instance-of p0, p1, LoO0o0O0o$O0000OOo;
 

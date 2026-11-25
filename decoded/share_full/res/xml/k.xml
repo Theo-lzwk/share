@@ -10,7 +10,7 @@
     <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="@string/avf" android:key="navigation_theme_color" android:defaultValue="true" />
     <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="@string/aws" android:key="show_drawer_from_left" android:defaultValue="true" />
     <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="@string/awt" android:key="show_fab_from_left" android:defaultValue="false" />
-    <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="@string/aul" android:key="fast_scroll_indicator" android:summary="@string/aum" android:defaultValue="true" />
+    <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="@string/aul" android:key="fast_scroll_indicator" android:summary="@string/aum" android:defaultValue="false" />
     <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="@string/ax8" android:key="show_video_close_from_left" android:defaultValue="false" />
     <com.hengye.appbase.ui.widget.theme.preference.CustomListPreference android:entries="@array/m" android:title="@string/auk" android:key="fab_options" android:summary="%s" android:defaultValue="4" android:entryValues="@array/n" />
     <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="@string/auv" android:key="hide_hot_tab" android:defaultValue="false" />

@@ -165,6 +165,24 @@
     return p1
 .end method
 
+.method public O00O00oo()V
+    .locals 0
+    invoke-super {p0}, LHl;->O00O00oo()V
+    invoke-direct {p0}, Lrc;->refreshFollowSwitch()V
+    return-void
+.end method
+
+.method private refreshFollowSwitch()V
+    .locals 2
+    iget-object v0, p0, Lrc;->O000o00o:Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;
+    if-eqz v0, :done
+    invoke-static {}, LoOoOO000;->O0000oOO()Z
+    move-result v1
+    invoke-virtual {v0, v1}, Landroidx/preference/TwoStatePreference;->O0000O0o(Z)V
+    :done
+    return-void
+.end method
+
 .method public O00OOoo()Z
     .locals 1
 
@@ -468,6 +486,8 @@
 
     :pswitch_4
     invoke-static {}, LoOoOO000;->O0000ooO()V
+
+    invoke-direct {p0}, Lrc;->refreshFollowSwitch()V
 
     sput-wide v5, LoOoOooOo;->O00000o0:J
 

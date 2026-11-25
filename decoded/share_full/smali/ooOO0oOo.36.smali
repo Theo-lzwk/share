@@ -13,7 +13,6 @@
 
 
 # static fields
-.field public static O0000oOO:I
 
 
 # instance fields
@@ -74,22 +73,6 @@
     iput-object p4, p0, LooOO0oOo;->O0000oo:Ljava/lang/String;
 
     iput-object p2, p0, LooOO0oOo;->O0000oo0:Landroidx/recyclerview/widget/LinearLayoutManager;
-
-    invoke-virtual {p1}, LoOo00;->O000oO0o()Landroid/content/res/Resources;
-
-    move-result-object p2
-
-    invoke-virtual {p2}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
-
-    move-result-object p2
-
-    iget p2, p2, Landroid/util/DisplayMetrics;->widthPixels:I
-
-    mul-int/lit8 p2, p2, 0x3
-
-    div-int/lit8 p2, p2, 0x5
-
-    sput p2, LooOO0oOo;->O0000oOO:I
 
     invoke-static {p1}, Lo00OOO;->O000000o(LoOo00;)LMA;
 
@@ -565,7 +548,8 @@
     const/4 v9, 0x0
 
     :goto_4
-    sget v10, LooOO0oOo;->O0000oOO:I
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->cardWidth(Landroid/view/View;)I
+    move-result v10
 
     iget-object v11, v0, LooOO0oOo;->O0000oOo:LMA;
 
@@ -608,7 +592,8 @@
     const/4 v15, 0x0
 
     :goto_6
-    sget v16, LooOO0oOo;->O0000oOO:I
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->cardWidth(Landroid/view/View;)I
+    move-result v16
 
     iget-object v1, v0, LooOO0oOo;->O0000oOo:LMA;
 

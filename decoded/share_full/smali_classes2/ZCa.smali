@@ -121,6 +121,12 @@
 
     move-result-object v0
 
+    invoke-static {v0}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->togglePhotoControls(Landroid/view/View;)Z
+    move-result v2
+    if-eqz v2, :original_tap
+    return v2
+    :original_tap
+
     iget-object v2, p0, LZCa;->O000000o:LcDa;
 
     invoke-virtual {v2}, LcDa;->O0000OOo()V

@@ -273,6 +273,10 @@
 
     invoke-virtual {v0, p1, v1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Bundle;)Landroid/content/Intent;
 
+    if-nez p2, :quick_action
+    const-string p1, "com.hengye.share.FULL_PUBLISH"
+    invoke-virtual {v0, p1}, Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
+    :quick_action
     const-string p1, "quickPublishMode"
 
     invoke-virtual {v0, p1, p2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
@@ -5093,6 +5097,7 @@
     if-ne p1, v2, :cond_1d
 
     iput-boolean v0, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000O0Oo:Z
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/PublishWindow;->configure(Landroid/app/Activity;Z)V
 
     iget-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000Oo00:Landroid/widget/ImageButton;
 
@@ -5369,6 +5374,9 @@
 
     :cond_0
     invoke-super {p0, p1}, LooO00000;->onCreate(Landroid/os/Bundle;)V
+
+    iget-boolean v0, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000O0Oo:Z
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/PublishWindow;->configure(Landroid/app/Activity;Z)V
 
     iget-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000O0o:Loo0O00OO;
 
@@ -6753,11 +6761,7 @@
 
     if-eqz p1, :cond_20
 
-    sget-object p1, LRy;->O000o0:LRy;
-
-    invoke-virtual {p1}, LoOoOooO;->O0000O0o()I
-
-    move-result p1
+    const p1, 0x33000000
 
     iput p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000Oo0:I
 
@@ -6769,7 +6773,7 @@
 
     iput p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000Oo0O:I
 
-    invoke-static {p0}, Ldta;->O000000o(Landroid/app/Activity;)V
+
 
     iget-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000OO:Landroid/widget/LinearLayout;
 
@@ -6780,6 +6784,8 @@
     check-cast p1, Landroid/view/ViewGroup;
 
     iput-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000OOOo:Landroid/view/ViewGroup;
+    iget-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000OO:Landroid/widget/LinearLayout;
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->sizeEditor(Landroid/view/View;)V
 
     iget-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000OOo:Landroid/view/View;
 
@@ -6901,6 +6907,7 @@
     move-result-object p1
 
     invoke-virtual {v1, p1}, Landroid/widget/LinearLayout;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    invoke-static {p0, v1, v10}, Lcom/hengye/share/ui/adaptive/PublishWindow;->panel(Landroid/app/Activity;Landroid/view/View;I)V
 
     new-instance p1, Landroid/widget/LinearLayout$LayoutParams;
 

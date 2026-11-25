@@ -153,43 +153,16 @@
     invoke-virtual {v2, v5}, LaDa;->setMaxDoubleTapScale(F)V
 
     :cond_3
+    iget-object v2, p0, LEm;->O000o0Oo:LaDa;
+    invoke-virtual {p1}, Landroid/graphics/Bitmap;->getWidth()I
+    move-result v4
     invoke-virtual {p1}, Landroid/graphics/Bitmap;->getHeight()I
-
-    move-result v2
-
-    invoke-virtual {p1}, Landroid/graphics/Bitmap;->getWidth()I
-
     move-result v5
+    invoke-static {v2, v4, v5}, Lcom/hengye/share/ui/adaptive/PhotoZoom;->configure(Landroid/widget/ImageView;II)V
 
-    if-le v2, v5, :cond_5
-
-    invoke-virtual {p1}, Landroid/graphics/Bitmap;->getWidth()I
-
-    move-result v2
-
+    if-le v5, v4, :cond_5
     div-int/lit8 v1, v1, 0x3
-
-    if-le v2, v1, :cond_5
-
-    int-to-double v1, v4
-
-    int-to-double v4, v0
-
-    const-wide v6, 0x3ff3333333333333L    # 1.2
-
-    mul-double v4, v4, v6
-
-    cmpl-double v6, v1, v4
-
-    if-lez v6, :cond_4
-
-    iget-object v1, p0, LEm;->O000o0Oo:LaDa;
-
-    sget-object v2, LdDa;->O0000Oo0:LdDa;
-
-    invoke-virtual {v1, v2}, LaDa;->setCustomScaleType(LdDa;)V
-
-    :cond_4
+    if-le v4, v1, :cond_5
     invoke-virtual {p1}, Landroid/graphics/Bitmap;->getHeight()I
 
     move-result v1

@@ -74,6 +74,8 @@
 
 .field public O00oOooo:Z
 
+.field public externalChrome:Z
+
 
 # direct methods
 .method public constructor <init>(Landroid/content/Context;Landroid/util/AttributeSet;)V
@@ -577,6 +579,13 @@
 .method public O000000o(I)V
     .locals 4
 
+    iget-boolean v0, p0, LoOooo00O;->externalChrome:Z
+
+    if-eqz v0, :cond_ext_ok
+
+    return-void
+
+    :cond_ext_ok
     iget-boolean v0, p0, LoOooo00O;->O0000OoO:Z
 
     const/4 v1, 0x1
@@ -1354,8 +1363,13 @@
     :cond_4
     iget-boolean v4, p0, LoOooo00O;->O0000OoO:Z
 
+    if-nez v4, :cond_ext_sync
+
+    iget-boolean v4, p0, LoOooo00O;->externalChrome:Z
+
     if-eqz v4, :cond_9
 
+    :cond_ext_sync
     iget-object v4, p0, LoOooo00O;->O00000oO:Lcom/hengye/share/common/media/player/ui/DefaultTimeBar;
 
     if-eqz v4, :cond_6

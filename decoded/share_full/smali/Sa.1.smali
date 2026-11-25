@@ -169,6 +169,7 @@
 
     move-result-object p2
 
+    invoke-static {p2}, Lcom/hengye/share/ui/adaptive/SearchColors;->header(Landroid/view/View;)V
     iput-object p2, p0, LSa;->O000o0:Landroid/view/View;
 
     iget-object p2, p0, LSa;->O000o0:Landroid/view/View;
@@ -201,6 +202,7 @@
 
     check-cast p1, Landroid/widget/TextView;
 
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/SearchColors;->row(Landroid/view/View;)V
     iput-object p1, p0, LSa;->O000o0OO:Landroid/widget/TextView;
 
     iget-object p1, p0, LSa;->O000o0OO:Landroid/widget/TextView;
@@ -447,6 +449,7 @@
 
     check-cast v7, Landroid/widget/TextView;
 
+    invoke-static {v6}, Lcom/hengye/share/ui/adaptive/SearchColors;->row(Landroid/view/View;)V
     invoke-virtual {v7, v4}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
     const v4, 0x7f0a00ea

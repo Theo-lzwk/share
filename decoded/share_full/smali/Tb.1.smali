@@ -107,6 +107,12 @@
 .method public O000000o(Landroid/os/Bundle;Ljava/lang/String;)V
     .locals 0
 
+    invoke-virtual {p0}, LoOo00;->O000Oo0()LOO0OOO;
+
+    move-result-object p1
+
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/Orientation;->prepareSettings(Landroid/content/Context;)V
+
     const p1, 0x7f160008
 
     invoke-virtual {p0, p1}, LooOOo00;->O0000Ooo(I)V
@@ -1130,76 +1136,7 @@
 
     if-eqz p1, :cond_5
 
-    invoke-static {}, LoOoo00o0;->O000000o()Landroid/app/Application;
-
-    move-result-object p1
-
-    invoke-virtual {p1}, Landroid/app/Application;->getResources()Landroid/content/res/Resources;
-
-    move-result-object p1
-
-    invoke-virtual {p1}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
-
-    move-result-object p1
-
-    iget p1, p1, Landroid/content/res/Configuration;->screenLayout:I
-
-    and-int/lit8 p1, p1, 0xf
-
-    const/4 p2, 0x3
-
-    if-lt p1, p2, :cond_2
-
-    const/4 v0, 0x1
-
-    :cond_2
-    if-eqz v0, :cond_4
-
-    invoke-static {}, LoOoOO000;->O0000O0o()I
-
-    move-result p1
-
-    const/4 p2, 0x2
-
-    if-ne p1, p2, :cond_3
-
-    invoke-virtual {p0}, LoOo00;->O000Oo0()LOO0OOO;
-
-    move-result-object p1
-
-    invoke-static {p1}, LoOoOo000;->O00000Oo(Landroid/content/Context;)LoOoOo000;
-
-    move-result-object p1
-
-    iget-object p2, p1, LoOoOo000;->O00000o:LoO0OOOOo;
-
-    const-string v0, "\u5e73\u677f\u8bbe\u5907\u5982\u679c\u5f00\u542f\u5c4f\u5e55\u81ea\u52a8\u65cb\u8f6c\u9009\u9879\u4f1a\u6709\u5f02\u5e38\uff0c\u8bf7\u9009\u62e9\u4e00\u4e2a\u56fa\u5b9a\u7684\u65b9\u5411"
-
-    invoke-virtual {p2, v0}, LoO0OOOOo;->O000000o(Ljava/lang/CharSequence;)LoO0OOOOo;
-
-    const-string p2, "\u77e5\u9053\u4e86"
-
-    invoke-virtual {p1, p2, v1}, LoOoOo000;->O00000o0(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)LoOoOo000;
-
-    invoke-virtual {p1}, LoOoOo000;->O00000o0()V
-
-    goto :goto_0
-
-    :cond_3
-    invoke-virtual {p0}, LoOo00;->O000Oo0()LOO0OOO;
-
-    move-result-object p1
-
-    invoke-static {p1, v1}, LLf;->O00000Oo(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)V
-
-    goto :goto_0
-
-    :cond_4
-    invoke-virtual {p0}, LoOo00;->O000Oo0()LOO0OOO;
-
-    move-result-object p1
-
-    invoke-static {p1, v1}, LLf;->O00000Oo(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)V
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/Orientation;->refreshAll()V
 
     :cond_5
     :goto_0

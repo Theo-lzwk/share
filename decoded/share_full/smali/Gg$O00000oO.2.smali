@@ -101,33 +101,10 @@
     invoke-virtual {p0}, LGg$O00000oO;->O00000oO()V
 
     :cond_2
-    invoke-interface {v0, v4}, Ljava/util/List;->get(I)Ljava/lang/Object;
-
-    move-result-object v1
-
-    check-cast v1, Loo000o00;
 
     iget-object v2, p0, LGg$O00000oO;->O00000oO:Lcom/hengye/share/ui/widget/image/StatusSingleImageView;
 
-    iget-object v7, p0, Log;->O000000o:LTg;
-
-    iget-object v7, v7, LTg;->O0000o:LSy;
-
-    invoke-virtual {v7, v5}, LSy;->O00000o0(Z)I
-
-    move-result v5
-
-    iget-object v7, p0, Log;->O000000o:LTg;
-
-    iget v8, v7, LTg;->O0000oO0:I
-
-    sub-int/2addr v5, v8
-
-    iget-object v7, v7, LTg;->O0000o:LSy;
-
-    iget v7, v7, LSy;->O0000O0o:I
-
-    invoke-static {v1, v2, v5}, LLf;->O000000o(Loo000o00;Landroid/widget/ImageView;I)V
+    invoke-virtual {v2}, Lcom/hengye/share/ui/widget/image/StatusSingleImageView;->useFeedMeasure()V
 
     iget-object v1, p0, LGg$O00000oO;->O00000oO:Lcom/hengye/share/ui/widget/image/StatusSingleImageView;
 
@@ -152,6 +129,9 @@
     iget-object v1, p0, LGg$O00000oO;->O00000oO:Lcom/hengye/share/ui/widget/image/StatusSingleImageView;
 
     invoke-virtual {v1, v6, v0}, Landroid/widget/ImageView;->setTag(ILjava/lang/Object;)V
+
+    const v2, 0x7f0a01ac
+    invoke-virtual {v1, v2, p1}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
 
     iget-object v0, p0, LGg$O00000oO;->O00000oO:Lcom/hengye/share/ui/widget/image/StatusSingleImageView;
 
@@ -588,6 +568,8 @@
 
     invoke-virtual {p2, v1}, Lcom/hengye/share/ui/widget/image/ShareImageView;->setPreload(Z)V
 
+    const v0, 0x7f0a01ac
+    invoke-virtual {p2, v0, p1}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
     iget-object p2, p0, LGg$O00000oO;->O00000oO:Lcom/hengye/share/ui/widget/image/StatusSingleImageView;
 
     invoke-virtual {p1}, Loo00O;->O000O0OO()Ljava/util/ArrayList;
@@ -820,7 +802,7 @@
     :cond_0
     iget-object v0, p0, LGg$O00000oO;->O00000oO:Lcom/hengye/share/ui/widget/image/StatusSingleImageView;
 
-    sget-object v2, Landroid/widget/ImageView$ScaleType;->FIT_XY:Landroid/widget/ImageView$ScaleType;
+    sget-object v2, Landroid/widget/ImageView$ScaleType;->FIT_CENTER:Landroid/widget/ImageView$ScaleType;
 
     invoke-virtual {v0, v2}, Landroid/widget/ImageView;->setScaleType(Landroid/widget/ImageView$ScaleType;)V
 

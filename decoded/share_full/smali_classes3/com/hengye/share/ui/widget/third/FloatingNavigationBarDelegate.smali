@@ -664,79 +664,9 @@
 .end method
 
 .method private applyRootLayoutParams()V
-    .registers 5
-
-    .line 379
+    .locals 1
     iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
-
-    move-result-object v0
-
-    .line 380
-    if-nez v0, :cond_9
-
-    return-void
-
-    .line 381
-    :cond_9
-    iget v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->barWidth:I
-
-    iput v1, v0, Landroid/view/ViewGroup$LayoutParams;->width:I
-
-    .line 382
-    iget v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->barHeight:I
-
-    iput v1, v0, Landroid/view/ViewGroup$LayoutParams;->height:I
-
-    .line 383
-    instance-of v1, v0, Landroid/view/ViewGroup$MarginLayoutParams;
-
-    if-eqz v1, :cond_1f
-
-    .line 384
-    move-object v1, v0
-
-    check-cast v1, Landroid/view/ViewGroup$MarginLayoutParams;
-
-    .line 385
-    iget v2, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bottomSpacing:I
-
-    iget v3, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->navigationInset:I
-
-    if-gtz v3, :cond_nav_margin_ready
-
-    const/16 v3, 0x18
-
-    invoke-direct {p0, v3}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->dp(I)I
-
-    move-result v3
-
-    iput v3, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->navigationInset:I
-
-    :cond_nav_margin_ready
-
-    add-int/2addr v2, v3
-
-    iput v2, v1, Landroid/view/ViewGroup$MarginLayoutParams;->bottomMargin:I
-
-    .line 387
-    :cond_1f
-    iget-object v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    invoke-virtual {v1, v0}, Landroid/view/ViewGroup;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
-
-    .line 388
-    const v0, 0x7f0a0218
-
-    invoke-direct {p0, v0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->applySiblingBottomInset(I)V
-
-    .line 389
-    const v0, 0x7f0a0219
-
-    invoke-direct {p0, v0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->applySiblingBottomInset(I)V
-
-    .line 390
+    invoke-virtual {v0}, Landroid/view/View;->requestLayout()V
     return-void
 .end method
 
@@ -938,127 +868,8 @@
 .end method
 
 .method private bindItems()V
-    .registers 4
-
-    .line 155
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    const v1, 0x7f0a00b3
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->findViewById(I)Landroid/view/View;
-
-    move-result-object v0
-
-    .line 156
-    iget-object v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    const v2, 0x7f0a00b2
-
-    invoke-virtual {v1, v2}, Landroid/view/ViewGroup;->findViewById(I)Landroid/view/View;
-
-    move-result-object v1
-
-    .line 157
-    instance-of v2, v0, Landroid/view/ViewGroup;
-
-    if-eqz v2, :cond_65
-
-    instance-of v2, v1, Landroid/view/ViewGroup;
-
-    if-nez v2, :cond_1b
-
-    goto :goto_65
-
-    .line 158
-    :cond_1b
-    check-cast v0, Landroid/view/ViewGroup;
-
-    iput-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->outerContainer:Landroid/view/ViewGroup;
-
-    .line 159
-    check-cast v1, Landroid/view/ViewGroup;
-
-    iput-object v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->itemContainer:Landroid/view/ViewGroup;
-
-    .line 160
-    const/4 v1, 0x0
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setBackgroundColor(I)V
-
-    .line 161
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->itemContainer:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setBackgroundColor(I)V
-
-    .line 162
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->outerContainer:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setClipChildren(Z)V
-
-    .line 163
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->itemContainer:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setClipChildren(Z)V
-
-    .line 165
-    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->ensureIndicator()V
-
-    .line 166
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->itemContainer:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->getChildCount()I
-
-    move-result v0
-
-    const/4 v2, 0x3
-
-    invoke-static {v2, v0}, Ljava/lang/Math;->min(II)I
-
-    move-result v0
-
-    .line 167
-    nop
-
-    :goto_45
-    if-ge v1, v0, :cond_53
-
-    iget-object v2, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->itemContainer:Landroid/view/ViewGroup;
-
-    invoke-virtual {v2, v1}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
-
-    move-result-object v2
-
-    invoke-direct {p0, v2, v1}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->configureItem(Landroid/view/View;I)V
-
-    add-int/lit8 v1, v1, 0x1
-
-    goto :goto_45
-
-    .line 168
-    :cond_53
-    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->readSelectedIndex()I
-
-    move-result v0
-
-    iput v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->selectedIndex:I
-
-    .line 169
-    invoke-direct {p0, v0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->applySelectionImmediately(I)V
-
-    .line 170
+    .locals 0
     invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->applyRootLayoutParams()V
-
-    .line 171
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->requestLayout()V
-
-    .line 172
-    return-void
-
-    .line 157
-    :cond_65
-    :goto_65
     return-void
 .end method
 
@@ -1664,7 +1475,7 @@
     .line 140
     iget p1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->scrollThreshold:I
 
-    if-le v0, p1, :cond_39
+    if-lt v0, p1, :cond_39
 
     .line 141
     const/4 p1, 0x0
@@ -2060,135 +1871,9 @@
 
 # virtual methods
 .method public onConfigurationChanged()V
-    .registers 7
-
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->getContext()Landroid/content/Context;
-
-    move-result-object v0
-
-    const v1, 0x7f040456
-
-    const v2, -0xe0e0f
-
-    invoke-direct {p0, v0, v1, v2}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->resolveColor(Landroid/content/Context;II)I
-
-    move-result v1
-
-    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->isDarkTheme()Z
-
-    move-result v2
-
-    if-eqz v2, :cond_light_surface_refresh
-
-    const/4 v2, 0x1
-
-    iput-boolean v2, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->nightMode:Z
-
-    const v1, -0xcbb8b2
-
-    goto :goto_surface_refreshed
-
-    :cond_light_surface_refresh
-    const/4 v2, 0x0
-
-    iput-boolean v2, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->nightMode:Z
-
-    const/4 v1, -0x1
-
-    :goto_surface_refreshed
-    iput v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->surfaceColor:I
-
-    iget-boolean v2, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->nightMode:Z
-
-    if-eqz v2, :cond_resolve_light_colors
-
-    const v1, -0xa69267
-
-    iput v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->accentColor:I
-
-    const v2, -0x504747
-
-    iput v2, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->inactiveTextColor:I
-
-    goto :goto_theme_colors_ready
-
-    :cond_resolve_light_colors
-    const v1, -0xa69267
-
-    iput v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->accentColor:I
-
-    const v2, -0x5b5758
-
-    iput v2, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->inactiveTextColor:I
-
-    :goto_theme_colors_ready
-    invoke-static {v1}, Landroid/graphics/Color;->red(I)I
-
-    move-result v2
-
-    invoke-static {v1}, Landroid/graphics/Color;->green(I)I
-
-    move-result v3
-
-    invoke-static {v1}, Landroid/graphics/Color;->blue(I)I
-
-    move-result v1
-
-    const/16 v4, 0x24
-
-    invoke-static {v4, v2, v3, v1}, Landroid/graphics/Color;->argb(IIII)I
-
-    move-result v1
-
-    iput v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->indicatorColor:I
-
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    iget v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->surfaceColor:I
-
-    const/16 v2, 0x1c
-
-    invoke-direct {p0, v2}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->dp(I)I
-
-    move-result v2
-
-    int-to-float v2, v2
-
-    invoke-direct {p0, v1, v2}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->roundRect(IF)Landroid/graphics/drawable/GradientDrawable;
-
-    move-result-object v1
-
-    iput-object v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->barBackground:Landroid/graphics/drawable/Drawable;
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setBackground(Landroid/graphics/drawable/Drawable;)V
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->invalidateOutline()V
-
-    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bindItems()V
-
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->indicator:Landroid/view/View;
-
-    if-eqz v0, :cond_refresh_done
-
-    iget v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->indicatorColor:I
-
-    const/16 v2, 0x1a
-
-    invoke-direct {p0, v2}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->dp(I)I
-
-    move-result v2
-
-    int-to-float v2, v2
-
-    invoke-direct {p0, v1, v2}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->roundRect(IF)Landroid/graphics/drawable/GradientDrawable;
-
-    move-result-object v1
-
-    invoke-virtual {v0, v1}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
-
-    :cond_refresh_done
+    .locals 0
+    invoke-virtual {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->ensureThemeCurrent()V
+    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->applyRootLayoutParams()V
     return-void
 .end method
 
@@ -2209,147 +1894,18 @@
 .end method
 
 .method public ensureThemeCurrent()V
-    .registers 4
-
-    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->isDarkTheme()Z
-
-    move-result v0
-
-    iget-boolean v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->nightMode:Z
-
-    if-eq v0, v1, :cond_theme_current
-
-    invoke-virtual {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->onConfigurationChanged()V
-
-    :cond_theme_current
+    .locals 2
     iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->getBackground()Landroid/graphics/drawable/Drawable;
-
-    move-result-object v1
-
-    iget-object v2, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->barBackground:Landroid/graphics/drawable/Drawable;
-
-    if-eq v1, v2, :cond_background_current
-
-    invoke-virtual {v0, v2}, Landroid/view/ViewGroup;->setBackground(Landroid/graphics/drawable/Drawable;)V
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->invalidateOutline()V
-
-    :cond_background_current
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->outerContainer:Landroid/view/ViewGroup;
-
-    if-eqz v0, :cond_outer_current
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->getBackground()Landroid/graphics/drawable/Drawable;
-
-    move-result-object v1
-
-    if-eqz v1, :cond_outer_current
-
-    const/4 v1, 0x0
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setBackground(Landroid/graphics/drawable/Drawable;)V
-
-    :cond_outer_current
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->itemContainer:Landroid/view/ViewGroup;
-
-    if-eqz v0, :cond_items_current
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->getBackground()Landroid/graphics/drawable/Drawable;
-
-    move-result-object v1
-
-    if-eqz v1, :cond_items_current
-
-    const/4 v1, 0x0
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setBackground(Landroid/graphics/drawable/Drawable;)V
-
-    :cond_items_current
+    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->isDarkTheme()Z
+    move-result v1
+    invoke-static {v0, v1}, Lcom/hengye/share/ui/adaptive/GlassCapsule;->apply(Landroid/view/View;Z)V
     return-void
 .end method
 
 .method public attach()V
-    .registers 4
-
-    .line 103
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    const/4 v1, 0x0
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setClipChildren(Z)V
-
-    .line 104
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setClipToPadding(Z)V
-
-    .line 105
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    const/4 v1, 0x1
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setClipToOutline(Z)V
-
-    .line 106
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    const/4 v1, 0x6
-
-    invoke-direct {p0, v1}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->dp(I)I
-
-    move-result v1
-
-    int-to-float v1, v1
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setElevation(F)V
-
-    .line 107
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    iget v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->surfaceColor:I
-
-    const/16 v2, 0x1c
-
-    invoke-direct {p0, v2}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->dp(I)I
-
-    move-result v2
-
-    int-to-float v2, v2
-
-    invoke-direct {p0, v1, v2}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->roundRect(IF)Landroid/graphics/drawable/GradientDrawable;
-
-    move-result-object v1
-
-    iput-object v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->barBackground:Landroid/graphics/drawable/Drawable;
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setBackground(Landroid/graphics/drawable/Drawable;)V
-
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    sget-object v1, Landroid/view/ViewOutlineProvider;->BACKGROUND:Landroid/view/ViewOutlineProvider;
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->setOutlineProvider(Landroid/view/ViewOutlineProvider;)V
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->invalidateOutline()V
-
-    .line 108
-    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->applyRootLayoutParams()V
-
-    .line 109
+    .locals 0
+    invoke-virtual {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->ensureThemeCurrent()V
     invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->installInsetsHandling()V
-
-    .line 110
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    new-instance v1, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate$$ExternalSyntheticLambda2;
-
-    invoke-direct {v1, p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate$$ExternalSyntheticLambda2;-><init>(Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;)V
-
-    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->post(Ljava/lang/Runnable;)Z
-
-    .line 111
     return-void
 .end method
 
@@ -2470,29 +2026,11 @@
     if-lt p1, v0, :cond_1e
 
     .line 343
-    invoke-static {}, Landroid/view/WindowInsets$Type;->navigationBars()I
-
+    const/16 p1, 0x18
+    invoke-direct {p0, p1}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->dp(I)I
     move-result p1
-
-    invoke-virtual {p2, p1}, Landroid/view/WindowInsets;->getInsets(I)Landroid/graphics/Insets;
-
-    move-result-object p1
-
-    iget p1, p1, Landroid/graphics/Insets;->bottom:I
-
-    if-gtz p1, :cond_nav_inset_ready
-
-    invoke-virtual {p2}, Landroid/view/WindowInsets;->getStableInsetBottom()I
-
+    invoke-static {p2, p1}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->bottomInset(Landroid/view/WindowInsets;I)I
     move-result p1
-
-    if-gtz p1, :cond_nav_inset_ready
-
-    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->systemNavigationBarHeight()I
-
-    move-result p1
-
-    :cond_nav_inset_ready
 
     iput p1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->navigationInset:I
 
@@ -2511,8 +2049,10 @@
 
     .line 346
     :cond_1e
-    invoke-virtual {p2}, Landroid/view/WindowInsets;->getStableInsetBottom()I
-
+    const/16 p1, 0x18
+    invoke-direct {p0, p1}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->dp(I)I
+    move-result p1
+    invoke-static {p2, p1}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow;->bottomInset(Landroid/view/WindowInsets;I)I
     move-result p1
 
     iput p1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->navigationInset:I
@@ -2526,76 +2066,20 @@
 .end method
 
 .method public onItemsChanged()V
-    .registers 5
-
-    .line 114
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
-
-    new-instance v1, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate$$ExternalSyntheticLambda2;
-
-    invoke-direct {v1, p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate$$ExternalSyntheticLambda2;-><init>(Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;)V
-
-    const-wide/16 v2, 0x1f4
-
-    invoke-virtual {v0, v1, v2, v3}, Landroid/view/ViewGroup;->postDelayed(Ljava/lang/Runnable;J)Z
-
-    .line 115
+    .locals 0
+    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->applyRootLayoutParams()V
     return-void
 .end method
 
 .method public onSelectionChanged(IZ)V
-    .registers 5
-
-    .line 118
-    if-ltz p1, :cond_20
-
-    const/4 v0, 0x2
-
-    if-le p1, v0, :cond_6
-
-    goto :goto_20
-
-    .line 119
-    :cond_6
-    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->itemContainer:Landroid/view/ViewGroup;
-
-    if-eqz v0, :cond_1a
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->getChildCount()I
-
-    move-result v0
-
-    const/4 v1, 0x3
-
-    if-ge v0, v1, :cond_12
-
-    goto :goto_1a
-
-    .line 124
-    :cond_12
-    iget v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->selectedIndex:I
-
-    invoke-direct {p0, v0, p1, p2}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->animateSelection(IIZ)V
-
-    .line 125
-    iput p1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->selectedIndex:I
-
-    .line 126
+    .locals 1
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bar:Landroid/view/ViewGroup;
+    invoke-virtual {v0}, Landroid/view/View;->invalidate()V
     return-void
+.end method
 
-    .line 120
-    :cond_1a
-    :goto_1a
-    iput p1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->selectedIndex:I
-
-    .line 121
-    invoke-direct {p0}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->bindItems()V
-
-    .line 122
-    return-void
-
-    .line 118
-    :cond_20
-    :goto_20
+.method public setShortWindowHidden(Z)V
+    .locals 0
+    invoke-direct {p0, p1}, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->setScrollHidden(Z)V
     return-void
 .end method

@@ -446,11 +446,15 @@
 .end method
 
 .method public onSingleTapConfirmed(Landroid/view/MotionEvent;)Z
-    .locals 0
+    .locals 1
 
     iget-object p1, p0, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView$2;->this$0:Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;
 
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->toggleControls(Landroid/view/View;)Z
+    move-result v0
+    if-nez v0, :tapped
     invoke-virtual {p1}, Landroid/view/View;->performClick()Z
+    :tapped
 
     const/4 p1, 0x1
 

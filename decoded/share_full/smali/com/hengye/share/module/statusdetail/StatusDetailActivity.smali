@@ -120,7 +120,7 @@
 
     new-instance v0, Landroid/content/Intent;
 
-    invoke-static {}, Lcom/hengye/share/module/statusdetail/StatusDetailActivity;->O000oo0O()Ljava/lang/Class;
+    invoke-static {p0}, Lcom/hengye/share/module/statusdetail/StatusDetailActivity;->O000oo0O(Landroid/content/Context;)Ljava/lang/Class;
 
     move-result-object v1
 
@@ -158,7 +158,7 @@
 
     new-instance v0, Landroid/content/Intent;
 
-    invoke-static {}, Lcom/hengye/share/module/statusdetail/StatusDetailActivity;->O000oo0O()Ljava/lang/Class;
+    invoke-static {p0}, Lcom/hengye/share/module/statusdetail/StatusDetailActivity;->O000oo0O(Landroid/content/Context;)Ljava/lang/Class;
 
     move-result-object v1
 
@@ -258,8 +258,12 @@
     return-void
 .end method
 
-.method public static O000oo0O()Ljava/lang/Class;
+.method public static O000oo0O(Landroid/content/Context;)Ljava/lang/Class;
     .locals 1
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/DetailLayout;->preferTabbedDetail(Landroid/content/Context;)Z
+    move-result v0
+    if-nez v0, :tabbed_detail
 
     invoke-static {}, L_b;->O00Oo0()Z
 
@@ -267,6 +271,7 @@
 
     if-eqz v0, :cond_0
 
+    :tabbed_detail
     const-class v0, Lcom/hengye/share/module/statusdetail/StatusDetail2Activity;
 
     return-object v0
@@ -2957,11 +2962,10 @@
     goto/16 :goto_5
 
     :cond_0
-    invoke-static {}, L_b;->O00Oo0()Z
-
-    move-result v0
-
-    if-eqz v0, :cond_1
+    invoke-static {p0}, Lcom/hengye/share/module/statusdetail/StatusDetailActivity;->O000oo0O(Landroid/content/Context;)Ljava/lang/Class;
+    move-result-object v0
+    const-class v1, Lcom/hengye/share/module/statusdetail/StatusDetail2Activity;
+    if-ne v0, v1, :cond_1
 
     new-instance v0, Landroid/content/Intent;
 
@@ -3478,6 +3482,8 @@
     .locals 1
 
     invoke-super {p0, p1}, LoOo0OOoO;->onCreateOptionsMenu(Landroid/view/Menu;)Z
+
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/DetailLayout;->installMenu(Landroid/app/Activity;Landroid/view/Menu;)V
 
     const v0, 0x7f0a0054
 

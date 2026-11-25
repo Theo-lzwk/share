@@ -175,6 +175,10 @@
 
 .method public O00000Oo(LcM;)V
     .locals 2
+    iget-object v1,p0,LJp;->O00000oO:Lcom/hengye/share/sina/view/ResizeImageView;
+    const/4 v0,0
+    iput v0,v1,Lcom/hengye/share/sina/view/ResizeImageView;->feedWidth:I
+    iput v0,v1,Lcom/hengye/share/sina/view/ResizeImageView;->feedHeight:I
 
     invoke-virtual {p1}, LcM;->O000oO0()LkM;
 
@@ -218,33 +222,9 @@
 
     if-lez p1, :cond_0
 
-    invoke-virtual {p0, v0, p1}, LJp;->O000000o(II)LlQ;
-
-    move-result-object p1
-
-    iget-object v0, p0, LJp;->O00000oO:Lcom/hengye/share/sina/view/ResizeImageView;
-
-    iget-object v1, p1, LlQ;->O000000o:Ljava/lang/Object;
-
-    check-cast v1, Ljava/lang/Float;
-
-    invoke-virtual {v1}, Ljava/lang/Float;->floatValue()F
-
-    move-result v1
-
-    invoke-virtual {v0, v1}, Lcom/hengye/share/sina/view/ResizeImageView;->setmWidthScale(F)V
-
-    iget-object v0, p0, LJp;->O00000oO:Lcom/hengye/share/sina/view/ResizeImageView;
-
-    iget-object p1, p1, LlQ;->O00000Oo:Ljava/lang/Object;
-
-    check-cast p1, Ljava/lang/Float;
-
-    invoke-virtual {p1}, Ljava/lang/Float;->floatValue()F
-
-    move-result p1
-
-    invoke-virtual {v0, p1}, Lcom/hengye/share/sina/view/ResizeImageView;->setmHeightScale(F)V
+    iget-object v1,p0,LJp;->O00000oO:Lcom/hengye/share/sina/view/ResizeImageView;
+    iput v0,v1,Lcom/hengye/share/sina/view/ResizeImageView;->feedWidth:I
+    iput p1,v1,Lcom/hengye/share/sina/view/ResizeImageView;->feedHeight:I
 
     :cond_0
     iget-object p1, p0, LJp;->O00000oO:Lcom/hengye/share/sina/view/ResizeImageView;
@@ -256,38 +236,16 @@
 .end method
 
 .method public final O00000Oo(LhM;)Z
-    .locals 4
-
-    const/4 v0, 0x0
-
-    if-eqz p1, :cond_1
-
-    invoke-virtual {p1}, LhM;->O00oOooo()I
-
-    move-result v1
-
+    .locals 2
+    const/4 v0,0
+    if-eqz p1,:done
     invoke-virtual {p1}, LhM;->O000O0OO()I
-
-    move-result p1
-
-    if-lez p1, :cond_1
-
-    if-lez v1, :cond_1
-
-    div-int v2, v1, p1
-
-    const/4 v3, 0x3
-
-    if-gt v2, v3, :cond_0
-
-    div-int/2addr p1, v1
-
-    if-le p1, v3, :cond_1
-
-    :cond_0
-    const/4 v0, 0x1
-
-    :cond_1
+    move-result v0
+    invoke-virtual {p1}, LhM;->O00oOooo()I
+    move-result v1
+    invoke-static {v0,v1}, Lcom/hengye/share/ui/adaptive/MediaSizes;->isLong(II)Z
+    move-result v0
+    :done
     return v0
 .end method
 
@@ -468,14 +426,6 @@
     iget-object v3, p0, LJp;->O0000ooo:Landroid/graphics/drawable/Drawable;
 
     invoke-virtual {v0, v3}, LaB;->O000000o(Landroid/graphics/drawable/Drawable;)LaB;
-
-    move-result-object v0
-
-    new-instance v3, LJp$O00000o;
-
-    invoke-direct {v3, p0, v4, p1}, LJp$O00000o;-><init>(LJp;Landroid/widget/ImageView;LhM;)V
-
-    invoke-virtual {v0, v3}, LaB;->O000000o(Lo00oOOOO;)LaB;
 
     move-result-object v0
 

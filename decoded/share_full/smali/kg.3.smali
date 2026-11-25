@@ -321,6 +321,14 @@
     if-ne v0, v1, :cond_7
 
     invoke-virtual {p3}, Loo00O;->O0000o()I
+    move-result v1
+    invoke-static {p1, v1}, Lcom/hengye/share/ui/adaptive/DetailLayout;->openComments(Landroid/view/View;I)Z
+    move-result v1
+    if-eqz v1, :legacy_comment
+    return-void
+    :legacy_comment
+
+    invoke-virtual {p3}, Loo00O;->O0000o()I
 
     move-result p1
 

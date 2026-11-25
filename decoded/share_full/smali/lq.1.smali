@@ -342,6 +342,7 @@
     iget-object v2, p0, Llq;->O0000oOO:LTg;
 
     invoke-direct {v0, v1, v2}, Ltg;-><init>(Landroid/view/View;LTg;)V
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/FeedRow;->enable(Landroid/view/View;)V
 
     iput-object v0, p0, Llq;->O0000oO0:Ltg;
 

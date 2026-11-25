@@ -184,18 +184,6 @@
 
     move-result-object p4
 
-    const v0, 0x7f0a0134
-
-    invoke-virtual {p4, v0}, Landroid/widget/FrameLayout;->findViewById(I)Landroid/view/View;
-
-    move-result-object p4
-
-    invoke-virtual {p4, p0}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
-
-    invoke-virtual {p0}, LoOooo0O;->getController()LoOooo00O;
-
-    move-result-object p4
-
     const v0, 0x7f0a00e3
 
     invoke-virtual {p4, v0}, Landroid/widget/FrameLayout;->findViewById(I)Landroid/view/View;
@@ -2669,14 +2657,6 @@
     goto/16 :goto_1
 
     :cond_3
-    const v1, 0x7f0a0134
-
-    if-ne p1, v1, :cond_4
-
-    invoke-virtual {p0}, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000OO00()V
-
-    goto :goto_1
-
     :cond_4
     const v1, 0x7f0a00e3
 

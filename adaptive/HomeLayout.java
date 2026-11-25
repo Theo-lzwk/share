@@ -1,0 +1,435 @@
+package com.hengye.share.ui.adaptive;
+
+import android.app.Activity;
+import android.content.*;
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.util.AttributeSet;
+import android.view.*;
+import android.widget.*;
+import androidx.window.layout.*;
+import kotlin.Unit;
+import kotlinx.coroutines.*;
+import kotlinx.coroutines.flow.Flow;
+import kotlinx.coroutines.flow.FlowKt;
+import kotlinx.coroutines.android.HandlerDispatcherKt;
+
+public final class HomeLayout extends FrameLayout implements AdaptiveWindow.Listener {
+    public static final int RAIL_AVATAR_HEIGHT_DP = 56;
+    public static final int RAIL_AVATAR_BOTTOM_MARGIN_DP = 16;
+    public static final int RAIL_AVATAR_GAP_DP = 8;
+    public static final int RAIL_ITEMS_HEIGHT_DP = 4 * 48 + 3 * 16;
+
+    public static int railItemsBottom(int railHeight, int scrollPadTop, int scrollPadBottom, int itemsHeight) {
+        int viewport = railHeight - scrollPadTop - scrollPadBottom;
+        int itemsTop = viewport > itemsHeight ? scrollPadTop + (viewport - itemsHeight) / 2 : scrollPadTop;
+        return itemsTop + itemsHeight;
+    }
+
+    public static int railAvatarTop(int railHeight, int topInset, int bottomInset,
+            int itemsBottom, int avatarHeight, int bottomMargin, int minGap) {
+        int limitBottom = railHeight - bottomInset;
+        int preferredTop = limitBottom - bottomMargin - avatarHeight;
+        if (preferredTop >= itemsBottom + minGap) {
+            return preferredTop;
+        }
+        int belowItemsTop = itemsBottom + minGap;
+        if (belowItemsTop + avatarHeight <= limitBottom) {
+            return belowItemsTop;
+        }
+        return topInset;
+    }
+
+    public static int railAvatarTop(int railHeight, int topInset, int bottomInset) {
+        int itemsBottom = railItemsBottom(railHeight,
+                topInset + RAIL_AVATAR_GAP_DP,
+                bottomInset + RAIL_AVATAR_GAP_DP,
+                RAIL_ITEMS_HEIGHT_DP);
+        return railAvatarTop(railHeight, topInset, bottomInset, itemsBottom,
+                RAIL_AVATAR_HEIGHT_DP, RAIL_AVATAR_BOTTOM_MARGIN_DP, RAIL_AVATAR_GAP_DP);
+    }
+
+    private LinearLayout bar, rail;
+    private NavigationRow row;
+    private CapsuleShadow shadow;
+    private ScrollView railScroll;
+    private View content, feed, status, panel, divider;
+    private ImageButton fab;
+    ImageButton railAvatar;
+    private View toolbar, appBar;
+    private DrawerStyle drawerStyle;
+    private final Rect barClip = new Rect();
+    private Drawable originalFab;
+    private View themedRoot;
+    private Drawable homeBackground;
+    private int fabWidth, fabHeight, fabEnd;
+    private AdaptiveWindow.Tabs tabs;
+    private Activity activity;
+    private int smallest = -1, safeStart, safeEnd, top, bottom;
+    private int lastSurface, lastStatusHeight = -1;
+    private boolean wide, capsule, fold, glass, degraded;
+    private Job tracking;
+    private boolean startTrackingAfterDraw;
+    private final Runnable startTracking = this::observeFoldingFeatures;
+    private BlurMonitor monitor;
+    private final NavItem[] bottomItems = new NavItem[3], railItems = new NavItem[4];
+    private final SharedPreferences.OnSharedPreferenceChangeListener preferences = (p,key) -> readStyle();
+    private final ViewTreeObserver.OnPreDrawListener refresh = this::refresh;
+
+    public HomeLayout(Context c, AttributeSet attrs) { super(c,attrs); }
+    private int dp(int n) { return AdaptiveWindow.dp(this,n); }
+    private <T extends View> T named(String n) { return findViewById(AdaptiveWindow.id(this,n)); }
+
+    @Override protected void onFinishInflate() {
+        super.onFinishInflate();
+        Context c = getContext();
+        while (c instanceof ContextWrapper && !(c instanceof Activity)) c = ((ContextWrapper)c).getBaseContext();
+        if (c instanceof Activity) activity = (Activity)c;
+        content = named("k7");
+        feed = named("k1");
+        bar = named("eo");
+        tabs = (AdaptiveWindow.Tabs)bar;
+        fab = named("ns");
+        panel = named("nt");
+        MarginLayoutParams fp = (MarginLayoutParams)fab.getLayoutParams();
+        fabWidth = fp.width;
+        fabHeight = fp.height;
+        fabEnd = fp.getMarginEnd();
+        bottom = dp(24);
+        shadow = new CapsuleShadow(getContext());
+        ViewGroup coordinator = (ViewGroup)content;
+        coordinator.addView(shadow,coordinator.indexOfChild(bar),new ViewGroup.LayoutParams(dp(186)+2*shadow.pad,dp(56)+2*shadow.pad));
+        row = new NavigationRow(getContext());
+        bar.addView(row,new LinearLayout.LayoutParams(-1,-1));
+        for (int i = 0; i < bottomItems.length; i++) {
+            bottomItems[i] = createItem(i);
+            row.addView(bottomItems[i],new LinearLayout.LayoutParams(0,-1,1));
+        }
+        railScroll = new ScrollView(getContext());
+        railScroll.setFillViewport(true);
+        railScroll.setVerticalScrollBarEnabled(false);
+        rail = new LinearLayout(getContext());
+        rail.setGravity(Gravity.CENTER);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        railScroll.addView(rail);
+        addView(railScroll,new LayoutParams(dp(72),-1,Gravity.LEFT));
+        for (int i = 0; i < railItems.length; i++) {
+            railItems[i] = createItem(i);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48),dp(48));
+            lp.topMargin = i == 0 ? 0 : dp(16);
+            rail.addView(railItems[i],lp);
+        }
+        divider = new View(getContext());
+        addView(divider,new LayoutParams(Math.max(1,Math.round(.5f*getResources().getDisplayMetrics().density)),-1));
+        railAvatar = new ImageButton(getContext());
+        railAvatar.setBackgroundColor(Color.TRANSPARENT);
+        railAvatar.setPadding(0,0,0,0);
+        railAvatar.setScaleType(ImageView.ScaleType.CENTER);
+        railAvatar.setOnClickListener(v -> tabs.openDrawer());
+        addView(railAvatar,new LayoutParams(dp(48),dp(56)));
+        toolbar = named("agr");
+        appBar = named("do");
+        ((HomeFeed)feed).setAppBar(appBar);
+        status = new View(getContext());
+        status.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        coordinator.addView(status,coordinator.indexOfChild(appBar),new ViewGroup.LayoutParams(-1,dp(56)));
+    }
+
+    public static void edgeToEdge(Activity activity, ViewGroup drawer) {
+        Window window = activity.getWindow();
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+        if (Build.VERSION.SDK_INT >= 29) window.setStatusBarContrastEnforced(false);
+        window.setStatusBarColor(Color.TRANSPARENT);
+        View decor = window.getDecorView();
+        decor.setSystemUiVisibility(decor.getSystemUiVisibility() | SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        for (View v = drawer; v != null && v != decor; v = v.getParent() instanceof View ? (View)v.getParent() : null)
+            if (v.getFitsSystemWindows()) v.setFitsSystemWindows(false);
+        drawer.requestApplyInsets();
+    }
+
+    boolean usesRail() { return wide; }
+    View menuColumn() { return appBar; }
+    View menuBackdrop() { return feed; }
+    int menuSurface() { return tabs.surfaceColor(); }
+    boolean menuBlur() { return glass && !degraded; }
+
+    private NavItem createItem(int index) {
+        NavItem item = new NavItem(getContext(),index);
+        tabs.installTooltip(item);
+        item.setOnClickListener(v -> {
+            if (index == 3) {
+                if (activity != null) activity.startActivity(new Intent().setClassName(activity,
+                        "com.hengye.share.module.search.SearchActivity"));
+            } else {
+                View original = tabs.tabView(index);
+                if (original != null) original.performClick();
+            }
+        });
+        return item;
+    }
+
+    private void readStyle() {
+        SharedPreferences p = SplitPreference.prefs(getContext());
+        fold = p.getBoolean("observed_fold",false) ||
+                getContext().getPackageManager().hasSystemFeature("android.hardware.sensor.hinge_angle");
+        String style = p.getString("nav_style","auto");
+        capsule = "glass".equals(style) || ("auto".equals(style) && fold);
+        glass = p.getBoolean("glass_effect",true);
+        requestLayout();
+        invalidate();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        ViewGroup contentFrame = getRootView().findViewById(android.R.id.content);
+        themedRoot = contentFrame == null ? null : contentFrame.getChildAt(0);
+        readStyle();
+        if (activity != null && drawerStyle == null) drawerStyle = new DrawerStyle(activity);
+        SplitPreference.prefs(getContext()).registerOnSharedPreferenceChangeListener(preferences);
+        getViewTreeObserver().addOnPreDrawListener(refresh);
+        startTrackingAfterDraw = activity != null && !fold;
+        if (Build.VERSION.SDK_INT >= 31 && activity != null) monitor = new BlurMonitor(activity.getWindow(),this);
+    }
+    private void observeFoldingFeatures() {
+        try {
+            Flow<WindowLayoutInfo> flow = WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity);
+            flow = FlowKt.onEach(flow,(info, continuation) -> {
+                for (DisplayFeature feature : info.getDisplayFeatures()) {
+                    if (!fold && feature instanceof FoldingFeature)
+                        SplitPreference.prefs(getContext()).edit().putBoolean("observed_fold",true).apply();
+                }
+                return Unit.INSTANCE;
+            });
+            android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+            CoroutineScope scope = CoroutineScopeKt.CoroutineScope(HandlerDispatcherKt.from(main,"ShareFold"));
+            final Flow<WindowLayoutInfo> updates = flow;
+            tracking = BuildersKt.async(scope,kotlin.coroutines.EmptyCoroutineContext.INSTANCE,
+                    CoroutineStart.DEFAULT,(job,continuation) -> FlowKt.collect(updates,continuation));
+            tracking.invokeOnCompletion(error -> {
+                if (error != null && !(error instanceof java.util.concurrent.CancellationException))
+                    android.util.Log.w("ShareFold","Window layout information unavailable",error);
+                return Unit.INSTANCE;
+            });
+        } catch (RuntimeException | LinkageError e) {
+            android.util.Log.w("ShareFold","Window layout tracker unavailable",e);
+        }
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (monitor != null) { monitor.close(); monitor = null; }
+        removeCallbacks(startTracking);
+        startTrackingAfterDraw = false;
+        if (tracking != null) { tracking.cancel(null); tracking = null; }
+        getViewTreeObserver().removeOnPreDrawListener(refresh);
+        SplitPreference.prefs(getContext()).unregisterOnSharedPreferenceChangeListener(preferences);
+        super.onDetachedFromWindow();
+    }
+
+    public void onWindowChanged(AdaptiveWindow.Mode mode,int w,int h,int sw) {
+        smallest = sw;
+        requestLayout();
+    }
+
+    @Override public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+        DisplayCutout cutout = Build.VERSION.SDK_INT >= 28 ? insets.getDisplayCutout() : null;
+        safeStart = cutout == null ? 0 : cutout.getSafeInsetLeft();
+        safeEnd = cutout == null ? 0 : cutout.getSafeInsetRight();
+        top = Math.max(insets.getStableInsetTop(),insets.getSystemWindowInsetTop());
+        bottom = AdaptiveWindow.bottomInset(insets,dp(24));
+        requestLayout();
+        return super.onApplyWindowInsets(insets);
+    }
+
+    @Override protected void onMeasure(int w,int h) {
+        boolean previous = wide;
+        wide = AdaptiveWindow.useRail(smallest >= 0 ? smallest : AdaptiveWindow.window(this)[2]);
+        railScroll.setVisibility(wide ? VISIBLE : GONE);
+        divider.setVisibility(wide ? VISIBLE : GONE);
+        if (wide) bar.setVisibility(GONE);
+        else if (bar.getVisibility()==GONE) bar.setVisibility(VISIBLE);
+        for (int i=0; i<bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            if (child != row) child.setVisibility(GONE);
+        }
+        int start = Math.max(dp(12),safeStart);
+        int reserved = wide ? start + dp(72) : 0;
+        int gutter = FeedColumns.gutter(MeasureSpec.getSize(w)-reserved-safeEnd,wide,dp(24),dp(640));
+        LayoutParams cp = (LayoutParams)content.getLayoutParams();
+        cp.leftMargin = reserved;
+        int inset = lastStatusHeight < 0 ? top : lastStatusHeight;
+        MarginLayoutParams app = (MarginLayoutParams)appBar.getLayoutParams();
+        app.leftMargin = gutter + (wide ? 0 : safeStart);
+        app.rightMargin = gutter + safeEnd;
+        app.topMargin = inset;
+        MarginLayoutParams stream = (MarginLayoutParams)feed.getLayoutParams();
+        stream.leftMargin = wide ? 0 : safeStart;
+        stream.rightMargin = safeEnd;
+        ((HomeFeed)feed).setGutter(gutter);
+        int scrollPadTop = Math.max(0,lastStatusHeight)+dp(RAIL_AVATAR_GAP_DP);
+        int scrollPadBottom = bottom+dp(RAIL_AVATAR_GAP_DP);
+        int railHeight = MeasureSpec.getSize(h);
+        int itemsHeight = railItems.length * dp(48) + (railItems.length - 1) * dp(16);
+        int itemsBottom = railItemsBottom(railHeight, scrollPadTop, scrollPadBottom, itemsHeight);
+        railAvatar.setVisibility(wide ? VISIBLE : GONE);
+        LayoutParams avatar = (LayoutParams)railAvatar.getLayoutParams();
+        avatar.leftMargin = start + dp(12);
+        avatar.topMargin = wide ? railAvatarTop(railHeight, inset, bottom, itemsBottom,
+                dp(RAIL_AVATAR_HEIGHT_DP), dp(RAIL_AVATAR_BOTTOM_MARGIN_DP), dp(RAIL_AVATAR_GAP_DP)) : inset;
+        status.getLayoutParams().height = inset + (toolbar.getVisibility() == GONE ? 0 : dp(56));
+        ((LayoutParams)railScroll.getLayoutParams()).leftMargin = start;
+        ((LayoutParams)divider.getLayoutParams()).leftMargin = reserved-divider.getLayoutParams().width;
+        railScroll.setPadding(0,scrollPadTop,0,scrollPadBottom);
+        MarginLayoutParams bp = (MarginLayoutParams)bar.getLayoutParams();
+        bp.width = capsule ? dp(186) : -1;
+        bp.height = capsule ? dp(56) : dp(52)+bottom;
+        bp.setMarginStart(capsule ? dp(16) : 0);
+        bp.setMarginEnd(capsule ? dp(16) : 0);
+        bp.bottomMargin = capsule ? dp(8)+bottom : 0;
+        bar.setPadding(0,0,0,capsule ? 0 : bottom);
+        MarginLayoutParams fp = (MarginLayoutParams)fab.getLayoutParams();
+        fp.width = wide ? dp(56) : fabWidth;
+        fp.height = wide ? dp(56) : fabHeight;
+        fp.setMarginEnd(wide ? gutter + safeEnd + dp(24) : fabEnd);
+        fp.bottomMargin = bottom + dp(wide ? 24 : capsule ? 8 : 68);
+        MarginLayoutParams panelMargins = (MarginLayoutParams)panel.getLayoutParams();
+        panelMargins.bottomMargin = fp.bottomMargin;
+        panelMargins.leftMargin = gutter;
+        panelMargins.rightMargin = wide ? gutter + safeEnd : 0;
+        if (wide != previous) {
+            if (wide) {
+                originalFab = fab.getDrawable();
+                fab.setImageDrawable(NavItem.icon(getContext(),"edit"));
+            } else fab.setImageDrawable(originalFab);
+        }
+        super.onMeasure(w,h);
+    }
+
+    private void syncRootBackground() {
+        if (themedRoot == null) return;
+        Drawable current = themedRoot.getBackground();
+        if (current != homeBackground) {
+            // The legacy theme assigns one drawable to multiple Activity roots.
+            Drawable.ConstantState state = current == null ? null : current.getConstantState();
+            homeBackground = state == null ? current :
+                    state.newDrawable(themedRoot.getResources(), themedRoot.getContext().getTheme()).mutate();
+            if (homeBackground != current) themedRoot.setBackground(homeBackground);
+        }
+        if (homeBackground == null) return;
+        Rect bounds = homeBackground.getBounds();
+        int width = themedRoot.getWidth(), height = themedRoot.getHeight();
+        if (bounds.left != 0 || bounds.top != 0 || bounds.right != width || bounds.bottom != height)
+            homeBackground.setBounds(0, 0, width, height);
+    }
+
+    private boolean refresh() {
+        syncRootBackground();
+        if (startTrackingAfterDraw) {
+            startTrackingAfterDraw = false;
+            post(startTracking);
+        }
+        int surface = tabs.surfaceColor(), accent = tabs.accentColor();
+        boolean dark = Color.red(surface)*299+Color.green(surface)*587+Color.blue(surface)*114 < 128000;
+        int current = tabs.getCurrentTabPosition();
+        shadow.follow(bar,!wide && capsule,dark);
+        row.select(current,capsule,dark);
+        for (int i=0; i<railItems.length; i++) {
+            boolean unread = i < 3 && tabs.hasBadge(i);
+            railItems[i].update(i==current,false,dark,accent,unread);
+            if (i<3) bottomItems[i].update(i==current,capsule,dark,accent,unread);
+        }
+        if (lastSurface != surface || lastStatusHeight < 0) {
+            lastSurface = surface;
+            railScroll.setBackgroundColor(surface);
+            divider.setBackgroundColor(dark ? 0x1fffffff : 0x1f000000);
+
+        }
+        // The drawer may already have consumed the status inset.
+        getLocationInWindow(location);
+        WindowInsets rootInsets = Build.VERSION.SDK_INT >= 23 ? getRootWindowInsets() : null;
+        int statusTop = rootInsets == null ? top :
+                Math.max(rootInsets.getStableInsetTop(),rootInsets.getSystemWindowInsetTop());
+        if (rootInsets != null && Build.VERSION.SDK_INT >= 28 && rootInsets.getDisplayCutout() != null)
+            statusTop = Math.max(statusTop,rootInsets.getDisplayCutout().getSafeInsetTop());
+        int height = Math.max(0,statusTop-location[1]);
+        if (rootInsets != null) {
+            if (Build.VERSION.SDK_INT >= 28 && rootInsets.getDisplayCutout()!=null) {
+                DisplayCutout cutout = rootInsets.getDisplayCutout();
+                if (safeStart!=cutout.getSafeInsetLeft() || safeEnd!=cutout.getSafeInsetRight()) {
+                    safeStart = cutout.getSafeInsetLeft();
+                    safeEnd = cutout.getSafeInsetRight();
+                    requestLayout();
+                }
+            }
+            int inset = AdaptiveWindow.bottomInset(rootInsets,dp(24));
+            if (inset != bottom) { bottom = inset; requestLayout(); }
+        }
+        if (height != lastStatusHeight) {
+            lastStatusHeight = height;
+            requestLayout();
+        }
+        if (drawerStyle != null) drawerStyle.update(height,surface,dark);
+        clearToolbarSurface(toolbar);
+        clearToolbarSurface(appBar);
+        int toolbarHeight = toolbar.getVisibility() == GONE ? 0 : toolbar.getHeight();
+        int hidden = Math.max(0, Math.min(toolbarHeight, height-appBar.getTop()));
+        status.setTranslationY(-hidden);
+        barClip.set(0,hidden,appBar.getWidth(),appBar.getHeight());
+        appBar.setClipBounds(barClip);
+        GlassCapsule.apply(status,dark);
+        GlassCapsule headerGlass = (GlassCapsule)status.getBackground();
+        headerGlass.configureTop(status,glass && !degraded,surface);
+        headerGlass.capture(feed,status,getDrawingTime());
+        if (!wide) {
+            GlassCapsule.apply(bar,dark);
+            GlassCapsule background = (GlassCapsule)bar.getBackground();
+            background.configure(bar,capsule,glass && !degraded,surface);
+            background.capture(feed,bar,getDrawingTime());
+        }
+        return true;
+    }
+    private static void clearToolbarSurface(View v) {
+        if (v.getStateListAnimator() != null) v.setStateListAnimator(null);
+        if (v.getElevation() != 0) v.setElevation(0);
+        if (v.getBackground() != null) v.setBackground(null);
+    }
+
+    private final int[] location = new int[2];
+    private long lastMotion;
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (monitor != null && now-lastMotion > 600) monitor.discardPartial();
+            lastMotion = now;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+    private static final class BlurMonitor implements Window.OnFrameMetricsAvailableListener {
+        final Window window;
+        final HomeLayout home;
+        int samples, late, bad;
+        void discardPartial() { samples = late = 0; }
+        BlurMonitor(Window window, HomeLayout home) {
+            this.window = window;
+            this.home = home;
+            window.addOnFrameMetricsAvailableListener(this,new android.os.Handler(android.os.Looper.getMainLooper()));
+        }
+        public void onFrameMetricsAvailable(Window w, FrameMetrics metrics,int dropped) {
+            if (!home.glass || home.degraded || android.os.SystemClock.uptimeMillis()-home.lastMotion > 600) return;
+            if (BlurPolicy.late(metrics.getMetric(FrameMetrics.TOTAL_DURATION), metrics.getMetric(FrameMetrics.DEADLINE))) late++;
+            if (++samples == BlurPolicy.WINDOW) {
+                bad = BlurPolicy.streak(bad,samples,late);
+                android.util.Log.i("ShareFold","blur window late="+late+"/120 (>2x deadline) bad="+bad+"/3");
+                if (bad >= BlurPolicy.LIMIT) {
+                    home.degraded = true;
+                    home.invalidate();
+                    android.util.Log.i("ShareFold","Disabled navigation blur after "+bad+" consecutive bad windows");
+                }
+                samples = late = 0;
+            }
+        }
+        void close() { window.removeOnFrameMetricsAvailableListener(this); }
+    }
+}

@@ -93,13 +93,8 @@
 
     move-result-object v0
 
-    sget-object v1, LRy;->O000o0:LRy;
-
-    invoke-virtual {v1}, LoOoOooO;->O0000Ooo()I
-
-    move-result v1
-
-    invoke-virtual {v0, v1}, Landroid/view/View;->setBackgroundColor(I)V
+    invoke-static {v0}, Lcom/hengye/share/ui/adaptive/BarColors;->searchHost(Landroid/view/View;)V
+    invoke-static {v0}, Lcom/hengye/share/ui/adaptive/BarColors;->status(Landroid/view/View;)V
 
     return-void
 .end method

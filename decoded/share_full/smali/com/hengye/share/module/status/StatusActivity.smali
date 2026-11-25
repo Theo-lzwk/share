@@ -2008,6 +2008,24 @@
 
     :cond_1
     iput p1, p0, Lcom/hengye/share/module/status/StatusActivity;->oooOoO:I
+    iget-object v4, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o000:LPC;
+    instance-of v5, v4, Lcom/hengye/share/ui/widget/third/CustomBottomBar;
+    if-eqz v5, :reminder_done
+    check-cast v4, Lcom/hengye/share/ui/widget/third/CustomBottomBar;
+    # v0 has a different type on each path into :cond_1 (int, reference, boolean),
+    # so it must not be read here. Compare p1 with the reminder icon id directly.
+    const v5, 0x7f0802f4
+    if-ne v5, p1, :reminder_off
+    const/4 v5, 1
+    goto :store_reminder
+    :reminder_off
+    const/4 v5, 0
+    :store_reminder
+    iput-boolean v5, v4, Lcom/hengye/share/ui/widget/third/CustomBottomBar;->messageReminder:Z
+    invoke-virtual {v4}, Landroid/view/View;->getRootView()Landroid/view/View;
+    move-result-object v4
+    invoke-virtual {v4}, Landroid/view/View;->invalidate()V
+    :reminder_done
 
     sget-object v0, LRy;->O000o0:LRy;
 
@@ -2400,17 +2418,7 @@
     move-result-object v0
 
     check-cast v0, Lcom/google/android/material/appbar/AppBarLayout$O00000Oo;
-
-    if-eqz p1, :cond_0
-
-    const/4 p1, 0x4
-
-    goto :goto_0
-
-    :cond_0
-    const/4 p1, 0x5
-
-    :goto_0
+    const/16 p1, 0x15
     iput p1, v0, Lcom/google/android/material/appbar/AppBarLayout$O00000Oo;->O000000o:I
 
     iget-object p1, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o00O:Lcom/hengye/appbase/ui/widget/common/CommonToolBar;
@@ -4073,44 +4081,12 @@
 .end method
 
 .method public final O00O0OO()V
-    .locals 3
-
-    invoke-static {}, LoOoOO000;->O0000oO0()Z
-
-    move-result v0
-
-    if-eqz v0, :cond_0
+    .locals 1
 
     iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000OOoo:LoOoOo0O0;
 
-    sget-object v1, LRy;->O000o0:LRy;
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/HomeLayout;->edgeToEdge(Landroid/app/Activity;Landroid/view/ViewGroup;)V
 
-    invoke-virtual {v1}, LoOoOooO;->O0000Oo0()I
-
-    move-result v1
-
-    const/4 v2, 0x0
-
-    invoke-static {p0, v0, v1, v2}, LoOoo00O0;->O000000o(Landroid/app/Activity;Landroid/view/ViewGroup;II)V
-
-    goto :goto_0
-
-    :cond_0
-    iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000OOoo:LoOoOo0O0;
-
-    sget-object v1, LRy;->O000o0:LRy;
-
-    invoke-virtual {v1}, LoOoOooO;->O0000Oo0()I
-
-    move-result v1
-
-    invoke-static {}, LoOoo00O0;->O000000o()I
-
-    move-result v2
-
-    invoke-static {p0, v0, v1, v2}, LoOoo00O0;->O000000o(Landroid/app/Activity;Landroid/view/ViewGroup;II)V
-
-    :goto_0
     sget-object v0, LRy;->O000o0:LRy;
 
     iget-boolean v0, v0, LoOoOooO;->O0000Oo0:Z
@@ -5275,117 +5251,8 @@
 
     invoke-virtual {v0, p0}, Landroid/widget/TextView;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
-    invoke-static {}, L_b;->O000o00()Z
+    invoke-direct {p0}, Lcom/hengye/share/module/status/StatusActivity;->removeDrawerPromo()V
 
-    move-result v0
-
-    if-nez v0, :cond_d
-
-    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
-
-    move-result-wide v7
-
-    invoke-static {}, LGz;->O00000Oo()J
-
-    move-result-wide v9
-
-    sub-long/2addr v7, v9
-
-    sget-object v0, Ljava/util/concurrent/TimeUnit;->DAYS:Ljava/util/concurrent/TimeUnit;
-
-    const-wide/16 v9, 0x7
-
-    invoke-virtual {v0, v9, v10}, Ljava/util/concurrent/TimeUnit;->toMillis(J)J
-
-    move-result-wide v9
-
-    cmp-long v0, v7, v9
-
-    if-ltz v0, :cond_d
-
-    iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000Oo0O:Lcom/google/android/material/navigation/NavigationView;
-
-    invoke-virtual {v0, v2}, Landroid/widget/FrameLayout;->setClipToPadding(Z)V
-
-    iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000Oo0O:Lcom/google/android/material/navigation/NavigationView;
-
-    const v5, 0x7f0a03a9
-
-    invoke-virtual {v0, v5}, Landroid/widget/FrameLayout;->findViewById(I)Landroid/view/View;
-
-    move-result-object v0
-
-    check-cast v0, Landroid/view/ViewGroup;
-
-    iput-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O00O0Oo:Landroid/view/ViewGroup;
-
-    iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O00O0Oo:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0, v2}, Landroid/view/ViewGroup;->setVisibility(I)V
-
-    const/high16 v0, 0x41b00000    # 22.0f
-
-    invoke-static {v0}, LoOoo0OOo;->O000000o(F)I
-
-    move-result v0
-
-    const/high16 v5, 0x41400000    # 12.0f
-
-    invoke-static {v5}, LoOoo0OOo;->O000000o(F)I
-
-    move-result v5
-
-    iget-object v7, p0, Lcom/hengye/share/module/status/StatusActivity;->O00O0Oo:Landroid/view/ViewGroup;
-
-    invoke-virtual {v7, v0, v5, v0, v5}, Landroid/view/ViewGroup;->setPadding(IIII)V
-
-    iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O00O0Oo:Landroid/view/ViewGroup;
-
-    new-instance v5, LKe;
-
-    invoke-direct {v5, p0}, LKe;-><init>(Lcom/hengye/share/module/status/StatusActivity;)V
-
-    invoke-virtual {v0, v5}, Landroid/view/ViewGroup;->setOnClickListener(Landroid/view/View$OnClickListener;)V
-
-    new-instance v0, Landroid/widget/TextView;
-
-    invoke-direct {v0, p0}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
-
-    iput-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000OoO:Landroid/widget/TextView;
-
-    iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O00O0Oo:Landroid/view/ViewGroup;
-
-    iget-object v5, p0, Lcom/hengye/share/module/status/StatusActivity;->O000OoO:Landroid/widget/TextView;
-
-    new-instance v7, Landroid/view/ViewGroup$MarginLayoutParams;
-
-    const/4 v8, -0x2
-
-    invoke-direct {v7, v6, v8}, Landroid/view/ViewGroup$MarginLayoutParams;-><init>(II)V
-
-    invoke-virtual {v0, v5, v7}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
-
-    iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O00O0Oo:Landroid/view/ViewGroup;
-
-    invoke-virtual {v0}, Landroid/view/ViewGroup;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
-
-    move-result-object v0
-
-    check-cast v0, Landroid/view/ViewGroup$MarginLayoutParams;
-
-    iget-object v5, p0, Lcom/hengye/share/module/status/StatusActivity;->O00O0Oo:Landroid/view/ViewGroup;
-
-    invoke-virtual {v5}, Landroid/view/ViewGroup;->getViewTreeObserver()Landroid/view/ViewTreeObserver;
-
-    move-result-object v5
-
-    new-instance v7, LLe;
-
-    invoke-direct {v7, p0, v0}, LLe;-><init>(Lcom/hengye/share/module/status/StatusActivity;Landroid/view/ViewGroup$MarginLayoutParams;)V
-
-    invoke-virtual {v5, v7}, Landroid/view/ViewTreeObserver;->addOnGlobalLayoutListener(Landroid/view/ViewTreeObserver$OnGlobalLayoutListener;)V
-
-    :cond_d
     invoke-virtual {p0, v4}, Lcom/hengye/share/module/status/StatusActivity;->O0000OoO(Z)V
 
     invoke-virtual {p0, p1}, Lcom/hengye/share/module/status/StatusActivity;->O000000o(LRy;)V
@@ -5673,6 +5540,8 @@
 
     if-eqz p1, :cond_15
 
+    invoke-direct {p0}, Lcom/hengye/share/module/status/StatusActivity;->loadCachedProfileBeforeFetch()V
+
     iget-object p1, p0, Lcom/hengye/share/module/status/StatusActivity;->O000oOoo:Lld;
 
     invoke-virtual {p1}, Lld;->O00000o0()V
@@ -5687,6 +5556,7 @@
     invoke-virtual {p0, p1}, Lcom/hengye/share/module/status/StatusActivity;->O000000o(Loo00o0o;)V
 
     :goto_9
+    invoke-direct {p0}, Lcom/hengye/share/module/status/StatusActivity;->installHomeTopBar()V
     invoke-static {}, LQwa;->O000000o()LQwa;
 
     move-result-object p1
@@ -6519,9 +6389,9 @@
 
     if-eqz p1, :cond_1
 
-    const/16 v0, 0x20
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/Orientation;->refreshAll()V
 
-    goto :goto_0
+    goto/16 :goto_2
 
     :sswitch_1c
     const-string v1, "status_origin_name_show"
@@ -7411,4 +7281,59 @@
     :cond_8
     :goto_5
     return-void
+.end method
+
+.method private removeDrawerPromo()V
+    .locals 3
+    iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000Oo0O:Lcom/google/android/material/navigation/NavigationView;
+    if-eqz v0, :done
+    const/4 v1, 0x0
+    invoke-virtual {v0, v1, v1, v1, v1}, Landroid/widget/FrameLayout;->setPadding(IIII)V
+    const v2, 0x7f0a03a9
+    invoke-virtual {v0, v2}, Landroid/widget/FrameLayout;->findViewById(I)Landroid/view/View;
+    move-result-object v2
+    if-eqz v2, :clear_fields
+    invoke-virtual {v0, v2}, Landroid/widget/FrameLayout;->removeView(Landroid/view/View;)V
+    :clear_fields
+    const/4 v0, 0x0
+    iput-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O00O0Oo:Landroid/view/ViewGroup;
+    iput-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000OoO:Landroid/widget/TextView;
+    :done
+    return-void
+.end method
+.method private loadCachedProfileBeforeFetch()V
+    .locals 2
+    invoke-static {}, LGz;->O00000oo()Loo00o0o;
+    move-result-object v0
+    if-eqz v0, :done
+    invoke-virtual {v0}, Loo00o0o;->O0000OOo()Ljava/lang/String;
+    move-result-object v1
+    invoke-static {v1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+    move-result v1
+    if-nez v1, :done
+    invoke-virtual {p0, v0}, Lcom/hengye/share/module/status/StatusActivity;->O000000o(Loo00o0o;)V
+    :done
+    return-void
+.end method
+.method private installHomeTopBar()V
+    .locals 4
+    iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o00O:Lcom/hengye/appbase/ui/widget/common/CommonToolBar;
+    iget-object v1, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o00o:Landroid/widget/TextView;
+    iget-object v2, p0, Lcom/hengye/share/module/status/StatusActivity;->O000OO0o:Lcom/hengye/share/ui/widget/image/AvatarImageView;
+    iget-object v3, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o000:LPC;
+    invoke-static {v0, v1, v2, v3}, Lcom/hengye/share/ui/adaptive/TopBar;->install(Landroid/view/ViewGroup;Landroid/widget/TextView;Landroid/widget/ImageView;Landroid/view/View;)V
+    return-void
+.end method
+.method public onPreparePanel(ILandroid/view/View;Landroid/view/Menu;)Z
+    .locals 3
+    invoke-super {p0, p1, p2, p3}, LooO00000;->onPreparePanel(ILandroid/view/View;Landroid/view/Menu;)Z
+    move-result v0
+    if-nez p1, :done
+    if-eqz v0, :done
+    if-eqz p3, :done
+    const v1, 0x7f0a0074
+    const v2, 0x7f0a007d
+    invoke-static {p3, v1, v2}, Lcom/hengye/share/ui/adaptive/TopBar;->limitMenu(Landroid/view/Menu;II)V
+    :done
+    return v0
 .end method

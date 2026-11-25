@@ -3348,6 +3348,17 @@
 
 .method private minScale()F
     .locals 4
+    invoke-direct {p0}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->sWidth()I
+    move-result v0
+    invoke-direct {p0}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->sHeight()I
+    move-result v1
+    invoke-static {p0, v0, v1}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->fitScale(Landroid/view/View;II)F
+    move-result v0
+    const/4 v1, 0
+    cmpl-float v1, v0, v1
+    if-lez v1, :normal_scale
+    return v0
+    :normal_scale
 
     invoke-virtual {p0}, Landroid/view/View;->getPaddingBottom()I
 
@@ -8841,7 +8852,21 @@
 .end method
 
 .method public onSizeChanged(IIII)V
-    .locals 2
+    .locals 3
+
+    const/4 v2, 0x0
+    if-lez p3, :log_size
+    if-lez p4, :log_size
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->containsImage(Landroid/view/View;)Z
+    move-result v0
+    if-eqz v0, :log_size
+    div-int/lit8 v0, p3, 0x2
+    div-int/lit8 v1, p4, 0x2
+    int-to-float v0, v0
+    int-to-float v1, v1
+    invoke-virtual {p0, v0, v1}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->viewToSourceCoord(FF)Landroid/graphics/PointF;
+    move-result-object v2
+    :log_size
 
     const/4 v0, 0x4
 
@@ -8890,9 +8915,21 @@
     invoke-static {p1, v0}, Ljava/lang/String;->format(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
 
     :cond_0
+    if-nez v2, :old_center
     invoke-virtual {p0}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->getCenter()Landroid/graphics/PointF;
-
-    move-result-object p1
+    move-result-object v2
+    :old_center
+    move-object p1, v2
+    if-eqz p1,:old_zoom
+    iget-boolean p2,p0,Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->readySent:Z
+    if-eqz p2,:old_zoom
+    invoke-virtual {p0,p1}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->configureGallery(Landroid/graphics/PointF;)F
+    move-result p2
+    const/4 v0,0
+    cmpl-float p2,p2,v0
+    if-lez p2,:old_zoom
+    return-void
+    :old_zoom
 
     iget-boolean p2, p0, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->readySent:Z
 
@@ -9097,8 +9134,57 @@
     return-void
 .end method
 
+.method public configureGallery(Landroid/graphics/PointF;)F
+    .locals 6
+    invoke-direct {p0}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->sWidth()I
+    move-result v0
+    invoke-direct {p0}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->sHeight()I
+    move-result v1
+    invoke-static {p0,v0,v1}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->longImageScale(Landroid/view/View;II)F
+    move-result v2
+    const/4 v3,0
+    cmpl-float v3,v2,v3
+    if-lez v3,:done
+    invoke-static {p0,v0,v1}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->fitScale(Landroid/view/View;II)F
+    move-result v3
+    iput v3,p0,Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->minScale:F
+    invoke-static {v2}, Lcom/hengye/share/ui/adaptive/MediaSizes;->maximum(F)F
+    move-result v4
+    iput v4,p0,Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->maxScale:F
+    cmpl-float v4,v2,v3
+    if-lez v4,:regular
+    move v3,v2
+    const/4 v5,0
+    goto :center
+    :regular
+    const/high16 v3,0x40200000
+    mul-float/2addr v3,v2
+    int-to-float v5,v1
+    const/high16 v4,0x40000000
+    div-float/2addr v5,v4
+    :center
+    iput v3,p0,Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->doubleTapZoomScale:F
+    if-nez p1,:apply
+    new-instance p1,Landroid/graphics/PointF;
+    int-to-float v0,v0
+    const/high16 v4,0x40000000
+    div-float/2addr v0,v4
+    invoke-direct {p1,v0,v5}, Landroid/graphics/PointF;-><init>(FF)V
+    :apply
+    invoke-virtual {p0,v2,p1}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->setScaleAndCenter(FLandroid/graphics/PointF;)V
+    :done
+    return v2
+.end method
+
 .method public final resetScaleAndCenter()V
     .locals 3
+    const/4 v0,0
+    invoke-virtual {p0,v0}, Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;->configureGallery(Landroid/graphics/PointF;)F
+    move-result v1
+    cmpl-float v1,v1,v0
+    if-lez v1,:legacy_reset
+    return-void
+    :legacy_reset
 
     const/4 v0, 0x0
 

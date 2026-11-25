@@ -5,9 +5,7 @@
 # instance fields
 .field public O000O0Oo:Lcom/hengye/share/ui/widget/image/BubbleImageView;
 
-.field public O000O0o0:I
-
-.field public O00oOoOo:I
+.field private bubbleSize:Lcom/hengye/share/ui/adaptive/AdaptiveWindow$BubbleSize;
 
 
 # direct methods
@@ -38,37 +36,10 @@
 
     invoke-virtual {p0, p1}, LoOoO0OoO;->O00000Oo(Landroid/view/View;)V
 
-    iput p4, p0, LooOoO0o;->O000O0o0:I
-
-    iget p1, p0, LooOoO0o;->O000O0o0:I
-
-    div-int/lit8 p1, p1, 0x2
-
-    iput p1, p0, LooOoO0o;->O00oOoOo:I
-
-    iget-object p1, p0, LooOoO0o;->O000O0Oo:Lcom/hengye/share/ui/widget/image/BubbleImageView;
-
-    iget p2, p0, LooOoO0o;->O00oOoOo:I
-
-    invoke-virtual {p1, p2}, Landroid/widget/ImageView;->setMinimumWidth(I)V
-
-    iget-object p1, p0, LooOoO0o;->O000O0Oo:Lcom/hengye/share/ui/widget/image/BubbleImageView;
-
-    iget p2, p0, LooOoO0o;->O00oOoOo:I
-
-    invoke-virtual {p1, p2}, Landroid/widget/ImageView;->setMinimumHeight(I)V
-
-    iget-object p1, p0, LooOoO0o;->O000O0Oo:Lcom/hengye/share/ui/widget/image/BubbleImageView;
-
-    iget p2, p0, LooOoO0o;->O000O0o0:I
-
-    invoke-virtual {p1, p2}, Landroid/widget/ImageView;->setMaxWidth(I)V
-
-    iget-object p1, p0, LooOoO0o;->O000O0Oo:Lcom/hengye/share/ui/widget/image/BubbleImageView;
-
-    iget p2, p0, LooOoO0o;->O000O0o0:I
-
-    invoke-virtual {p1, p2}, Landroid/widget/ImageView;->setMaxHeight(I)V
+    iget-object p2, p0, Landroidx/recyclerview/widget/RecyclerView$O0000oo;->O00000Oo:Landroid/view/View;
+    new-instance p5, Lcom/hengye/share/ui/adaptive/AdaptiveWindow$BubbleSize;
+    invoke-direct {p5, p2, p1, p4}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow$BubbleSize;-><init>(Landroid/view/View;Landroid/widget/ImageView;I)V
+    iput-object p5, p0, LooOoO0o;->bubbleSize:Lcom/hengye/share/ui/adaptive/AdaptiveWindow$BubbleSize;
 
     iget-object p1, p0, LooOoO0o;->O000O0Oo:Lcom/hengye/share/ui/widget/image/BubbleImageView;
 
@@ -108,42 +79,9 @@
 
     iget p3, p3, Loo0000oO;->O0000Oo:I
 
-    iget v0, p0, LooOoO0o;->O000O0o0:I
+    iget-object v0, p0, LooOoO0o;->bubbleSize:Lcom/hengye/share/ui/adaptive/AdaptiveWindow$BubbleSize;
+    invoke-virtual {v0, p1, p3}, Lcom/hengye/share/ui/adaptive/AdaptiveWindow$BubbleSize;->bind(II)V
 
-    if-le v0, p1, :cond_0
-
-    iget v1, p0, LooOoO0o;->O00oOoOo:I
-
-    if-le p1, v1, :cond_0
-
-    if-le v0, p3, :cond_0
-
-    if-le p3, v1, :cond_0
-
-    iget-object v0, p0, LooOoO0o;->O000O0Oo:Lcom/hengye/share/ui/widget/image/BubbleImageView;
-
-    invoke-virtual {v0, p1}, Landroid/widget/ImageView;->setMinimumWidth(I)V
-
-    iget-object p1, p0, LooOoO0o;->O000O0Oo:Lcom/hengye/share/ui/widget/image/BubbleImageView;
-
-    invoke-virtual {p1, p3}, Landroid/widget/ImageView;->setMinimumHeight(I)V
-
-    goto :goto_0
-
-    :cond_0
-    iget-object p1, p0, LooOoO0o;->O000O0Oo:Lcom/hengye/share/ui/widget/image/BubbleImageView;
-
-    iget p3, p0, LooOoO0o;->O00oOoOo:I
-
-    invoke-virtual {p1, p3}, Landroid/widget/ImageView;->setMinimumWidth(I)V
-
-    iget-object p1, p0, LooOoO0o;->O000O0Oo:Lcom/hengye/share/ui/widget/image/BubbleImageView;
-
-    iget p3, p0, LooOoO0o;->O00oOoOo:I
-
-    invoke-virtual {p1, p3}, Landroid/widget/ImageView;->setMinimumHeight(I)V
-
-    :goto_0
     invoke-virtual {p0, p2}, LooOoO0o;->O000000o(Loo0000O0;)V
 
     return-void

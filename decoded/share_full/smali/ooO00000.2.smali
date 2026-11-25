@@ -152,6 +152,10 @@
 
     invoke-super {p0, p1}, LoOo0OOoO;->onConfigurationChanged(Landroid/content/res/Configuration;)V
 
+    sget-object v0, LSy;->O000000o:LSy;
+    if-eqz v0, :window_metrics
+    invoke-virtual {v0, p0}, LSy;->O000000o(Landroid/content/Context;)V
+    :window_metrics
     iget v0, p1, Landroid/content/res/Configuration;->screenWidthDp:I
 
     iget p1, p1, Landroid/content/res/Configuration;->screenHeightDp:I
@@ -315,4 +319,12 @@
     invoke-virtual {p0}, LooO00000;->O0O0O0o()V
 
     return-void
+.end method
+
+.method public dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+    .locals 1
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/ChoicePopup;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V
+    invoke-super {p0, p1}, LoOo0OOoO;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+    move-result v0
+    return v0
 .end method

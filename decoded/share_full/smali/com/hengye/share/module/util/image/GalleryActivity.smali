@@ -115,6 +115,7 @@
 
     if-nez v4, :cond_1
 
+    invoke-static {v2, v3}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->remember(Landroid/widget/ImageView;Ljava/lang/String;)V
     invoke-static {v2}, LAv;->O000000o(Landroid/widget/ImageView;)LAv;
 
     move-result-object v2
@@ -139,7 +140,7 @@
 .end method
 
 .method public static O000000o(Landroid/content/Context;Landroid/widget/ImageView;Ljava/util/ArrayList;)V
-    .locals 2
+    .locals 3
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "(",
@@ -160,13 +161,31 @@
 
     check-cast v1, LPl;
 
+    if-eqz p1, :no_owner
+    const v2, 0x7f0a01ac
+    invoke-virtual {p1, v2}, Landroid/view/View;->getTag(I)Ljava/lang/Object;
+    move-result-object v2
+    instance-of v0, v2, Loo00O;
+    if-eqz v0, :no_owner
+    check-cast v2, Loo00O;
+    invoke-virtual {v2}, Loo00O;->getContent()Ljava/lang/String;
+    move-result-object v2
+    goto :single_owner
+    :no_owner
+    const/4 v2, 0x0
+    :single_owner
     invoke-static {p1, v1}, Lcom/hengye/share/module/util/image/GalleryActivity;->O000000o(Landroid/widget/ImageView;LPl;)Z
 
     move-result p1
 
-    const/4 v1, 0x0
-
-    invoke-static {p0, p1, p2, v0, v1}, Lcom/hengye/share/module/util/image/GalleryActivity;->O000000o(Landroid/content/Context;ZLjava/util/ArrayList;ILoo00O;)V
+    const/4 v0, 0
+    const/4 v1, 0
+    invoke-static {p2, v0, v1}, LYl;->O000000o(Ljava/util/ArrayList;ILoo00O;)Landroid/os/Bundle;
+    move-result-object p2
+    const-string v0, "img_caption"
+    invoke-virtual {p2, v0, v2}, Landroid/os/Bundle;->putString(Ljava/lang/String;Ljava/lang/String;)V
+    const-class v0, LYl;
+    invoke-static {p0, p1, p2, v0}, Lcom/hengye/share/module/util/image/GalleryActivity;->launchGallery(Landroid/content/Context;ZLandroid/os/Bundle;Ljava/lang/Class;)V
 
     return-void
 .end method
@@ -270,7 +289,7 @@
 .end method
 
 .method public static O000000o(Landroid/content/Context;ZLjava/util/ArrayList;ILoo00O;)V
-    .locals 2
+    .locals 3
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "(",
@@ -285,7 +304,11 @@
         }
     .end annotation
 
+    const/4 v2, 0x0
     if-eqz p4, :cond_0
+
+    invoke-virtual {p4}, Loo00O;->getContent()Ljava/lang/String;
+    move-result-object v2
 
     invoke-virtual {p4}, Loo00O;->O000OOOo()I
 
@@ -311,6 +334,16 @@
 
     move-result-object p2
 
+    const-string v1, "img_caption"
+    invoke-virtual {p2, v1, v2}, Landroid/os/Bundle;->putString(Ljava/lang/String;Ljava/lang/String;)V
+
+    invoke-static {p0, p1, p2, v0}, Lcom/hengye/share/module/util/image/GalleryActivity;->launchGallery(Landroid/content/Context;ZLandroid/os/Bundle;Ljava/lang/Class;)V
+    return-void
+.end method
+
+.method private static launchGallery(Landroid/content/Context;ZLandroid/os/Bundle;Ljava/lang/Class;)V
+    .locals 1
+    move-object v0, p3
     const-class p3, Lcom/hengye/share/module/util/image/GalleryActivity;
 
     invoke-static {p0, v0, p2, p3}, Lcom/hengye/share/module/util/FragmentActivity;->O000000o(Landroid/content/Context;Ljava/lang/Class;Landroid/os/Bundle;Ljava/lang/Class;)Landroid/content/Intent;
@@ -484,6 +517,10 @@
     const/high16 v0, -0x1000000
 
     invoke-virtual {p1, v0}, Landroid/view/Window;->setNavigationBarColor(I)V
+    invoke-virtual {p1}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+    move-result-object p1
+    const/16 v0, 0x1706
+    invoke-virtual {p1, v0}, Landroid/view/View;->setSystemUiVisibility(I)V
 
     return-void
 .end method

@@ -174,12 +174,19 @@
 .end method
 
 .method public onSettingBackEvent(Lcom/hengye/share/module/setting/SettingActivity$O000000o;)V
-    .locals 0
+    .locals 1
     .annotation runtime L_wa;
         threadMode = .enum Lorg/greenrobot/eventbus/ThreadMode;->MAIN:Lorg/greenrobot/eventbus/ThreadMode;
     .end annotation
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/Embedding;->isEmbedded(Landroid/app/Activity;)Z
+    move-result v0
+    if-eqz v0, :ordinary_back
+    return-void
+    :ordinary_back
 
     invoke-virtual {p0}, LoOo0OOoO;->O000OoOo()V
 
     return-void
 .end method
+

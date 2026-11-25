@@ -1,5 +1,187 @@
 # Changelog
 
+## 3.9.6-foldable.1-rc.13（2026-11-25）
+
+- R07 A 组（详情页四项：第 32、33、35、40 项）：
+  - A1（#32）：`adaptive/GlassCapsule.java` 新增支持 `ViewGroupOverlay` 宿主的 4 参数 `capture(source, target, overlayHost, frame)` 与 `configureComment(view, host, dark)`，采样尺寸仍取 `commentGlass` 自身宽高，屏幕坐标取宿主屏幕位置叠加 `commentGlass` 偏移，可见性以宿主判断并在首次采样成功后触发 `commentGlass` 重绘；修复详情页「说点什么吧」胶囊因 `overlay` 子视图 `isShown()` 恒假而退化为不透明底色的问题，关闭「玻璃效果」回退路径不变。
+  - A2（#33）：`adaptive/DetailLayout.java` 将分栏左栏 80dp 底部留白从 `ScrollView (reader)` 移至 `LinearLayout (article)`（保留 `setClipToPadding(false)` 与 `setFillViewport(true)`），解决略长于视口的图文帖在 `#tb` 正文及单图区域拖不动并误触开图的问题。
+  - A3（#35）：`StatusDetail2Activity.smali` 的 `O000000o(III)` 改为调用 `DetailLayout.syncCommentNestedScroll(Activity, View, boolean)`；分栏态下始终保持右栏评论 `RecyclerView` 嵌套滚动开启并同步设置 `PullToRefreshLayout.setScrollUpChild` 为当前 Tab 页的 `RecyclerView`（切换转发/评论/赞同步更新），退出分栏时清掉 `scrollUpChild` 恢复原逻辑；修复竖屏滑过后转横屏评论下滑即触发下拉刷新（竖屏起手手感按 R07 约定暂不改）。
+  - A4（#40）：核查全仓 `oOoOooO.O000o000` 及 `Sy.O0000ooO` 无原地修改后，在 `adaptive/AdaptiveWindow.java` 新增 `applyThemedBackground(View, Drawable)` 通过 `ConstantState.newDrawable(...).mutate()` 为每个根 View 复制独立主题背景，并在 `decoded/share_full/smali/oOoOooO.86.smali` 的 `O000000o(View)` 替换原 `setBackground` 调用，从源头消除分栏切换改写共享背景 bounds 导致的详情页黑区。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（611,248 字节，SHA-256 `65230DE6…C716BCB0`），`FoldWindowChecks`（含新增 `DetailLayout.activePagerChildIndex` 用例）通过，`dexdump` 确认新增方法签名匹配，6 个受保护文件与基线逐字节一致；已更新 `scripts/test_foldable.sh` 断言与 `CONTEXT.md`，交付报告见本地 `review/R07/reports/Share-3.9.6-foldable.1-rc.13.report.md`（不进仓库）。
+- R07 B 组（播放器分栏稳定性：第 36、37 项）：
+  - B1（#36）：在 `adaptive/Embedding.java` 建立由 `AdaptiveWindow` 既有 `ActivityLifecycleCallbacks`（`onActivityCreated/Started/Stopped/Destroyed`）驱动的播放页（存活与 started 可见态）及 `PLAYER_DETAIL_SPLIT` 副栏详情页（含右栏延伸嵌入栈与变化监听）登记表，并公开查询/监听接口供 C 组复用；在 `MediaPlayerItemView.smali` 的 `O0000oO()` 悬浮窗判断后接入 `Embedding.suppressInlineAutoPlay(View)`，在存在可见 `MediaPlayerActivity` 或处于 `PLAYER_DETAIL_SPLIT` 副栏且播放页存活时跳过行内视频自动播放，避免抢占全局单例 `oOooOO0o` 并破坏左栏 `SurfaceTexture`；复核副栏隐藏/销毁路径不误杀左栏播放器，按约定保留 `oOooO.22.smali` 的 `SurfaceTexture.release()` 不动。
+  - B2（#37）：`adaptive/PlayerChrome.java` 将非紧凑横屏底边距由 `10dp` 调为 `5dp`（下移 `5dp = 13px`，紧凑横屏保持 `10dp`），使 Fold 8 F3 16:9 视频时右下角胶囊由 `y=[1601, 1696]` 移至 `y=[1614, 1709]`，完整落在视频底边 `y=1612` 下方黑边内；同时在 `adaptive/VideoGlass.java` 的 `drawBackdropFor()` 新增竖直重叠判定（`MIN_BLUR_OVERLAP_RATIO = 0.20f`），重叠在 `0` 到胶囊高度 `20%` 之间时跳过模糊帧仅绘统一 `FROST_TINT` 与描边，消除不同宽高比擦边硬线。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（616,008 字节，SHA-256 `F9914075…7650E947`），`FoldWindowChecks`（含新增 B1/B2 边界用例）通过，`dexdump` 确认新增签名精确匹配，6 个受保护文件与基线逐字节一致；已追加 `scripts/test_foldable.sh` 断言、`CONTEXT.md` 与本地 rc.13 交付报告 B 组。
+- R07 C 组（播放器交互：第 41、38、39 项）：
+  - C1（#41）：在 `adaptive/Embedding.java` 新增 `isPlayerDetailSplitActive(Activity)`、`closePlayerDetailSplit(Activity)`（倒序关闭右栏全部页面含右栏内延伸打开的二级页，左栏播放页受 `FinishPrimaryWithSecondary = NEVER` 保护不被连带关闭）、`bindMediaPlayerVideo(...)`、`isSameVideoIdentity(...)` 与 `handleVideoClickInSplitDetail(...)`；在 `MediaPlayerActivity.onCreate()` 绑定当前视频标识、`openDetailFromCapsule()` 增加分栏防重复叠开守卫，并在 `MediaPlayerService.O00000Oo` 入口拦截右栏详情里的视频点击（同一条视频关右栏回全屏续播，另一条视频关右栏和旧播放页后全屏打开新视频，不出现双播放页）。
+  - C2（#38、#41）：`adaptive/PlayerChrome.java` 将横竖屏右下角「详情」文字胶囊改为圆形磨砂纯图标按钮（常规 36dp、紧凑横屏 34dp，接入 `registerSurface` 实时磨砂），非分栏复用 `PlayerMoreSheet` 同款分栏矩形图标（`contentDescription = "查看微博详情"`），分栏态切换为向外展开的全屏图标（`contentDescription = "全屏观看"`，点击关掉右栏）；在窗口宽度变化、`onResume`、焦点变化、`show()` 及副栏创建/停止/销毁监听中实时刷新。
+  - C3（#39）：核查 `MediaPlayerActivity → ooO00000 → oOo0OOoO → oOo0Oo0O → O000oO0O → OO0OOO → O000O0OO → O0OOoOo → Activity` 全父类链非 `final` 后，在 `MediaPlayerActivity.smali` 新增 `dispatchTouchEvent(MotionEvent)` 覆写交由 `PlayerChrome.onActivityTouchEvent(MotionEvent)` 处理；通过关闭 quick scale 的 `ScaleGestureDetector` 识别双指捏合（≤ 0.80 且缩小 ≥ 28dp 打开详情：F3 进分栏，F4/F1 进普通详情页）与双指张开（≥ 1.25 且增大 ≥ 28dp：分栏回全屏，不分栏无动作），第二指按下即向下游补发一次合成 `ACTION_CANCEL` 并在 `onSingleTap()` 拦截原 `MediaPlayerTouchController` 对 `ACTION_CANCEL` 误排的单击回调；触发后冷却 500ms 并轻震，锁屏（`Ln.O00000Oo` 可见）、竖屏正文展开、更多菜单打开与拖进度条时不触发。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（623,456 字节，SHA-256 `C713FBC4…FE4868C96`），`FoldWindowChecks`（含新增 C1/C2/C3 用例）通过，`dexdump` 确认全部新增签名精确匹配，6 个受保护文件与基线逐字节一致；已追加 `scripts/test_foldable.sh` 断言、`CONTEXT.md` 与本地 rc.13 交付报告 C 组。
+
+- 验证（Claude）：
+  - A、B、C 三组都是一次审核通过，没有返工。B 组第一次启动时 agy 后台报错，0 步，重试后成功。
+  - 每组都做了这些检查：dex 重建后和执行方产物逐字节一致；7 个静态测试、FoldWindowChecks 通过；`check_refs` missing=0；`final_override_scan` `bad 0`（C 组新增的 `dispatchTouchEvent` 重写，整条父类链都不是 final）；未签名构建在 Android 37 模拟器上通过 ART 类校验（0 错误）。
+  - C 组在 `MediaPlayerService.smali` 新增 3 个只读的 static 方法，用来读取视频标识（混淆过的数据类只能在 smali 里读），审核接受。
+- 签名：最终签名包也通过了 ART 类校验（0 错误）。
+  - APK 32,193,636 字节，SHA-256 `29bbd590…4170fde9`。
+  - 证书 SHA-256 `4abaeb3c…5bbe75`，与 rc.1–rc.12 相同，可以覆盖安装。
+  - 验收清单见本地 `review/R07/reports/Share-3.9.6-foldable.1-rc.13.验收清单.md`（不进仓库）。
+- 真机：2026-11-25 12:43 装到 Fold 8，机上 `base.apk` 哈希一致；用户真机验收全部通过。
+
+## 3.9.6-foldable.1-rc.12（2026-11-25）
+
+- 修复真机点开视频播放器崩溃（用户反馈 #34，`java.lang.LinkageError: Method void com.hengye.share.module.media.MediaPlayerActivity.onBackPressed() overrides final method in class LoOo0Oo0O;`）：
+  - 删除 `decoded/share_full/smali/com/hengye/share/module/media/MediaPlayerActivity.smali` 中 rc.11 A 组新增的 `.method public onBackPressed()V`，不再覆写父类 `oOo0Oo0O` 的 `final` 方法。
+  - 在 `adaptive/PlayerChrome.java` 新增 `public boolean consumeBackKey(KeyEvent event)`（正文展开时拦截 `KEYCODE_BACK` 的 `ACTION_DOWN`/`ACTION_UP` 并于 `ACTION_UP` 收起正文，保留 `handleBackPressed()` 供竖屏左上角返回按钮复用），并在 `MediaPlayerActivity.dispatchKeyEvent(Landroid/view/KeyEvent;)Z` 开头接入该拦截；正文未展开时与 rc.10 返回行为完全一致，完整保留 rc.11 B–F 组改动。
+  - 更新 `scripts/test_foldable.sh`（断言 `MediaPlayerActivity.smali` 不含 `.method public onBackPressed()V` 且 `dispatchKeyEvent` 调用 `PlayerChrome;->consumeBackKey(Landroid/view/KeyEvent;)Z`）、重编 `decoded/share_full/classes4.dex`（608,840 字节，SHA-256 `BE3603C9…5971340`，`Window and split boundaries passed`）并更新 `CONTEXT.md`；交付报告见本地 `review/R06/reports/Share-3.9.6-foldable.1-rc.12.report.md`（不进仓库）。
+
+- 验证（Claude）：Gemini 续跑 A 组对话（`gemini-4-neon-medium`）返工，Claude 一次审核通过；dex 重建与执行方产物逐字节一致，7 个静态测试、FoldWindowChecks、`check_refs`（missing=0）通过；新增的 `review/tools/final_override_scan.py`（13,880 个类，`bad 0`）确认再没有重写父类 `final` 方法的地方；未签名构建和最终签名包都在 Android 37 模拟器上通过 ART 类校验（0 错误）。APK 32,185,444 字节；SHA-256 `c93ba25c…25a362b6`，证书 SHA-256 `4abaeb3c…5bbe75`（与 rc.1–rc.11 相同，可覆盖安装）。2026-11-25 10:23 装到 Fold 8（机上 `base.apk` 哈希一致）。验收清单见本地 `review/R06/reports/Share-3.9.6-foldable.1-rc.12.验收清单.md`（不进仓库）。
+
+## 3.9.6-foldable.1-rc.11（2026-11-25）
+
+- 对应方案：R06 rc.11 视频播放器升级方案（本地 `review/R06/R06_rc11_视频播放器升级方案.md`，不进仓库）：第 31 项视频播放器升级（A–E 组）+ 第 28 项悬浮窗锁方向（D 组）+ 删除临时耗时日志 `PerfLog`（F 组）。
+- 验证（Claude）：A–F 组由 Gemini（Antigravity CLI）逐组实现，Claude 逐组审核全部通过、无返工；Claude 修正两处测试写法（版本文件断言不再写死 rc 号；C 组 `@id/g0` 断言的 `sed` 范围）。每组 dex 重建与执行方产物逐字节一致，受保护文件（`Hl`、`Hl$O000000o`、`iz`、`WSUtils`、`Lf`、`zA`）与基线逐字节相同；7 个静态测试、FoldWindowChecks、`check_refs`（missing=0）全部通过；每组未签名构建和最终签名包都在 Android 37 模拟器上通过 ART 类校验（0 错误）。包内版本 3.9.6（925）、`assets/foldable_version.txt` 为 `3.9.6-foldable.1-rc.11`；native 库 18 个与 rc.10 相同。APK 32,185,444 字节；SHA-256 `133045b4…a64b8e1a`，证书 SHA-256 `4abaeb3c…5bbe75`（与 rc.1–rc.10 相同，可覆盖安装）。rc.10 未单独装机，验收清单见本地 `review/R06/reports/Share-3.9.6-foldable.1-rc.11.验收清单.md`（不进仓库，已并入 rc.10 验收项）。
+- R06 rc.11 F 组（删除 `PerfLog`）：
+  - 整体删除 `adaptive/PerfLog.java`（原 F1 临时冷启动耗时日志）及全仓全部 18 处调用点：`adaptive/TopBar.java`（3 处）、`StatusActivity.smali`（4 处，含清理 `loadCachedProfileBeforeFetch` 仅用于日志传参的寄存器准备）、`hd.3.smali`（2 处）、`ld.3.smali`（1 处）、`Te.1.smali`（5 处）、`Mf.1.smali`（1 处）、`smali_classes2/pf.smali`（2 处）；完整保留 F2（`StatusActivity.loadCachedProfileBeforeFetch()`）、A1（`TopBar` 头像解包）与 A2（`Te.1` `pendingAutoRefresh`）逻辑，未触碰任何播放器与受保护文件。
+  - 将 `scripts/FoldWindowChecks.java` 与 `scripts/test_foldable.sh` 中原要求 `PerfLog` 存在的断言改为断言 `adaptive/PerfLog.java` 不存在且 `adaptive/`、`smali*` 无 `PerfLog` / `"perf ` 引用；更新 `CONTEXT.md` F1 记录为「rc.11 已整体删除」。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（608,720 字节，SHA-256 `B6DB0E77…BD26AD40`），`FoldWindowChecks` 通过，`dexdump` 确认 `classes4.dex` 已无 `PerfLog` 类或引用，6 个受保护文件未改动。
+- R06 rc.11 E 组（「详情」分栏）：
+  - 在 `adaptive/Embedding.java` 新增 `player-detail` `SplitPairRule`（`MediaPlayerActivity` → `StatusDetailActivity` / `StatusDetail2Activity`），仅在内屏横屏且窗口够宽（`widthDp > heightDp && AdaptiveWindow.canSplit(w, h, 0.58f)`，`minWidthDp = 870`，`ALWAYS_DISALLOW` 竖屏）时以固定 58:42（`LEFT_TO_RIGHT`，不受用户分栏比例偏好影响）将视频放左栏、详情放右栏；通过 `SplitPairFilter` 专属 `secondaryActivityIntentAction`（`com.hengye.share.PLAYER_DETAIL_SPLIT`）限定只对「详情」胶囊生效，并将 `MediaPlayerActivity` 移出 `alwaysExpand`（独立打开仍 100% 全屏，原有 `messages` / `settings` / `settings-placeholder` 与其他详情入口行为保持与 rc.10 一致）。
+  - `MediaPlayerActivity.onDetail()` 改走新增 `openDetailFromCapsule()`（不 `finish()`，优先复用缓存 `O000O0Oo` 微博对象秒开并打上分栏 action，进分栏前自动收起可见控制层；更多菜单「查看微博详情」继续走 `openStatusDetail()` 零改动）；改造 `onPause` / `onStop` / `onResume` / `onWindowFocusChanged` / `onConfigurationChanged` 与 `AdaptiveWindow.hasResumedActivity()`，保证分栏时左栏不断流、不暂停、不重建解码器，被应用内覆盖/折叠或按 Home 时安全暂停不漏音，外屏/竖屏/直板机退回全屏详情并返回后自动续播，返回全屏时重置启动防连点锁并禁用分栏态左栏侧滑与沉浸栏跳动。
+  - `adaptive/PlayerChrome.java` 支持分栏窄左栏（如 Fold 8 的 `541×704dp`）：已分栏且 `widthDp >= 420dp` 时保持 3.1 横屏排布，`< 600dp` 自动切换紧凑尺寸（不挤不截断），并在右栏获焦时保持 3 秒自动隐藏与 `VideoGlass` 停帧。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（613,644 字节，SHA-256 `751139DE…A0ABC1F26`），`FoldWindowChecks`（含新增 `Embedding` 与 `PlayerChrome` 边界用例）通过，`dexdump` 核对签名一致，6 个受保护文件未改动；已补充 `scripts/test_foldable.sh` E 组断言。
+- R06 rc.11 D 组（悬浮窗 + 第 28 项）：
+  - 新增 `adaptive/MiniPlayer.java` 接入 `MediaPlayerService` 悬浮窗：仅保留左上「回到视频」（回到播放页不断流续播）与右上「关闭」两枚按钮（无 ±10 秒和中央播放键），配右下角等比缩放区（按钮隐藏时照常可拉）；实现单击显隐、双击暂停/继续（播完双击重播）、按住直接拖动（超 touch slop 才触发，不干扰双击、不自动吸边）与右下角投影等比缩放四种手势；启用 `PixelFormat.TRANSLUCENT` 与 14dp 圆角轮廓裁剪（TextureView 干净裁圆角）；默认宽为屏幕短边 70%、最小 30%、最大 `屏宽 - 32dp` 且受屏高与屏幕边界钳制，位置与大小记忆至 `adaptive_window`（`mini_player_x`、`mini_player_y`、`mini_player_width`），折叠/展开/旋转时经 `onConfigurationChanged` 与 `DisplayListener` 自动夹回新屏幕范围。
+  - 第 28 项修复：移除 `MediaPlayerService` 全部 3 处 `screenOrientation` 硬编码（及 `onCreate` 初始值与延迟 Runnable `oooO0o00.13`），统一改为 `SCREEN_ORIENTATION_UNSPECIFIED (-1)`，开悬浮窗不再锁方向；重构 `MediaPlayerService.O00000Oo` 路由——悬浮窗开着时点别的视频同步释放旧解码器并关闭悬浮窗后正常打开播放页，点同一视频（按微博 `statusId` / `mediaId` / `objectId` / 规范化 URL 判定）直接回到播放页接着播；不动 `oooO0Ooo.51` 与 `player_mini` 高级版判断，不动 `MediaPlayerTouchController`。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（609,564 字节，SHA-256 `03605C3A…FB750D88C`），`FoldWindowChecks`（含新增 `MiniPlayer` 边界单测）通过，`dexdump` 核对签名一致，6 个受保护文件未改动；已补充 `scripts/test_foldable.sh` D 组断言。
+- R06 rc.11 C 组（更多菜单）：
+  - 新增 `adaptive/PlayerMoreSheet.java`：深色磨砂圆角底部弹出卡片（横屏限宽 400dp 居中、展开竖屏限宽 440dp、短屏内部滚动、旋转/折叠动态更新几何尺寸，支持点外部、返回键与下滑关闭）；Android 12+ 通过隔离的 `BlurHelper` 调用 `Window.setBackgroundBlurRadius` 并监听 `WindowManager.addCrossWindowBlurEnabledListener`，在系统关闭模糊（省电、三星「减少透明度和模糊」）、API < 31 或设置关闭「播放器磨砂效果」时自动退回深色半透明。
+  - 「更多」按钮（`MediaPlayerActivity.onMore` 与 `@id/g0` `0x7f0a00f8`）统一改为打开 `PlayerMoreSheet`（不再直接跳转详情，非微博视频不再隐藏 `@id/g0`）；打开时通过 `PlayerChrome.setHoldVisible(true)` 保持控制层不自动隐藏且视频继续播放，关闭后恢复 3 秒自动隐藏计时。
+  - 菜单按方案 3.4 接入 App 已有能力：倍速分段（0.5x / 1x / 1.25x / 1.5x / 2x 对应 0.5/1.0/1.25/1.5/1.9f，经 `o0o0OoO.O00000Oo`、`oOooO.O000000o(F)` 与 `ShareMediaPlayerView.O000Oo0`，换视频自动回 1x）、画质（仅 `O00oOooo()` 多码率时显示，调 `ShareMediaPlayerView.O00000o`）、静音（内核支持，调 `toggleMute` + `PlayerChrome.refreshMute`）、保存视频（`ShareMediaPlayerView.O000O0oO`）、复制视频链接（`hz.O00000o0`）、悬浮窗（原 `@id/ff` 逻辑，不动高级版开关判断）、锁定屏幕（`ShareMediaPlayerView.O000O0oo` 锁触摸与当前方向，经原 `rc.xml` 解锁按钮解锁，并修复 `_n.smali` 在 `playerChrome != null` 时同步显隐控制层且不回漏旧 `@id/w8` 按钮）、查看微博详情（`StatusDetailActivity.O000000o` + `finish()`）。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（595,164 字节，SHA-256 `27FE538B…D8D2C97`），`FoldWindowChecks`（含新增 `PlayerMoreSheet` 用例）通过，`dexdump` 核对签名一致，6 个受保护文件未改动，`PlayerChrome.java` 与 `public.xml` 零改动；已补充 `scripts/test_foldable.sh` C 组断言。
+- R06 rc.11 B 组（磨砂）：
+  - 新增 `adaptive/VideoGlass.java`：全屏播放页界面显示期间以 `CAPTURE_FPS = 15` 从 `TextureView` 复用单张约 1/8 缩略 `Bitmap` 截帧（零每帧分配），API 31+ 通过隔离的 `RenderNode + RenderEffect` 模糊一次后按窗口坐标对齐绘制到所有磨砂按钮与胶囊下层（API < 31 回退复用缓冲纯 Java 盒式模糊），叠加深色半透明与 1px 浅色描边；仅在界面显示时截帧、隐藏立即停止并向 `ShareFold` 输出单行 `glass stop frames=<N> ms=<T>`、暂停时只截一次、进后台与销毁时停止并释放；退回 `SurfaceView` 时走 `PixelCopy`（API 24+），失败或不支持时退回 A 组深色半透明。
+  - 渲染模式单点开关：`VideoGlass.PLAYER_RENDER_MODE = RENDER_MODE_TEXTURE (2)` 显式接入 `MediaPlayerActivity` 与 `MediaPlayerService` 的 `LoOooo0O;->O0000oO`（在 `setPlayer` 前写入、不断流且不影响列表小播放器；回退只需改一处常量为 `RENDER_MODE_SURFACE`）。
+  - `PlayerChrome.applySurface(View)` 单点委托给 `VideoGlass.applySurface(View)`，不改布局与控件；「折叠屏与大屏」设置页（`res/xml/fold_settings.xml` + `SplitPreference`）新增「播放器磨砂效果」（`adaptive_window` 键 `player_glass_effect`，默认开），关闭后返回播放页立即切回固定深色半透明。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（575,796 字节，SHA-256 `DE983823…97E71DE1`），`FoldWindowChecks`（含新增 `VideoGlass` 用例）通过，`dexdump` 核对签名一致，6 个受保护文件未改动；已补充 `scripts/test_foldable.sh` B 组断言。
+- R06 rc.11 A 组（控制界面重做 + 默认隐藏）：
+  - 新增 `adaptive/PlayerChrome.java` 接管全屏播放页控制层，集中 `applySurface(View)` 占位暗灰半透明样式与 1px 浅边（留给 B 组统一替换真磨砂），并预留 `setHoldVisible` / `setMoreClickListener` 给 C 组。
+  - 按窗口实测宽高自适应切换横屏（左上圆形返回、右上单枚胶囊 `[倍速 静音 悬浮窗 更多]`、左下头像作者与单行正文、右下 `[点赞] [详情]` 双胶囊、底部播放键+进度条+`已播 / 总长`）与竖屏（左上返回、右上更多、底部头像作者+2 行正文+双胶囊+通栏进度条+底行操作），并实现竖屏点击正文展开半透明暗幕全文（支持原版 `@`/`#话题#`/链接跳转与返回键/空白收起）。
+  - 打开视频默认全部隐藏（`@id/zy` 默认 `gone`、移除 2000ms `O000Oo00` 延迟与 `dispatchKeyEvent` 强弹、`oOooo00O.externalChrome` 隔离旧底栏），仅单击视频（经原 `MediaPlayerTouchController` → `ShareMediaPlayerView.O0000oo()`）150ms 淡入淡出切换；播放态 3 秒自动隐藏，暂停/拖动/展开全文/弹窗失焦不自动隐藏；播放结束停在最后一帧不自动弹 `r1.xml`，单击后点播放键可从头重播。
+  - 接入原版点赞链路（`Loo00O.O0000oOO` + `LPd.O000000o` + `Loo00ooO` EventBus 同步与失败回滚）；去掉全屏旋转按钮 `@id/a3g` 与 `onCreate` 强制横屏，并在 `Orientation.install` 跳过 `MediaPlayerActivity` 使其跟随手机方向；隐藏主画面锁屏按钮 `@id/w8` 与下载按钮 `@id/g2`（保留底层方法待 C 组接入更多菜单）；侧滑退出时跟随滑动位移平滑淡出。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（564,112 字节，SHA-256 `B4C4F517…BE3477`），`FoldWindowChecks`（含新增 `PlayerChrome` 格式化用例）通过，`dexdump` 核对签名一致，6 个受保护文件与基线逐字节一致；已补充 `scripts/test_foldable.sh` 静态断言。
+
+## 3.9.6-foldable.1-rc.10（2026-11-24）
+
+- 对应反馈：R06 A 组（第 24–27、30 项，本地 `review/R06/R06_fold-fixes.md`，不进仓库）；第 28、31 项视频播放器留待 rc.11，`PerfLog` 临时耗时日志保留至 rc.10 验收后在 rc.11 删除。
+- R06 A1（第 24 项）：`TopBar` 读取抽屉头像时先解包 `LayerDrawable` / `TransitionDrawable` 末层（含防自引用保护），并识别 `if`/`ig`/`ih` 全部三种占位图与 `ColorDrawable`；修复冷启动交叉淡入停在第 0 帧导致侧栏头像发白，登出后正确回退占位图标不残留旧头像。
+- R06 A2（第 25 项）：首页信息流 `Te` 新增 `pendingAutoRefresh` 标志；开启「打开应用后自动刷新」且冷启动时（仅冷启动分支，手动切分组不变），对支持缓存的分组先展示本地缓存，命中后通过 `PullToRefreshLayout.post`（`Te$AutoRefresh`）推迟一帧触发顶部下拉刷新并记录 `feed_req_start`；缓存未命中时清标志走原全屏加载，不重复请求。
+- R06 A3（第 26 项）：评论单图 `hh$O00000o` 在传宽给受保护的 `Lf.O000000o` 前调用 `FeedMedia.clampCommentImageWidth` 夹紧到评论列表可用宽度；`StatusSingleImageView.onMeasure` 非 feed 测量模式追加 `FeedMedia.constrainSingle` / `fitWithin` 等比缩小兜底，适配 42:58 / 50:50 / 58:42 切换及折叠旋转而不修改 `Lf.1` 或全局 `Sy`。
+- R06 A4（第 27、30 项）：`DetailLayout` 左栏 `reader (ScrollView)` 开启 `setClipToPadding(false)` 与 `setFillViewport(true)`，并将左右留白从 `reader` 移至 `article`（`reader` 仅保留底部 80dp）；消除「说点什么吧」胶囊下方白/暗条及左栏左右留白/短内容底部触控死区，视觉排版与 rc.9 一致。
+- 离线验证：重建 `decoded/share_full/classes4.dex`（SHA-256 `004E62C3…C7050B7`），`FoldWindowChecks`（含新增 `FeedMedia.fitWithin` 用例）通过，`dexdump` 核对新增方法签名一致，6 个受保护文件与基线逐字节一致；已补充 `scripts/test_foldable.sh` 断言。
+- 验证（Claude）：A 组由 Gemini（Antigravity CLI）实现，Claude 一次审核通过、无返工；dex 重建与执行方产物逐字节一致，受保护文件（`Hl`、`Hl$O000000o`、`iz`、`WSUtils`、`Lf`、`zA`）与基线逐字节相同；7 个静态测试、FoldWindowChecks、`check_refs`（missing=0）全部通过；未签名构建和最终签名包都在 Android 37 模拟器上通过 ART 类校验（0 错误）。包内版本 3.9.6（925）、`assets/foldable_version.txt` 为 `3.9.6-foldable.1-rc.10`；native 库 18 个与 rc.9 相同。APK 32,148,580 字节；SHA-256 `2991aade…f39f6eb2f`，证书 SHA-256 `4abaeb3c…5bbe75`（与 rc.1–rc.9 相同，可覆盖安装）。验收清单见本地 `review/R06/reports/Share-3.9.6-foldable.1-rc.10.验收清单.md`（不进仓库）。
+
+## 3.9.6-foldable.1-rc.9（2026-11-24）
+
+- R05 A 组，第 12 项。首页每 120 个滑动帧记录一次明显掉帧数，连续三个窗口各超过 12 帧才关闭模糊。顶栏、底部胶囊和分组卡片采样成功时的叠层统一为 135/255。
+- 第 14 项。详情输入胶囊按所在栏采样，快捷评论面板裁取详情窗口快照并在原圆角内模糊。两处跟随「玻璃效果」设置。
+- R05 B 组，第 13 项。网格分组菜单的两个上角贴齐顶栏，左右及底边保留描边，下角为 16dp 圆角。开关菜单时，玻璃、标签和阴影在 250ms 内一起滑动，顶栏上方裁去阴影。
+- R05 C1，第 16 项。详情、设置、消息、搜索、全屏发布和折叠后的个人及话题页顶栏跟随正文底色。状态栏图标随亮度切换，设置占位页使用同一条底线。
+- R05 C2，第 17 项。搜索框和热门标题行随正文底色略微加深或提亮，热搜词和历史记录使用正文前景色。
+- R05 D 组，第 15 项。删除详情分栏拖动条，两栏交界改为 1px 细线（复用信息流分割线色，收起与单页不画），未知比例值回落 `equal`。详情顶栏分栏按钮改用二级页顶栏前景色；全应用「刷新试试」按钮改用评论标签条底色与选中文字色并保留按压 ripple。已补齐 `DetailLayout.refreshBarPalette` 在重绘细线前同步 `MediaFrame.palette`。
+- R05 F 组，第 19 项。新增临时冷启动耗时日志 `PerfLog`（`ShareFold: perf <事件> +<毫秒>`，仅记录脱敏 URL 摘要，**R06 删除**）；首页 `StatusActivity.onCreate` 进入 `Gz.O0000oOo()` 补拉分支时，若本地缓存存在头像 URL 则先只读展示缓存头像，同时保留原网络拉取。首页信息流冷启动与图片缓存键完成静态调查并记录在交付报告（F3 未改代码）。
+- R05 E 组，第 18、20、21 项。设置首页保留 `g.xml` 定义，在创建 Preference 后将「Share高级版」和「分享」设为不可见（不影响防篡改检查）；跳过启动自动检查更新 `xl` 流程、去掉升级说明弹窗和首次 120 秒用户手册延迟弹窗（保留 `showUserGuide1.0` 与 `versionCode` 写入），并移除首页抽屉底部「开通高级版」推广条且清零抽屉底部内边距；内屏 Rail 头像移至左栏底部安全区上方 16dp，矮窗口按「按钮下 8dp → 回到顶部」两级回退，外屏不变。
+- R05 G 组，第 22、23 项。关于页精简为仅显示「检查更新」（浏览器打开本项目 GitHub Releases 页）和「版本号」（从打包写入的 `assets/foldable_version.txt` 读取完整构建版本如 `3.9.6-foldable.1-rc.9`，缺失时回退 `versionName`），「自动下载更新」保持隐藏；移除视频播放器投屏入口并整体删除乐播投屏 SDK（`com/hpplay/`、24 个投屏专用类、`:lelinkps` 组件、`CHANGE_WIFI_MULTICAST_STATE` 权限、`libed25519.so` 及 3 个专属资源）；去掉浏览历史前 3 次自动弹窗及帮助说明里的免费次数文字（保留次数统计与高级版门槛）；删除「更多」页「和阿鸡一起发财」及红包口令处理类；隐藏「微博样式」页的「微博使用卡片风格」与「使用卡片风格的分割线」（保留 XML 与读取逻辑，用户当前设置照常生效）。
+- 验证（Claude）：A–C 组由 Codex、D–G 组由 Gemini（Antigravity CLI）实现，Claude 逐组审核通过；每组 dex 重建与执行方产物逐字节一致，E 组受保护文件（`Hl`、`iz`、`WSUtils`、`Lf`、`zA`）与基线逐字节相同；7 个静态测试和 FoldWindowChecks 全部通过；每组和最终签名包都在 Android 37 模拟器上通过 ART 类校验（0 错误）。包内版本 3.9.6（925）、`assets/foldable_version.txt` 为 `3.9.6-foldable.1-rc.9`；native 库 18 个与原版一致（`libed25519.so` 随投屏 SDK 删除）。APK 32,144,484 字节，比 rc.8 小 475,334 字节；SHA-256 `f67d1bd3…65bc89a6`，证书 SHA-256 `4abaeb3c…5bbe75`（与 rc.1–rc.8 相同，可覆盖安装）。验收清单见本地 `review/R05/reports/Share-3.9.6-foldable.1-rc.9.验收清单.md`（不进仓库）。
+- 待真机验收：磨砂与发评论面板、菜单开关、三种主题下的顶栏、搜索转场、详情细线与配色、设置防篡改回归、冷启动无弹窗、Rail 底部头像、关于页与去投屏、浏览历史和「更多」、开合屏及冷启动日志。
+- 已知问题：rc.9 带有临时冷启动计时日志（logcat 标签 `ShareFold`，不含账号、完整网址或参数值），R06 删除；「Share高级版」「分享」和两项卡片设置是隐藏而不是删除。
+
+## 3.9.6-foldable.1-rc.8（2026-11-23）
+
+rc.7 的返修包，其余内容和 rc.7 相同。
+
+- R04 F1（rc.7 初测 E2 回退）：抽屉背景改为向 DrawerLayout 报告「半透明」，DrawerLayout 不再把抽屉矩形从正文和遮罩里裁掉，右侧圆角外重新显示遮罩色。圆角仍只由一次轮廓裁剪完成。
+- R04 F2（反馈 10）：转发块改为 X 式引用框：底色和卡片相同，1dp 细描边（浅色 12% 黑、深色 16% 白），圆角 12dp（图片仍是 8dp），按压色保留。信息流块内文字和媒体仍对齐正文边线；详情页外框左右各收进原内缩的一半，块内文字位置不变，描边不贴屏幕边和分隔条。
+- 验证（Claude）：本次由 Claude 直接修改（用户要求，Codex 额度用完）；dex 重建逐字节一致，没有改 smali；全部静态测试和 FoldWindowChecks 通过；Android 37 模拟器 ART 类校验 0 错误；包内版本 3.9.6（925）、native 库与原版一致；APK SHA-256 `7c60d3b9…fc36347`，证书 SHA-256 `4abaeb3c…5bbe75`（与 rc.1–rc.7 相同，可覆盖安装）。未做真机初测，由用户直接验收。验收清单见本地 `review/R04/reports/Share-3.9.6-foldable.1-rc.8.验收清单.md`（不进仓库）。
+- 已知问题：同 rc.7；转发块描边框比正文边线左右各宽约 10dp（为保持块内文字和正文对齐），和 X 的「框对齐正文、内容缩进」不同。
+
+## 3.9.6-foldable.1-rc.7（2026-11-23）
+
+- R04 A1（反馈 6、8）：信息流行复用或折叠切换后重新测量时，会校正九宫格、单图、视频、链接卡片和超话标签被原版绑定代码改写的左右边距。
+- R04 A2（反馈 2）：信息流转发块按实际内边距向两侧扩展，引用文字、计数和媒体对齐正文。信息流和详情页共用随主题明暗变化的圆角引用背景。
+- R04 B1（反馈 3、初测 1）：分组卡片在首次绘制前安装玻璃背景，透明外壳关闭默认焦点高亮。
+- R04 B2（反馈 4）：默认分组和我的分组每次打开时按实际网格宽度排为 3–6 列，400dp 卡片通常为四列，保留原胶囊字号和单行省略。
+- R04 C2（反馈 5、初测 2）：评论栏展开时，「说点什么吧」进入原评论输入流程；收起时展开并选中评论。比例或窗口变化后，胶囊在测量之外更新宽度和左右边距。
+- R04 C1（反馈 1、初测 3）：分栏和单页吸顶标签按实际个数等分，首图标对齐评论头像，文字下划线跟随实际文字；窄格先缩小计数，再省去计数。
+- R04 D1（反馈 7、观察 6）：看图缩略条优先显示九宫格缓存，缺图时按信息流图片设置原位补图。当前张加白框，首次打开直接定位，翻页时按需平滑滚动。两端各留 16dp，底部计数增加黑色阴影。
+- R04 E3（反馈 9）：手动跨深浅模式时关闭已开启的「夜间模式跟随系统」，并给出一次短提示。同色系换色及自动切换保留原设置。
+- R04 E1、E2（初测 4、观察 5）：设置占位页使用子页顶栏的实际颜色和高度，提示居中于下方。抽屉封面与背景合成后统一裁剪右侧两个圆角。
+- 验证（Claude）：A–E 逐组审核一次通过；每组 dex 重建逐字节一致，新增 smali 引用逐条核对无缺失，每组和最终签名包都在 Android 37 模拟器上做 ART 类校验（0 错误）；长图规则（`MediaSizes`、SSIV smali）未改动；包内版本 3.9.6（925）、native 库与原版一致；APK SHA-256 `41b9cfd0…91897fc`，证书 SHA-256 `4abaeb3c…5bbe75`（与 rc.1–rc.6 相同，可覆盖安装）。验收清单见本地 `review/R04/reports/Share-3.9.6-foldable.1-rc.7.验收清单.md`（不进仓库）。
+- 已知问题：「更改布局」切换出的列表式分组菜单仍是原版样式；比例或窗口变化后评论胶囊晚一帧更新宽度；B1 首次灰色矩形的归因（默认焦点高亮）和 E2 亮边的归因（浅色底混入）是推断，待真机确认。全部改动待 F1–F6、P1/P2 真机验收。签名和审核记录见 rc.7 报告（本地 `review/R04/reports/Share-3.9.6-foldable.1-rc.7.report.md`，不进仓库）。
+
+## 3.9.6-foldable.1-rc.6（2026-11-23）
+
+- 对应反馈：R03 的 #1–#10 和 rc.5 真机初测 1–6。#2 按用户决定保留原拖柄手感。
+- R03 A2：Activity 的资源配置随窗口调整。AppCompat 差量不再固定窗口尺寸，手动语言包装器只向覆盖配置写入选定语言。
+- R03 A1：设置和私信分栏按启动方 Activity 防连点。两次启动间隔达到 300ms 即可再次打开右栏，单页沿用原锁。
+- R03 A3：首页使用独立的根背景，并在绘制前按实际根视图边界校正，处理退出设置后右半屏露黑。深浅主题与折叠往返待真机验收。
+- R03 B 组：「开启快速拖动」默认关闭，保留已有选择。「显示设置」末尾新增「折叠屏与大屏」分类，分栏时在右栏打开；分栏比例、底栏样式、玻璃效果继续使用原版单选框。设置占位页跟随应用主题，设置顶栏随所在窗口重新取高。
+- B 组验证：FoldWindowChecks、七个静态脚本及未签名打包通过。双栏交互、弹窗边界、主题切换和覆盖安装仍待设备验收。
+- R03 C 组：详情菜单、Esc / C 和操作胶囊按视图类型找到当前详情布局。分栏与单页的转发、评论、赞标签从评论正文左边线排起，图标跟随文字颜色，标签和下划线随计数宽度调整。
+- R03 D3、D2、D4：抽屉右侧两角改用随主题更新的 16dp 圆角背景。信息流绑定时按当前设置恢复原版卡片分割线或主题细线。首页标题靠左，网格分组菜单按当前内容栏定位，使用圆角玻璃、胶囊阴影和不透明回退，窗口变形时关闭。
+- R03 D1：微博头像独占 52dp 列。首页和独立列表保留原有边距，卡片保留左右各 12dp 内缩，正文与媒体右侧再留 16dp。转发块保留内部留白，三个底部操作等宽。「更多」竖点右沿对齐正文右沿，Rail 分组标题对齐正文左沿。宽窗边距充足时，头像列向 640dp 列外延伸。重复绑定仅在分割线设置或主题变化后重设线条样式。
+- R03 E 组：九宫格打开图库时取淡入动画的最终图片层生成缩略图。未加载的格子显示序号，下次刷新时按原图键补图。图片信息显示本组图片所属微博的正文，转发配图显示原微博正文；没有正文时仅显示张数和原图片操作。
+- 验证：已重建 adaptive dex，FoldWindowChecks 和全部七个静态回归脚本通过。未签名 APK 强制打包通过，包内 dex 与重建产物一致，包内版本 3.9.6（925）。
+- 验证（Claude）：A–E 逐组审核通过（B 组设置弹窗限宽返修一次；D1 返修一次，恢复被清零的卡片内缩与正文左右留白）；每组 dex 重建逐字节一致，新增 smali 引用逐条核对无缺失，每组和最终签名包都在 Android 37 模拟器上做 ART 类校验（0 错误）；长图规则（`MediaSizes`、SSIV smali）未改动；包内版本 3.9.6（925）、native 库与原版一致；APK SHA-256 `17a8671e…2cc9a97e`，证书 SHA-256 `4abaeb3c…5bbe75`（与 rc.1–rc.5 相同，可覆盖安装）。本轮未连接 Fold 8，没有 Claude 真机初测；验收清单见 rc.6 验收清单（本地 `review/R03/reports/Share-3.9.6-foldable.1-rc.6.验收清单.md`，不进仓库）。
+- 已知问题：「更改布局」切换出的列表式分组菜单仍是原版样式；窄窗口正文比 rc.5 窄 52dp（头像独占一列）；只有信息流单图、九宫格入口进入图库时信息面板带正文；源图已回收且没有缓存时缩略格保留序号。全部改动待 F1–F6、P1/P2 真机验收，重点是折叠后的资源配置、首页半黑、信息流白边手势与各类卡片对齐、图库逐格补图。签名和审核记录见 rc.6 报告（本地 `review/R03/reports/Share-3.9.6-foldable.1-rc.6.report.md`，不进仓库）。
+- 仓库（不影响 APK）：目录调整（2026-11-23）：每轮修正的过程材料改为按轮次放在本地 `review/R{NN}/`（真机反馈、本轮总结、Codex 修改指示、交付报告和验收清单、Codex 日志、审核构建输出、真机 logcat 与截图），Claude 的审核脚本放在 `review/tools/`。`review/` 整个目录加入 `.gitignore`，不进 GitHub。原 `docs/feedback/`、`docs/images/bugs/`、`output/instructions/`、`output/logs/` 以及 `output/release/` 里的报告已移入；`output/release/` 只放 APK。AGENTS.md、VERSIONING、CODEX_WORKFLOW、README、CONTEXT 里的路径同步更新，指向 `review/` 的链接改为文字说明。
+- 仓库（不影响 APK）：`signing/`（keystore 与签名说明）加入 `.gitignore` 并移出暂存，只保存在本机；下一次提交会把旧的 `artifacts/` 签名文件从仓库当前版本中删除（Git 历史里仍有，见 R03 总结）。
+
+## 3.9.6-foldable.1-rc.5（2026-11-22）
+
+- 对应反馈：R02，见 修改指示（本地 `review/R02/R02_fold-polish.md`，不进仓库）。
+- 修复：按当前窗口切换导航、重排详情和编辑框。宽窗标签最小宽度恢复为 72dp，详情操作栏随正文居中；设置分栏子页关闭时保留左栏。快速评论使用半透明窗口和 20% 遮罩。信息流分割线、媒体圆角与细框跟随主题。普通图库图片可缩回整图。
+- 变更：屏幕方向增加「跟随系统」。首页上下玻璃栏、Rail 头像与抽屉随窗口更新。详情比例在顶栏循环切换，收起和展开共用一个按钮；三个设置弹窗复用原版主题，宽窗设置和私信固定均分。图库右下角「图片信息」「缩略图」玻璃按钮为 **试行（#18）**，多图缩略条在按钮上方。
+- 设置兼容：普通分割线使用 1px 主题色，开启「使用卡片风格的分割线」时恢复原版图案和高度。「点击图片返回」默认开启，普通图单击返回，长图窄窗返回、宽窗切换控件；关闭时两种图片均可单击切换控件。
+- 验证：FoldWindowChecks、全部七项静态回归和未签名打包。待测设备为 Galaxy Z Fold 8（Android 17，F1–F6）和 OnePlus 12（Android 16，P1/P2）。
+- 验证（Claude）：A–D 四组逐组审核通过（D 组返修一次，恢复两项被绕过的原版设置）；每组 dex 重建逐字节一致，新增 smali 引用逐条核对无缺失；签名包内全部 dex 与 Android 37 模拟器 ART 类校验（0 错误）的构建逐个相同；长图规则（`MediaSizes`、SSIV smali）未改动；包内版本 3.9.6（925）、native 库与原版一致；APK SHA-256 `d39de0ca…ea20a988d`，证书 SHA-256 `4abaeb3c…5bbe75`。Fold 8 内屏横屏初测：设置左栏只能打开一次（#14，原版防连点锁在分栏下不复位）、详情顶栏比例 / 收起图标没有出现（`a_r` id 重名）、卡片模式下分割线仍看不见（#16）、设置占位页纯黑、缩略图条只有占位色、信息面板没有正文，详见报告「Claude 真机初测」；验收清单见 rc.5 验收清单（本地 `review/R02/reports/Share-3.9.6-foldable.1-rc.5.验收清单.md`，不进仓库）。
+- 已知问题：厂商窗口日志、图库手势、边框像素与滑动帧率待实测；热门页重复标签的原版表现待对照。签名和设备记录见 rc.5 报告（本地 `review/R02/reports/Share-3.9.6-foldable.1-rc.5.report.md`，不进仓库）。
+
+## 3.9.6-foldable.1-rc.4（2026-11-22）
+
+- R01 C 组。各尺寸窗口均按信息流容器宽度排图，普通手机也使用新尺寸表。单张竖图完整显示，长图从顶部预览，多图按张数分两列或三列。
+- 图库区分整图最小缩放与长图默认铺宽。开合后重新计算缩放，保留当前页及原图阅读中心。内屏单击切换控件，外屏与手机单击关闭。
+- 视频卡片按窗口高度约束竖片，播放页居中完整显示并为控件避让系统栏。私信图片气泡随会话容器改宽。
+- D1 为六个登录及账号页面适配宽窗口。表单最大 480dp，网页授权页最大 600dp，原生表单居中，键盘弹出后可滚动。
+- FoldWindowChecks 和七项静态回归通过。签名与真机验收待完成，Fold 8 需在内屏横屏、内屏竖屏和外屏各完成一次登录。rc.4 交付报告（本地 `review/R01/reports/Share-3.9.6-foldable.1-rc.4.report.md`，不进仓库）
+- 验证（Claude）：dex 重建逐字节一致；Android 37 模拟器 ART 类校验 0 错误；新增 smali 引用逐条核对无缺失；包内版本 3.9.6（925）、native 库与原版一致；APK SHA-256 `04566403…e15d7eab`，证书 SHA-256 `4abaeb3c…5bbe75`。尚未真机验证。
+- 已知问题：sina 卡片页的图片不再按焦点裁剪，长图解码尺寸变大；图库单击关闭比原来晚约 0.3 秒；登录表单在开合时会被重新挂载，输入焦点待真机确认。
+
+## 3.9.6-foldable.1-rc.3（2026-11-21）
+
+- R01 A+B。Fold 外屏默认使用玻璃胶囊，普通手机默认使用 X 通栏。设置首页可切换底栏样式和玻璃效果。
+- 首页顶栏复用抽屉头像和分组菜单。内屏 Rail 使用微博、消息、热门、搜索四个图标，发布入口位于内容区右下角。
+- 验证范围为静态回归、窗口边界和未签名打包。Fold 8、OnePlus 12 的交互与滑动帧率待真机验收。
+- 审核修复：首页消息提醒挂钩读取了类型不一致的寄存器，会被 ART 校验器拒绝，导致首页无法打开。已改为直接比较资源 ID，并在 Android 37 模拟器上用 `cmd package compile -m verify -f` 确认校验错误为 0（rc.1、rc.2 同样为 0）。
+- 验证：dex 重建逐字节一致；7 项静态检查和 FoldWindowChecks 通过；包内版本 3.9.6（925）、native 库与原版一致；APK SHA-256 `f34fa3ec…fd32b6d2`，证书 SHA-256 `4abaeb3c…5bbe75`。尚未真机验证。
+- 已知问题：原 App 控制顶栏是否随滚动隐藏的设置不再生效（现在固定为滚动隐藏）；dex 因 Kotlin 协程增大一倍，冷启动影响待测。
+
+## 3.9.6-foldable.1-rc.2（2026-11-21）
+
+- 本版只含 R01 A 组。首页按最小宽度切换导航，开合和旋转时重新测量页面，图库保留缩放中心。
+- 首页使用全宽信息流。宽窗口中的正文与评论可调整比例、收起和再次展开。设置首页新增「折叠屏与大屏 → 分栏比例」。
+- 设置及子页改为全窗口显示，保留私信分屏。连续开合、设置返回和手机端回归待真机验证。
+- 构建：`scripts/build_signed.sh` 兼容 Windows 的 Git Bash（自动使用 `apksigner.bat`），签名密码改为通过 `env:` 传给 apksigner，不再出现在命令行上。
+- 验证：静态检查 7 项和 FoldWindowChecks 通过；包内版本 3.9.6（925）、native 库与原版一致；APK SHA-256 `b8ccfc91…7dce00a512`，证书 SHA-256 `4abaeb3c…5bbe75`。尚未真机验证。
+- 已知问题：Fold 8 外屏打开详情页时固定使用 b7 样式，可能和原 App 的"详情页样式"设置不一致；B–D 组（导航外观、图片视频、登录页）留到 rc.3。
+
+## 2026-11-21 仓库整理（不影响 APK）
+
+- 目录调整：设计文档、版本规则、真机反馈和图片移到 `docs/`；APK 与验收清单移到 `output/release/`；给 Codex 的修改指示放在 `output/instructions/`；keystore 与签名说明移到 `signing/`；README 截图移到 `docs/images/readme/`。
+- 新增 `AGENTS.md`（编码代理入口说明）、`docs/VERSIONING.md`（版本号与产物命名规则）、`review/R01/R01_fold-debug.md`（R01 真机反馈的修改指示）。
+- `scripts/build_signed.sh` 改为从 `signing/` 读取 keystore，按 `SHARE_BUILD_VERSION` 输出 `output/release/Share-<版本>.apk`，同名文件存在时拒绝覆盖。
+- 首个折叠屏测试包 `artifacts/Share_foldable.apk` 按新规则更名为 `output/release/Share-3.9.6-foldable.1-rc.1.apk`，内容未变。
+
 ## 2026-08-09
 
 - 热搜结果页“和当前人数一起讨论”底栏复用正文评论页的悬浮胶囊：48dp 高、24dp 圆角、88% 主题表面、左右 16dp 边距，并保留原讨论 / 分享 / 快捷操作。

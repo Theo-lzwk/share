@@ -1333,65 +1333,17 @@
 .end method
 
 .method public static O0000O0o()I
-    .locals 4
+    .locals 2
 
     invoke-static {}, LoOoOO000;->O0000OOo()Ljava/lang/String;
 
     move-result-object v0
 
-    invoke-virtual {v0}, Ljava/lang/String;->hashCode()I
+    const/4 v1, 0x0
 
-    move-result v1
-
-    const/16 v2, 0x31
-
-    const/4 v3, 0x1
-
-    if-eq v1, v2, :cond_1
-
-    const/16 v2, 0x32
-
-    if-eq v1, v2, :cond_0
-
-    goto :goto_0
-
-    :cond_0
-    const-string v1, "2"
-
-    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    invoke-static {v0, v1, v1, v1}, Lcom/hengye/share/ui/adaptive/Orientation;->request(Ljava/lang/String;IZZ)I
 
     move-result v0
-
-    if-eqz v0, :cond_2
-
-    const/4 v0, 0x0
-
-    goto :goto_1
-
-    :cond_1
-    const-string v1, "1"
-
-    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v0
-
-    if-eqz v0, :cond_2
-
-    const/4 v0, 0x1
-
-    goto :goto_1
-
-    :cond_2
-    :goto_0
-    const/4 v0, -0x1
-
-    :goto_1
-    if-eqz v0, :cond_3
-
-    return v3
-
-    :cond_3
-    const/4 v0, 0x6
 
     return v0
 .end method
@@ -1407,24 +1359,15 @@
 .end method
 
 .method public static O0000OOo()Ljava/lang/String;
-    .locals 2
+    .locals 1
 
-    sget-object v0, LoOoOO000;->O00000oO:Ljava/lang/String;
-
-    if-nez v0, :cond_0
-
-    const-string v0, "orientation_new"
-
-    const-string v1, "1"
-
-    invoke-static {v0, v1}, LoOoOO000;->O000000o(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {}, LoOoo00o0;->O000000o()Landroid/app/Application;
 
     move-result-object v0
 
-    sput-object v0, LoOoOO000;->O00000oO:Ljava/lang/String;
+    invoke-static {v0}, Lcom/hengye/share/ui/adaptive/Orientation;->preference(Landroid/content/Context;)Ljava/lang/String;
 
-    :cond_0
-    sget-object v0, LoOoOO000;->O00000oO:Ljava/lang/String;
+    move-result-object v0
 
     return-object v0
 .end method
@@ -1536,6 +1479,22 @@
     invoke-static {}, LoOoOO000;->O0000OOo()Ljava/lang/String;
 
     move-result-object v1
+
+    const-string v2, "0"
+
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :legacy_dimensions
+
+    invoke-static {}, LoOoo0OOo;->O0000Oo()I
+
+    move-result v2
+
+    return v2
+
+    :legacy_dimensions
 
     invoke-virtual {v1}, Ljava/lang/String;->hashCode()I
 
@@ -1663,6 +1622,22 @@
     invoke-static {}, LoOoOO000;->O0000OOo()Ljava/lang/String;
 
     move-result-object v1
+
+    const-string v2, "0"
+
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :legacy_dimensions
+
+    invoke-static {}, LoOoo0OOo;->O0000OoO()I
+
+    move-result v2
+
+    return v2
+
+    :legacy_dimensions
 
     invoke-virtual {v1}, Ljava/lang/String;->hashCode()I
 

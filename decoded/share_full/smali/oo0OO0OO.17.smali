@@ -28,25 +28,17 @@
 
 # virtual methods
 .method public accept(Ljava/lang/Object;)V
-    .locals 2
+    .locals 1
 
     check-cast p1, Ljava/lang/Boolean;
 
     invoke-static {}, LoOoooOOo;->O000000o()V
 
-    const/4 p1, 0x0
+    new-instance v0, Lul;
 
-    new-array v0, p1, [Ljava/lang/Object;
+    invoke-direct {v0}, Lul;-><init>()V
 
-    new-instance v0, Lxl;
-
-    new-instance v1, Lul;
-
-    invoke-direct {v1}, Lul;-><init>()V
-
-    invoke-direct {v0, v1, p1}, Lxl;-><init>(Lnl;Z)V
-
-    invoke-virtual {v0}, Lxl;->O00000o0()V
+    invoke-virtual {v0}, Lul;->O00000Oo()V
 
     return-void
 .end method

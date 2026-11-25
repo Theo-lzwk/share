@@ -80,9 +80,12 @@
 
     iput-boolean p1, p0, Lcom/hengye/share/module/video/view/MediaPlayerItemView;->O000OoO:Z
 
-    const/4 p2, 0x1
+    const/4 p2, 0x0
 
     invoke-virtual {p0, p2}, LoOooo0O;->setAspectRatio(I)V
+    invoke-virtual {p0}, LoOooo0O;->getMediaContentFrameLayout()Lcom/hengye/share/common/media/player/ui/RatioFrameLayout;
+    move-result-object p3
+    invoke-virtual {p3,p2}, Lcom/hengye/share/common/media/player/ui/RatioFrameLayout;->setResizeMode(I)V
 
     iget-object p2, p0, LoOooo0O;->O00000o:Landroid/widget/ImageView;
 
@@ -92,7 +95,7 @@
 
     iget-object p2, p0, Lcom/hengye/share/module/video/view/MediaPlayerItemView;->O000Oo0:Lcom/hengye/share/ui/widget/image/StatusImageView;
 
-    sget-object p3, Landroid/widget/ImageView$ScaleType;->CENTER_CROP:Landroid/widget/ImageView$ScaleType;
+    sget-object p3, Landroid/widget/ImageView$ScaleType;->FIT_CENTER:Landroid/widget/ImageView$ScaleType;
 
     invoke-virtual {p2, p3}, Landroid/widget/ImageView;->setScaleType(Landroid/widget/ImageView$ScaleType;)V
 
@@ -309,6 +312,30 @@
 
 
 # virtual methods
+.method public O000000o(IIII)V
+    .locals 3
+    invoke-super {p0,p1,p2,p3,p4}, LoOooo0O;->O000000o(IIII)V
+    invoke-virtual {p0}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+    move-result-object v0
+    instance-of v1,v0,Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;
+    if-eqz v1,:done
+    if-lez p1,:done
+    if-lez p2,:done
+    check-cast v0,Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;
+    int-to-float v1,p1
+    int-to-float v2,p2
+    div-float/2addr v1,v2
+    if-lez p3,:aspect
+    if-lez p4,:aspect
+    int-to-float v2,p3
+    mul-float/2addr v1,v2
+    int-to-float v2,p4
+    div-float/2addr v1,v2
+    :aspect
+    invoke-virtual {v0,v1}, Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;->setAspectRatio(F)V
+    :done
+    return-void
+.end method
 .method public O000000o(Loo00O;Ljava/lang/String;Loo00oOoO;)Lcom/hengye/share/module/video/view/MediaPlayerItemView;
     .locals 2
 
@@ -859,6 +886,15 @@
     return-void
 
     :cond_2
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/Embedding;->suppressInlineAutoPlay(Landroid/view/View;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_allow_autoplay
+
+    return-void
+
+    :cond_allow_autoplay
     invoke-static {}, LoOooOO0o;->O00000Oo()LoOooOO0o;
 
     move-result-object v0

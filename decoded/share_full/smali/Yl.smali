@@ -2,6 +2,7 @@
 .super LoOo0ooOO;
 
 # interfaces
+.implements Lcom/hengye/share/ui/adaptive/GalleryLayout$Pages;
 .implements Landroid/view/View$OnLongClickListener;
 
 
@@ -15,6 +16,9 @@
 
 # instance fields
 .field public O000o:Z
+
+.field private galleryCaption:Ljava/lang/String;
+.field private thumbnailBuilder:LMA;
 
 .field public O000o0O:Landroid/widget/TextView;
 
@@ -354,6 +358,13 @@
     iget p2, p0, LYl;->O000o0OO:I
 
     invoke-virtual {p1, p2}, Landroidx/viewpager/widget/ViewPager;->setCurrentItem(I)V
+    invoke-virtual {p1}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+    move-result-object v0
+    instance-of v1, v0, Lcom/hengye/share/ui/adaptive/GalleryLayout;
+    if-eqz v1, :gallery_ready
+    check-cast v0, Lcom/hengye/share/ui/adaptive/GalleryLayout;
+    invoke-virtual {v0, p0}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->bind(Lcom/hengye/share/ui/adaptive/GalleryLayout$Pages;)V
+    :gallery_ready
 
     invoke-virtual {p0}, LoOo00;->O000Oo0()LOO0OOO;
 
@@ -384,11 +395,15 @@
 .end method
 
 .method public O00000Oo(I)V
-    .locals 0
+    .locals 1
 
     iput p1, p0, LoOo0ooOO;->O000o0:I
 
     invoke-virtual {p0, p1}, LYl;->O0000o(I)V
+
+    invoke-virtual {p0}, LoOo0ooOO;->O00OoOO0()Landroidx/viewpager/widget/ViewPager;
+    move-result-object v0
+    invoke-static {v0, p1}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->pageChanged(Landroid/view/View;I)V
 
     return-void
 .end method
@@ -412,6 +427,12 @@
     if-eqz p1, :cond_0
 
     invoke-virtual {p1}, LOo0OO0;->O00000Oo()V
+
+    # The reported count may already include pages whose keys have only just arrived.
+    invoke-virtual {p0}, LoOo0ooOO;->O00OoOO0()Landroidx/viewpager/widget/ViewPager;
+    move-result-object p1
+    if-eqz p1, :cond_0
+    invoke-virtual {p1}, Landroid/view/View;->requestLayout()V
 
     :cond_0
     return-void
@@ -482,6 +503,25 @@
 
 .method public O0000o0(Landroid/os/Bundle;)V
     .locals 2
+
+    const-string v0, "img_caption"
+    invoke-virtual {p1, v0}, Landroid/os/Bundle;->getString(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    if-nez v0, :have_caption
+    const-string v0, "img_status"
+    invoke-virtual {p1, v0}, Landroid/os/Bundle;->getParcelable(Ljava/lang/String;)Landroid/os/Parcelable;
+    move-result-object v0
+    check-cast v0, Loo00O;
+    if-eqz v0, :empty_caption
+    invoke-virtual {v0}, Loo00O;->getContent()Ljava/lang/String;
+    move-result-object v0
+    goto :have_caption
+    :empty_caption
+    const/4 v0, 0
+    :have_caption
+    invoke-static {v0}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->plainCaption(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    iput-object v0, p0, LYl;->galleryCaption:Ljava/lang/String;
 
     const-string v0, "img_paths"
 
@@ -957,4 +997,105 @@
 
     :catch_0
     return v1
+.end method
+
+.method public selectImage(I)V
+    .locals 1
+    invoke-virtual {p0}, LoOo0ooOO;->O00OoOO0()Landroidx/viewpager/widget/ViewPager;
+    move-result-object v0
+    invoke-virtual {v0, p1}, Landroidx/viewpager/widget/ViewPager;->setCurrentItem(I)V
+    return-void
+.end method
+
+.method public imageKey(I)Ljava/lang/String;
+    .locals 1
+    iget-object v0, p0, LYl;->O000o0Oo:Ljava/util/ArrayList;
+    invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
+    move-result v0
+    if-ge p1, v0, :missing
+    invoke-virtual {p0, p1}, LYl;->O0000o0(I)LPl;
+    move-result-object v0
+    if-eqz v0, :missing
+    invoke-virtual {v0}, LPl;->O0000O0o()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+    :missing
+    const/4 v0, 0
+    return-object v0
+.end method
+
+.method public loadThumbnail(ILandroid/widget/ImageView;)Z
+    .locals 4
+    invoke-virtual {p0, p1}, LYl;->imageKey(I)Ljava/lang/String;
+    move-result-object v0
+    invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+    move-result v1
+    if-nez v1, :skip
+
+    invoke-static {v0}, LgA;->O0000O0o(Ljava/lang/String;)Z
+    move-result v1
+    if-eqz v1, :local
+    # Normal feed-photo permission (forceShow=false, commentPhoto=false).
+    invoke-static {}, L_b;->O00OOOo()Z
+    move-result v1
+    if-eqz v1, :skip
+    invoke-virtual {p0, p1}, LYl;->O0000o0(I)LPl;
+    move-result-object v1
+    invoke-virtual {v1}, LPl;->O00000o0()Ljava/lang/String;
+    move-result-object v1
+    invoke-static {v0, v1}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->originalTier(Ljava/lang/String;Ljava/lang/String;)Z
+    move-result v1
+    if-eqz v1, :http
+    sget-object v1, LUB;->O000000o:Ljava/lang/String;
+    invoke-static {v0, v1}, LUB;->O000000o(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/GalleryLayout;->isThumbnailTier(Ljava/lang/String;)Z
+    move-result v2
+    if-eqz v2, :skip
+    move-object v0, v1
+
+    :http
+    new-instance v2, LiB;
+    invoke-direct {v2, v0}, LiB;-><init>(Ljava/lang/String;)V
+    goto :request
+    :local
+    invoke-static {v0}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
+    move-result-object v2
+    :request
+    iget-object v1, p0, LYl;->thumbnailBuilder:LMA;
+    if-nez v1, :ready
+    new-instance v1, LMA;
+    invoke-direct {v1}, LMA;-><init>()V
+    invoke-virtual {v1, p0}, LMA;->O000000o(LoOo00;)LMA;
+    iput-object v1, p0, LYl;->thumbnailBuilder:LMA;
+    :ready
+    invoke-virtual {v1}, LMA;->O000000o()LaB;
+    move-result-object v1
+    const/4 v3, 0x0
+    invoke-virtual {v1, v3}, LaB;->O000000o(Landroid/graphics/drawable/Drawable;)LaB;
+    move-result-object v1
+    invoke-virtual {v1, v2}, LaB;->O000000o(Ljava/lang/Object;)LaB;
+    move-result-object v1
+    invoke-virtual {v1, p2}, Lo00o0o;->O000000o(Landroid/widget/ImageView;)Lo0OOOoO0;
+    const/4 v0, 0x1
+    return v0
+    :skip
+    const/4 v0, 0x0
+    return v0
+.end method
+
+.method public clearThumbnail(Landroid/widget/ImageView;)V
+    .locals 1
+    iget-object v0, p0, LYl;->thumbnailBuilder:LMA;
+    if-eqz v0, :done
+    iget-object v0, v0, LMA;->O000000o:LbB;
+    invoke-virtual {v0, p1}, Lo00o0oO;->O000000o(Landroid/view/View;)V
+    :done
+    return-void
+.end method
+
+.method public caption()Ljava/lang/String;
+    .locals 1
+    iget-object v0, p0, LYl;->galleryCaption:Ljava/lang/String;
+    return-object v0
 .end method

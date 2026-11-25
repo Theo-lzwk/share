@@ -68,18 +68,6 @@
     goto/16 :goto_2
 
     :cond_1
-    const v0, 0x7f0a0134
-
-    if-ne p1, v0, :cond_2
-
-    iget-object p1, p0, LoooO0Ooo;->O000000o:Lcom/hengye/share/module/media/MediaPlayerService;
-
-    iget-object p1, p1, Lcom/hengye/share/module/media/MediaPlayerService;->O0000o:Lcom/hengye/share/module/video/view/ShareMediaPlayerView;
-
-    invoke-virtual {p1}, Lcom/hengye/share/module/video/view/ShareMediaPlayerView;->O000OO00()V
-
-    goto/16 :goto_2
-
     :cond_2
     const v0, 0x7f0a00f8
 

@@ -1650,32 +1650,6 @@
     iput v6, v3, Landroid/content/res/Configuration;->navigationHidden:I
 
     :cond_e
-    iget v4, v2, Landroid/content/res/Configuration;->orientation:I
-
-    iget v6, v5, Landroid/content/res/Configuration;->orientation:I
-
-    if-eq v4, v6, :cond_f
-
-    iput v6, v3, Landroid/content/res/Configuration;->orientation:I
-
-    :cond_f
-    iget v4, v2, Landroid/content/res/Configuration;->screenLayout:I
-
-    and-int/lit8 v4, v4, 0xf
-
-    iget v6, v5, Landroid/content/res/Configuration;->screenLayout:I
-
-    and-int/lit8 v6, v6, 0xf
-
-    if-eq v4, v6, :cond_10
-
-    iget v4, v3, Landroid/content/res/Configuration;->screenLayout:I
-
-    or-int/2addr v4, v6
-
-    iput v4, v3, Landroid/content/res/Configuration;->screenLayout:I
-
-    :cond_10
     iget v4, v2, Landroid/content/res/Configuration;->screenLayout:I
 
     and-int/lit16 v4, v4, 0xc0
@@ -1693,23 +1667,6 @@
     iput v4, v3, Landroid/content/res/Configuration;->screenLayout:I
 
     :cond_11
-    iget v4, v2, Landroid/content/res/Configuration;->screenLayout:I
-
-    and-int/lit8 v4, v4, 0x30
-
-    iget v6, v5, Landroid/content/res/Configuration;->screenLayout:I
-
-    and-int/lit8 v6, v6, 0x30
-
-    if-eq v4, v6, :cond_12
-
-    iget v4, v3, Landroid/content/res/Configuration;->screenLayout:I
-
-    or-int/2addr v4, v6
-
-    iput v4, v3, Landroid/content/res/Configuration;->screenLayout:I
-
-    :cond_12
     iget v4, v2, Landroid/content/res/Configuration;->screenLayout:I
 
     and-int/lit16 v4, v4, 0x300
@@ -1801,33 +1758,6 @@
     iput v4, v3, Landroid/content/res/Configuration;->uiMode:I
 
     :cond_17
-    iget v4, v2, Landroid/content/res/Configuration;->screenWidthDp:I
-
-    iget v6, v5, Landroid/content/res/Configuration;->screenWidthDp:I
-
-    if-eq v4, v6, :cond_18
-
-    iput v6, v3, Landroid/content/res/Configuration;->screenWidthDp:I
-
-    :cond_18
-    iget v4, v2, Landroid/content/res/Configuration;->screenHeightDp:I
-
-    iget v6, v5, Landroid/content/res/Configuration;->screenHeightDp:I
-
-    if-eq v4, v6, :cond_19
-
-    iput v6, v3, Landroid/content/res/Configuration;->screenHeightDp:I
-
-    :cond_19
-    iget v4, v2, Landroid/content/res/Configuration;->smallestScreenWidthDp:I
-
-    iget v6, v5, Landroid/content/res/Configuration;->smallestScreenWidthDp:I
-
-    if-eq v4, v6, :cond_1a
-
-    iput v6, v3, Landroid/content/res/Configuration;->smallestScreenWidthDp:I
-
-    :cond_1a
     sget v4, Landroid/os/Build$VERSION;->SDK_INT:I
 
     iget v2, v2, Landroid/content/res/Configuration;->densityDpi:I

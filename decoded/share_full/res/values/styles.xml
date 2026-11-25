@@ -2147,7 +2147,7 @@
         <item name="android:textAppearance">?android:textAppearanceListItemSecondary</item>
     </style>
     <style name="i5">
-        <item name="android:scrollbars">vertical</item>
+        <item name="android:scrollbars">none</item>
         <item name="eg">@style/hh</item>
         <item name="ji">@style/hl</item>
         <item name="k9">@style/hn</item>
@@ -4401,5 +4401,10 @@
         <item name="android:background">@drawable/cx</item>
         <item name="android:layout_width">@dimen/gm</item>
         <item name="android:layout_height">fill_parent</item>
+    </style>
+    <style name="FoldPublishTheme" parent="@style/jc">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
     </style>
 </resources>

@@ -3,13 +3,10 @@
 
 
 # static fields
-.field public static O000000o:Landroid/util/DisplayMetrics; = null
-
 .field public static O00000Oo:Landroid/util/DisplayMetrics; = null
 
 .field public static O00000o:Ljava/lang/String; = null
 
-.field public static O00000o0:F = -1.0f
 
 
 # direct methods
@@ -251,14 +248,6 @@
 
     mul-float p0, p0, v0
 
-    sget v1, LaQ;->O00000o0:F
-
-    const/4 v2, 0x0
-
-    cmpg-float v1, v1, v2
-
-    if-gtz v1, :cond_0
-
     invoke-static {}, LaQ;->O00000o()Landroid/util/DisplayMetrics;
 
     move-result-object v1
@@ -273,12 +262,7 @@
 
     div-float/2addr v1, v0
 
-    sput v1, LaQ;->O00000o0:F
-
-    :cond_0
-    sget v0, LaQ;->O00000o0:F
-
-    mul-float p0, p0, v0
+    mul-float p0, p0, v1
 
     float-to-int p0, p0
 
@@ -373,10 +357,6 @@
 .method public static O00000o()Landroid/util/DisplayMetrics;
     .locals 1
 
-    sget-object v0, LaQ;->O000000o:Landroid/util/DisplayMetrics;
-
-    if-nez v0, :cond_0
-
     invoke-static {}, LoOoo00o0;->O000000o()Landroid/app/Application;
 
     move-result-object v0
@@ -388,11 +368,6 @@
     invoke-virtual {v0}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
 
     move-result-object v0
-
-    sput-object v0, LaQ;->O000000o:Landroid/util/DisplayMetrics;
-
-    :cond_0
-    sget-object v0, LaQ;->O000000o:Landroid/util/DisplayMetrics;
 
     return-object v0
 .end method

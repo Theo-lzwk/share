@@ -1048,7 +1048,7 @@
 .end method
 
 .method public O00000o0()V
-    .locals 1
+    .locals 2
 
     invoke-virtual {p0}, LoOoOo000;->O000000o()LO000o;
 
@@ -1056,6 +1056,11 @@
 
     :try_start_0
     invoke-virtual {v0}, Landroid/app/Dialog;->show()V
+    iget-object v1, p0, LoOoOo000;->O00000oO:LoOoOo000$O000000o;
+    iget-object v1, v1, LoOoOo000$O000000o;->O0000OOo:[Ljava/lang/CharSequence;
+    if-eqz v1, :choice_placed
+    invoke-static {v0}, Lcom/hengye/share/ui/adaptive/ChoicePopup;->place(Landroid/app/Dialog;)V
+    :choice_placed
     :try_end_0
     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
 

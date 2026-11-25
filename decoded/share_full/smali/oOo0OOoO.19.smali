@@ -668,7 +668,7 @@
 .end method
 
 .method public O000oOOO()V
-    .locals 2
+    .locals 1
 
     invoke-virtual {p0}, LoOo0OOoO;->O000oO0o()Z
 
@@ -676,48 +676,9 @@
 
     if-eqz v0, :cond_2
 
-    sget-boolean v0, LoOo0OOoO;->O0000oOO:Z
-
-    if-nez v0, :cond_0
-
-    const/4 v0, 0x1
-
-    sput-boolean v0, LoOo0OOoO;->O0000oOO:Z
-
-    invoke-static {}, LoOoOO000;->O0000O0o()I
-
-    move-result v0
-
-    sput v0, LoOo0OOoO;->O0000oOo:I
-
-    :cond_0
-    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
-
-    const/16 v1, 0x1a
-
-    if-ne v0, v1, :cond_1
-
-    invoke-virtual {p0}, Landroid/app/Activity;->getRequestedOrientation()I
-
-    move-result v0
-
-    const/4 v1, 0x3
-
-    if-eq v0, v1, :cond_2
-
-    sget v0, LoOo0OOoO;->O0000oOo:I
-
-    invoke-virtual {p0, v0}, Landroid/app/Activity;->setRequestedOrientation(I)V
-
-    goto :goto_0
-
-    :cond_1
-    sget v0, LoOo0OOoO;->O0000oOo:I
-
-    invoke-virtual {p0, v0}, Landroid/app/Activity;->setRequestedOrientation(I)V
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/Orientation;->install(Landroid/app/Activity;)V
 
     :cond_2
-    :goto_0
     return-void
 .end method
 
@@ -1085,6 +1046,10 @@
     .end annotation
 
     iget-boolean v0, p0, LoOo0OOoO;->O0000ooO:Z
+
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/Embedding;->allowLaunch(Landroid/app/Activity;Z)Z
+
+    move-result v0
 
     if-eqz v0, :cond_0
 

@@ -13,15 +13,6 @@
 # static fields
 .field public static final O000000o:Ljava/lang/String; = "oOOO0o0"
 
-.field public static O00000Oo:Ljava/util/ArrayList;
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "Ljava/util/ArrayList<",
-            "Landroid/util/Size;",
-            ">;"
-        }
-    .end annotation
-.end field
 
 .field public static final O00000o0:Ljava/util/List;
     .annotation system Ldalvik/annotation/Signature;
@@ -900,18 +891,10 @@
 
     iget v3, v2, Landroid/util/DisplayMetrics;->widthPixels:I
 
-    sget-object v4, LoOOO0o0;->O00000Oo:Ljava/util/ArrayList;
-
-    if-eqz v4, :cond_7
-
-    goto :goto_4
-
-    :cond_7
     new-instance v4, Ljava/util/ArrayList;
 
     invoke-direct {v4}, Ljava/util/ArrayList;-><init>()V
 
-    sput-object v4, LoOOO0o0;->O00000Oo:Ljava/util/ArrayList;
 
     invoke-virtual {v1}, Landroid/view/Display;->getSupportedModes()[Landroid/view/Display$Mode;
 
@@ -919,16 +902,16 @@
 
     if-eqz v1, :cond_8
 
-    array-length v4, v1
 
     const/4 v5, 0x0
 
     :goto_3
-    if-ge v5, v4, :cond_8
+    array-length v9, v1
+    if-ge v5, v9, :cond_8
 
     aget-object v9, v1, v5
 
-    sget-object v10, LoOOO0o0;->O00000Oo:Ljava/util/ArrayList;
+    move-object v10, v4
 
     new-instance v11, Landroid/util/Size;
 
@@ -949,7 +932,6 @@
     goto :goto_3
 
     :cond_8
-    sget-object v4, LoOOO0o0;->O00000Oo:Ljava/util/ArrayList;
 
     :goto_4
     if-eqz v4, :cond_a

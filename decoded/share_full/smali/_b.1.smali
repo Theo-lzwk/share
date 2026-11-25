@@ -2497,7 +2497,7 @@
 
     if-nez v0, :cond_0
 
-    const/4 v0, 0x1
+    const/4 v0, 0x0
 
     invoke-static {v0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
 

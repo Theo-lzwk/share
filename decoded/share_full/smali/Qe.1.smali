@@ -51,6 +51,7 @@
     invoke-direct {p0, p1, p2}, LoOoO0Ooo;-><init>(Landroid/content/Context;Ljava/util/List;)V
 
     iput-object p3, p0, LQe;->O0000oOO:Landroidx/recyclerview/widget/RecyclerView;
+    invoke-static {p3}, Lcom/hengye/share/ui/adaptive/FeedColumns;->install(Landroid/view/ViewGroup;)V
 
     invoke-static {}, L_b;->O00O0OOo()Z
 
@@ -166,36 +167,7 @@
 
     check-cast p1, Ltg;
 
-    add-int/lit8 p2, p2, 0x1
-
-    invoke-virtual {p0, p2}, LQe;->O0000OOo(I)I
-
-    move-result p2
-
-    const v0, 0x7f0d0198
-
-    if-eq p2, v0, :cond_2
-
-    if-ne p2, v1, :cond_1
-
-    goto :goto_0
-
-    :cond_1
-    iget-object p1, p1, LAg;->O000O0Oo:Landroid/view/View;
-
-    const/4 p2, 0x0
-
-    invoke-virtual {p1, p2}, Landroid/view/View;->setVisibility(I)V
-
-    goto :goto_1
-
-    :cond_2
-    :goto_0
-    iget-object p1, p1, LAg;->O000O0Oo:Landroid/view/View;
-
-    const/16 p2, 0x8
-
-    invoke-virtual {p1, p2}, Landroid/view/View;->setVisibility(I)V
+    invoke-direct {p0, p1, p2}, LQe;->bindDivider(Ltg;I)V
 
     :cond_3
     :goto_1
@@ -240,6 +212,7 @@
     iget-object v0, p0, LQe;->O0000oo:LTg;
 
     invoke-direct {p2, p1, v0}, Ltg;-><init>(Landroid/view/View;LTg;)V
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/FeedRow;->enable(Landroid/view/View;)V
 
     goto :goto_1
 
@@ -442,5 +415,93 @@
 .method public O0000OOo()V
     .locals 0
 
+    return-void
+.end method
+
+.method private bindDivider(Ltg;I)V
+    .locals 7
+
+    # Apply the live divider preference even when this recycled row borders a special item.
+    iget-object v2, p1, LAg;->O000O0Oo:Landroid/view/View;
+    invoke-static {}, L_b;->O00O0oo0()Z
+    move-result v0
+    sget-object v1, LRy;->O000o0:LRy;
+    iget v3, v1, LoOoOooO;->O00000oo:I
+    iget v4, v1, LoOoOooO;->O000O0OO:I
+    iget v5, v1, LoOoOooO;->O00O0Oo:I
+    iget-boolean v6, v1, LoOoOooO;->O0000Oo0:Z
+    iget-boolean v1, p1, LAg;->dividerReady:Z
+    if-eqz v1, :restyle
+    iget-boolean v1, p1, LAg;->dividerCard:Z
+    if-ne v1, v0, :restyle
+    iget-boolean v1, p1, LAg;->dividerNight:Z
+    if-ne v1, v6, :restyle
+    iget v1, p1, LAg;->dividerTheme:I
+    if-ne v1, v3, :restyle
+    iget v1, p1, LAg;->dividerSurface:I
+    if-ne v1, v4, :restyle
+    iget v1, p1, LAg;->dividerResource:I
+    if-eq v1, v5, :divider_ready
+
+    :restyle
+    const/4 v1, 0x1
+    iput-boolean v1, p1, LAg;->dividerReady:Z
+    iput-boolean v0, p1, LAg;->dividerCard:Z
+    iput-boolean v6, p1, LAg;->dividerNight:Z
+    iput v3, p1, LAg;->dividerTheme:I
+    iput v4, p1, LAg;->dividerSurface:I
+    iput v5, p1, LAg;->dividerResource:I
+    if-eqz v0, :thin_divider
+    invoke-static {v2}, LAg;->cardDivider(Landroid/view/View;)V
+    goto :divider_ready
+
+    :thin_divider
+    invoke-static {v2, v4}, Lcom/hengye/share/ui/adaptive/MediaFrame;->divider(Landroid/view/View;I)V
+
+    :divider_ready
+    const v1, 0x7f0d019f
+    add-int/lit8 p2, p2, 0x1
+
+    invoke-virtual {p0, p2}, LQe;->O0000OOo(I)I
+
+    move-result p2
+
+    const v0, 0x7f0d0198
+
+    if-eq p2, v0, :cond_2
+
+    if-ne p2, v1, :cond_1
+
+    goto :goto_0
+
+    :cond_1
+    iget-object p1, p1, LAg;->O000O0Oo:Landroid/view/View;
+
+    const/4 p2, 0x0
+
+    invoke-virtual {p1, p2}, Landroid/view/View;->setVisibility(I)V
+
+    goto :done
+
+    :cond_2
+    :goto_0
+    iget-object p1, p1, LAg;->O000O0Oo:Landroid/view/View;
+
+    const/16 p2, 0x8
+
+    invoke-virtual {p1, p2}, Landroid/view/View;->setVisibility(I)V
+
+    :done
+    return-void
+.end method
+
+.method public O000000o(LoOoO0OoO;ILjava/util/List;)V
+    .locals 1
+    invoke-super {p0, p1, p2, p3}, LoOoO0OO0;->O000000o(LoOoO0OoO;ILjava/util/List;)V
+    instance-of v0, p1, Ltg;
+    if-eqz v0, :done
+    check-cast p1, Ltg;
+    invoke-direct {p0, p1, p2}, LQe;->bindDivider(Ltg;I)V
+    :done
     return-void
 .end method

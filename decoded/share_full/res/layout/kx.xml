@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout android:orientation="vertical" android:id="@id/t1" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content"
   xmlns:android="http://schemas.android.com/apk/res/android">
-    <com.hengye.appbase.ui.widget.viewgroup.RatioFrameLayout android:id="@id/xo" android:layout_width="fill_parent" android:layout_height="wrap_content">
+    <com.hengye.share.ui.widget.image.FeedRatio android:id="@id/xo" android:layout_width="fill_parent" android:layout_height="wrap_content">
         <com.hengye.share.ui.widget.image.StatusImageView android:id="@id/us" android:layout_width="fill_parent" android:layout_height="fill_parent" />
-    </com.hengye.appbase.ui.widget.viewgroup.RatioFrameLayout>
+    </com.hengye.share.ui.widget.image.FeedRatio>
     <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/xm" android:padding="@dimen/ru" android:layout_width="fill_parent" android:layout_height="wrap_content">
         <LinearLayout android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0">
             <TextView android:textSize="@dimen/tm" android:textColor="?android:textColorSecondary" android:ellipsize="end" android:id="@id/ajt" android:layout_width="fill_parent" android:layout_height="wrap_content" android:maxLines="2" />

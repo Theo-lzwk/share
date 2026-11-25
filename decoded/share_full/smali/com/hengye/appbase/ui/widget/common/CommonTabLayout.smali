@@ -1,5 +1,6 @@
 .class public Lcom/hengye/appbase/ui/widget/common/CommonTabLayout;
 .super LoO0o0O0o;
+.implements Lcom/hengye/share/ui/adaptive/BarColors$Target;
 
 
 # instance fields
@@ -99,6 +100,19 @@
 
     if-eqz p1, :cond_0
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->ordinary(Landroid/view/View;)Z
+    move-result v1
+    if-eqz v1, :original
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->watch(Lcom/hengye/share/ui/adaptive/BarColors$Target;)V
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
+    move-result p1
+    invoke-virtual {p0, p1}, Landroid/widget/HorizontalScrollView;->setBackgroundColor(I)V
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->secondary()I
+    move-result p1
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
+    move-result v1
+    goto :text
+    :original
     invoke-virtual {v0}, LoOoOooO;->O0000Ooo()I
 
     move-result p1
@@ -111,6 +125,7 @@
 
     move-result v1
 
+    :text
     invoke-virtual {p0, p1, v1}, LoO0o0O0o;->O00000Oo(II)V
 
     invoke-virtual {v0}, LoOoOooO;->O0000OoO()I
@@ -122,6 +137,7 @@
     goto :goto_0
 
     :cond_0
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->forget(Lcom/hengye/share/ui/adaptive/BarColors$Target;)V
     iget p1, v0, LoOoOooO;->O000O0o0:I
 
     invoke-virtual {p0, p1}, Landroid/widget/HorizontalScrollView;->setBackgroundColor(I)V
@@ -190,5 +206,12 @@
     :goto_0
     invoke-virtual {p0, p1}, LoO0o0O0o;->setElevation(F)V
 
+    return-void
+.end method
+
+.method public refreshBarPalette()V
+    .locals 1
+    const/4 v0, 0x1
+    invoke-virtual {p0, v0}, Lcom/hengye/appbase/ui/widget/common/CommonTabLayout;->O00000Oo(Z)V
     return-void
 .end method

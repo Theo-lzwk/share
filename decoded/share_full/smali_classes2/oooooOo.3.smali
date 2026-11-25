@@ -37,7 +37,9 @@
 
     iget-object v0, p0, LoooooOo;->O00000oo:Landroid/content/res/Configuration;
 
-    invoke-virtual {p1, v0}, Landroid/content/res/Configuration;->setTo(Landroid/content/res/Configuration;)V
+    iget-object v0, v0, Landroid/content/res/Configuration;->locale:Ljava/util/Locale;
+
+    invoke-static {p1, v0}, LoOoOO000;->O000000o(Landroid/content/res/Configuration;Ljava/util/Locale;)V
 
     :cond_0
     iget-object v0, p0, LO00O0o;->O00000oO:Landroid/content/res/Resources;

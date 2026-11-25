@@ -3890,7 +3890,6 @@
     <public type="drawable" name="p0" id="0x7f08036c" />
     <public type="drawable" name="p1" id="0x7f080370" />
     <public type="drawable" name="p2" id="0x7f08038b" />
-    <public type="drawable" name="p3" id="0x7f08038d" />
     <public type="drawable" name="p4" id="0x7f08038e" />
     <public type="drawable" name="p5" id="0x7f08038f" />
     <public type="drawable" name="p6" id="0x7f080394" />
@@ -6180,7 +6179,6 @@
     <public type="layout" name="ec" id="0x7f0d00bb" />
     <public type="layout" name="ed" id="0x7f0d00bc" />
     <public type="layout" name="ee" id="0x7f0d00bd" />
-    <public type="layout" name="ef" id="0x7f0d00be" />
     <public type="layout" name="eg" id="0x7f0d00bf" />
     <public type="layout" name="eh" id="0x7f0d00c0" />
     <public type="layout" name="ei" id="0x7f0d00c1" />
@@ -6448,7 +6446,6 @@
     <public type="layout" name="ll" id="0x7f0d01c7" />
     <public type="layout" name="lm" id="0x7f0d01c8" />
     <public type="layout" name="ln" id="0x7f0d01c9" />
-    <public type="layout" name="lo" id="0x7f0d01ca" />
     <public type="layout" name="lp" id="0x7f0d01cb" />
     <public type="layout" name="lq" id="0x7f0d01cc" />
     <public type="layout" name="lr" id="0x7f0d01cd" />

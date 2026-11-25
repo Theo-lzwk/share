@@ -503,74 +503,20 @@
 .end method
 
 .method public final O00000Oo(Z)V
-    .locals 3
-
-    if-eqz p1, :cond_0
-
-    iget-object v0, p0, Log;->O000000o:LTg;
-
-    iget-object v0, v0, LTg;->O0000o:LSy;
-
-    const/4 v1, 0x1
-
-    invoke-virtual {v0, v1}, LSy;->O00000o0(Z)I
-
-    move-result v0
-
-    iget-object v1, p0, Log;->O000000o:LTg;
-
-    iget v1, v1, LTg;->O0000oO0:I
-
-    sub-int/2addr v0, v1
-
-    iget-object v1, p0, Log;->O00000Oo:Landroid/view/View;
-
-    invoke-virtual {v1}, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
-
-    move-result-object v1
-
-    int-to-float v0, v0
-
-    const/high16 v2, 0x40000000    # 2.0f
-
-    mul-float v0, v0, v2
-
-    const/high16 v2, 0x40400000    # 3.0f
-
-    div-float/2addr v0, v2
-
-    float-to-int v0, v0
-
-    iput v0, v1, Landroid/view/ViewGroup$LayoutParams;->width:I
-
-    goto :goto_0
-
-    :cond_0
-    iget-object v0, p0, Log;->O00000Oo:Landroid/view/View;
-
-    invoke-virtual {v0}, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
-
-    move-result-object v0
-
-    const/4 v1, -0x1
-
-    iput v1, v0, Landroid/view/ViewGroup$LayoutParams;->width:I
-
-    :goto_0
-    iget-object v0, p0, LGg$O0000OoO;->O0000OOo:Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;
-
-    if-eqz p1, :cond_1
-
-    const/high16 p1, 0x3f400000    # 0.75f
-
-    goto :goto_1
-
-    :cond_1
-    const p1, 0x3fe38e39
-
-    :goto_1
-    invoke-virtual {v0, p1}, Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;->setAspectRatio(F)V
-
+    .locals 2
+    iget-object v0,p0,LGg$O0000OoO;->O0000OOo:Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;
+    const/4 v1,1
+    iput-boolean v1,v0,Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;->feedVideo:Z
+    const/high16 v1,-0x1000000
+    invoke-virtual {v0,v1}, Landroid/view/View;->setBackgroundColor(I)V
+    if-eqz p1,:landscape
+    const/high16 v1,0x3f100000
+    goto :apply
+    :landscape
+    const v1,0x3fe38e39
+    :apply
+    invoke-virtual {v0,v1}, Lcom/hengye/appbase/ui/widget/viewgroup/RatioFrameLayout;->setAspectRatio(F)V
+    invoke-virtual {v0}, Landroid/view/View;->requestLayout()V
     return-void
 .end method
 
