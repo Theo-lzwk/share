@@ -161,10 +161,8 @@ done
 if rg -q '(TextView|Button|View) commentCount|setOnClickListener|new (Button|ImageButton)|dp\(24\).*GONE' "$adaptive/DetailLayout.java"; then exit 1; fi
 test ! -e "$adaptive/SplitHandle.java"
 if rg -q 'SplitHandle|handle\.' "$adaptive/DetailLayout.java"; then exit 1; fi
-for tag in settings messages settings-placeholder; do
-    rg -Fq "\"$tag\".equals(tag)" "$adaptive/Embedding.java"
-done
-for hook in getSplitRuleTag getParentWindowMetrics setClearTop 'setSticky(false)'; do rg -Fq "$hook" "$adaptive/Embedding.java"; done
+rg -Fq '"messages".equals(tag)' "$adaptive/Embedding.java"
+for hook in getSplitRuleTag getParentWindowMetrics setClearTop; do rg -Fq "$hook" "$adaptive/Embedding.java"; done
 if rg -q 'SplitPreference|"off"' "$adaptive/Embedding.java"; then exit 1; fi
 rg -Fq 'SettingsPlaceholderActivity" android:exported="false"' AndroidManifest.xml
 rg -q 'StatusPublishActivity".*android:theme="@style/FoldPublishTheme"' AndroidManifest.xml
@@ -172,9 +170,6 @@ rg -Fq 'name="android:windowIsTranslucent">true' res/values/styles.xml
 rg -Fq '0x33000000' smali/com/hengye/share/module/publish/StatusPublishActivity.smali
 rg -Fq 'LoOoOo000;->O00000Oo(Landroid/content/Context;)' "$fold_fragment"
 rg -Fq 'SettingsSelection;->select(Landroid/app/Activity;Ljava/lang/CharSequence;)V' smali/Xb.1.smali
-for page in SettingActivity SettingChildActivity; do
-    rg -Fq 'Embedding;->isEmbedded(Landroid/app/Activity;)Z' "smali/com/hengye/share/module/setting/$page.smali"
-done
 rg -Fq 'activity.setTranslucent(quick)' "$adaptive/PublishWindow.java"
 publish=smali/com/hengye/share/module/publish/StatusPublishActivity.smali
 test "$(rg -Fc 'PublishWindow;->configure(Landroid/app/Activity;Z)V' "$publish")" = 2
@@ -794,8 +789,6 @@ done
 always_expand_block=$(sed -n '/Set<ActivityFilter> full =/,/setAlwaysExpand(true)/p' "$embed_src")
 if printf '%s\n' "$always_expand_block" | rg -Fq 'MediaPlayerActivity'; then exit 1; fi
 rg -Fq '"directmessage.DirectMessageUsersActivity"' "$embed_src"
-rg -Fq '"setting.SettingActivity"' "$embed_src"
-rg -Fq 'SettingsPlaceholderActivity.class' "$embed_src"
 rg -Fq 'public static boolean hasResumedActivity()' "$adaptive/AdaptiveWindow.java"
 for pc_tok in 'COMPACT_LANDSCAPE_MAX_DP = 600;' 'EMBEDDED_LANDSCAPE_MIN_DP = 420;' \
         'public static boolean useLandscapeLayout(' 'public static boolean useCompactLandscape(' \
@@ -1022,4 +1015,148 @@ assert not missing, f"missing emoticon files: {missing[:5]}"
 long_phrases = [k for k in items if len(k) >= 15]
 assert not long_phrases, f"phrase >= 15 chars: {long_phrases[:5]}"
 '
+# R08 4.1.0-rc.1 Group D1: single-Activity settings host (SettingActivity extends SettingChildActivity) and three display modes.
+setting_act=smali/com/hengye/share/module/setting/SettingActivity.smali
+setting_child=smali/com/hengye/share/module/setting/SettingChildActivity.smali
+settings_sheet="$adaptive/SettingsSheet.java"
+test -s "$settings_sheet"
+rg -Fq '.super Lcom/hengye/share/module/setting/SettingChildActivity;' "$setting_act"
+rg -Fq '.implements Lcom/hengye/share/ui/adaptive/SettingsSheet$Host;' "$setting_act"
+if rg -Fq 'onBackPressed()' "$setting_act"; then exit 1; fi
+if rg -Fq 'Embedding;->isEmbedded' "$setting_act" "$setting_child"; then exit 1; fi
+sa_o000oo0o=$(sed -n '/^\.method public O000oo0O()V/,/^\.end method/p' "$setting_act")
+test -n "$sa_o000oo0o"
+if printf '%s\n' "$sa_o000oo0o" | rg -Fq 'finish()V'; then exit 1; fi
+for sa_hook in \
+        '.method public O00000o0(Ljava/lang/String;)V' \
+        '.method public O000Oo0o()V' \
+        '.method public O000Ooo()I' \
+        '.method public O000o()Z' \
+        '.method public O000o00O()Ljava/lang/CharSequence;' \
+        '.method public O000oOO0()Z' \
+        '.method public O000oOo()V' \
+        '.method public O000oOo0()V' \
+        '.method public O000ooO0()V' \
+        '.method public O00O0Oo()Z' \
+        '.method public closeSettingsActivity()V' \
+        '.method public showSettingUpdateDialog()V' \
+        '.method public onConfigurationChanged(Landroid/content/res/Configuration;)V' \
+        'SettingsSheet;->install(Landroid/app/Activity;Lcom/hengye/share/ui/adaptive/SettingsSheet$Host;Landroid/os/Bundle;)Lcom/hengye/share/ui/adaptive/SettingsSheet;'; do
+    rg -Fq -- "$sa_hook" "$setting_act"
+done
+if rg -q '"settings"|"settings-placeholder"|SettingsPlaceholderActivity' "$embed_src"; then exit 1; fi
+rg -q 'SettingActivity".*android:theme="@style/FoldSettingsTheme"' AndroidManifest.xml
+rg -A4 'name="FoldSettingsTheme"' res/values/styles.xml | rg -Fq 'android:windowIsTranslucent">true'
+for entry_smali in smali/Fk.smali smali/com/hengye/share/service/SharePersistentService.smali; do
+    rg -Fq 'SettingsSheet;->createIntent(Landroid/content/Context;Ljava/lang/Class;)Landroid/content/Intent;' "$entry_smali"
+    if rg -Fq 'SettingChildActivity' "$entry_smali"; then exit 1; fi
+done
+rg -Fq 'const/high16 v2, 0x8000000' smali/com/hengye/share/service/SharePersistentService.smali
+rg -Fq 'SettingsSheet;->openChild(Landroid/app/Activity;Ljava/lang/Class;Ljava/lang/CharSequence;)Z' smali/Xb.1.smali
+rg -Fq 'SettingsSelection;->select(Landroid/app/Activity;Ljava/lang/CharSequence;)V' smali/Xb.1.smali
+for ss_tok in \
+        'public static boolean sheetAllowed()' \
+        'public static int resolveMode(' \
+        'public static Intent createIntent(' \
+        'SETTING_ACTIVITY_CLASS = "com.hengye.share.module.setting.SettingActivity"' \
+        'CORNER_RADIUS_DP = 28' \
+        'MAX_WIDTH_DP = 1200' \
+        'LEFT_PANE_MIN_DP = 300' \
+        'LEFT_PANE_MAX_DP = 420' \
+        'DIM_COLOR = 0x66000000'; do
+    rg -Fq -- "$ss_tok" "$settings_sheet"
+done
+rg -Fq 'SettingsSheet.isTwoPane(activity)' "$adaptive/SettingsSelection.java"
+rg -Fq 'SettingsSheet.leftPaneRoot(activity)' "$adaptive/SettingsSelection.java"
+if rg -Fq 'Embedding.isEmbedded' "$adaptive/SettingsSelection.java"; then exit 1; fi
+rg -Fq 'SettingsSheet.isSheetActive(activity)' "$adaptive/AdaptiveWindow.java"
+rg -Fq 'SettingsSheet.isSheetActive(a)' "$adaptive/BarColors.java"
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.SettingsSheet { *; }' "$adaptive/r8.pro"
+rg -Fq -- '-keep interface com.hengye.share.ui.adaptive.SettingsSheet$Host { *; }' "$adaptive/r8.pro"
+python -I - "$setting_act" "$settings_sheet" "$adaptive/SettingsSelection.java" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+activity, sheet, selection = (Path(p).read_text(encoding="utf-8") for p in sys.argv[1:])
+
+def method(name):
+    return re.search(r"^\.method [^\n]* " + name + r"\([^\n]*\n(.*?)^\.end method",
+                     activity, re.MULTILINE | re.DOTALL).group(1)
+
+show = method("showChildFragment")
+txn = re.search(r"move-result-object (v\d+)\s+if-eqz (v\d+), :add", show)
+assert txn, "replacement needs a single transaction and an optional old child"
+t, old = txn.groups()
+remove = f"{{{t}, {old}}}, LOO0oOOo;->O00000o0(LoOo00;)LOO0oOOo;"
+add = "LOO0oOOo;->O000000o(ILoOo00;Ljava/lang/String;I)V"
+assert show.index(remove) < show.index(":add\n    const-string") < show.index(add)
+assert re.search(r"const/4 (v\d+), 0x1\s+invoke-virtual \{" + t + r", [^}]+, \1\}, " + re.escape(add), show)
+assert show.index(add) < show.index(f"{{{t}}}, LOO0oOOo;->O00000Oo()I") < show.index("iput-object")
+current = method("currentChildFragment")
+assert current.index("->childFragment:") < current.index("->childStateLoaded:") < current.index('"settings_child"')
+assert "iput-boolean" in current and all("->currentChildFragment()" in method(name) for name in
+    ("showChildFragment", "clearChildFragment", "hasChildFragment", "getChildTitle"))
+assert "->O000Oo0o()V" in method("onSettingBackEvent")
+save = method("onSaveInstanceState")
+assert save.index("invoke-super") < save.index("->saveNavigationState(")
+assert "savedInstanceState == null ? host.initialChildClass()" in sheet
+assert "getSerializable(STATE_CHILD)" in sheet and "state.putSerializable(STATE_CHILD, childClass)" in sheet
+assert "Lrc;" in method("initialChildClass") and "Lmc;" in method("initialChildClass")
+assert "extra == themePage || extra == notificationPage" in sheet
+assert "setTag(CHILD_CONTAINER_ID" not in sheet and "baseBottomPaddings.put(view, baseBottom)" in sheet
+assert "APPEARANCE_LIGHT_NAVIGATION_BARS" in sheet and "mask |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR" in sheet
+assert "vis &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR" in sheet
+resume = method("onResume")
+assert resume.index("invoke-super") < resume.index("->isSheetActive(") < resume.index("->applyTranslucentSystemBars(")
+assert re.search(r"if \(hasBaseWrapper\) vis &= ~View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;\s+"
+                 r"else vis \|= View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;", sheet)
+assert "removeOnPreDrawListener(selection.observer)" in selection
+PY
+# R08 4.1.0-rc.1 Group D2: sheet handle, drag dismissal, transitions, and version footer.
+for ss_tok in \
+        'HANDLE_WIDTH_DP = 36;' 'HANDLE_HEIGHT_DP = 4;' \
+        'public void dismiss()' 'DISMISS_HEIGHT_FRACTION = 0.25f;' 'SHEET_ENTER_MS = 260L;' \
+        'canScrollVertically(-1)' 'FoldVersion.label(activity)' \
+        'overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)' \
+        'overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)' \
+        'overridePendingTransition(0, 0)'; do
+    rg -Fq -- "$ss_tok" "$settings_sheet"
+done
+sed -n '/^\.method public onCreate(Landroid\/os\/Bundle;)V/,/^\.end method/p' "$setting_act" |
+    rg -Fq 'SettingsSheet;->install('
+sed -n '/^\.method public closeSettingsActivity()V/,/^\.end method/p' "$setting_act" |
+    rg -Fq 'SettingsSheet;->suppressLegacyCloseTransition(Landroid/app/Activity;)V'
+sed -n '/^\.method public O000ooO0()V/,/^\.end method/p' "$setting_act" |
+    rg -Fq -- '->closeSettingsActivity()V'
+# R08 E: compare the original visibility call sites against the scoped XML rules.
+settings_search="$adaptive/SettingsSearch.java"
+test -s "$settings_search"
+for token in '搜索设置' '没有找到相关设置' 'BarColors.raised()' 'BarColors.accent()' \
+        'canScrollVertically(1)' 'res.getXml(id)' 'WindowInsets.Type.ime()' \
+        'new SettingsSearch(' 'O000oOoO' 'scroll.scrollTo('; do
+    rg -Fq -- "$token" "$settings_search" "$settings_sheet"
+done
+python -I - "$settings_search" "$settings_sheet" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+search, sheet = (Path(p).read_text(encoding="utf-8") for p in sys.argv[1:])
+sources = ("smali/Xb.1.smali", "smali/Mb.1.smali", "smali/nc.3.smali", "smali/mc.3.smali",
+           "smali_classes2/tc.1.smali", "smali_classes2/vc.1.smali", "smali_classes2/zc.smali")
+calls = re.compile(r"invoke-virtual [^\n]*Landroidx/preference/(?:Preference;->O00000oo\(Z\)V"
+                   r"|PreferenceGroup;->O00000oO\(Landroidx/preference/Preference;\)Z)")
+count = sum(len(calls.findall(Path(p).read_text(encoding="utf-8"))) for p in sources)
+rules = set(re.findall(r'case "([^"]+/[^"]+)":', search))
+constant = int(re.search(r"HIDDEN_RULE_SOURCES = (\d+);", search)[1])
+assert count == constant == len(rules) == 13, (count, constant, rules)
+reset = sheet.split("private void resetSheetMotion()", 1)[1].split("public void onFragmentTitle", 1)[0]
+assert "closing = false" not in reset
+assert re.search(r"cancelSheetAnimation\(\);\s*if \(closing\) \{\s*finishDismiss\(\);\s*return;", reset)
+finish = sheet.split("private void finishDismiss()", 1)[1].split("private void applySheetOffset", 1)[0]
+assert finish.index("finishRequested ||") < finish.index("finishRequested = true") < finish.index("host.finishHost()")
+for callback in ("void onConfigurationChanged()", "void onSizeChanged("):
+    assert "resetSheetMotion();" in sheet.split(callback, 1)[1].split("\n    }", 1)[0]
+PY
 echo 'Foldable layout and delegate integration checks passed'

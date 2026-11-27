@@ -57,11 +57,7 @@
 
     const-class v0, Lmc;
 
-    const-class v1, Lcom/hengye/share/module/setting/SettingChildActivity;
-
-    const/4 v2, 0x0
-
-    invoke-static {p0, v0, v2, v1}, Lcom/hengye/share/module/util/FragmentActivity;->O000000o(Landroid/content/Context;Ljava/lang/Class;Landroid/os/Bundle;Ljava/lang/Class;)Landroid/content/Intent;
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/SettingsSheet;->createIntent(Landroid/content/Context;Ljava/lang/Class;)Landroid/content/Intent;
 
     move-result-object v0
 

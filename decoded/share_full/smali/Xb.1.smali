@@ -454,15 +454,23 @@
 
     move-result-object v1
 
+    invoke-virtual {p1}, Landroidx/preference/Preference;->O0000o0o()Ljava/lang/CharSequence;
+
+    move-result-object v3
+
+    invoke-static {v1, v3}, Lcom/hengye/share/ui/adaptive/SettingsSelection;->select(Landroid/app/Activity;Ljava/lang/CharSequence;)V
+
+    invoke-static {v1, v0, v3}, Lcom/hengye/share/ui/adaptive/SettingsSheet;->openChild(Landroid/app/Activity;Ljava/lang/Class;Ljava/lang/CharSequence;)Z
+
+    move-result v4
+
+    if-nez v4, :cond_e
+
     const-class v3, Lcom/hengye/share/module/setting/SettingChildActivity;
 
     invoke-static {v1, v0, v2, v3}, Lcom/hengye/share/module/util/FragmentActivity;->O000000o(Landroid/content/Context;Ljava/lang/Class;Landroid/os/Bundle;Ljava/lang/Class;)Landroid/content/Intent;
 
     move-result-object v0
-
-    invoke-virtual {p1}, Landroidx/preference/Preference;->O0000o0o()Ljava/lang/CharSequence;
-    move-result-object v3
-    invoke-static {v1, v3}, Lcom/hengye/share/ui/adaptive/SettingsSelection;->select(Landroid/app/Activity;Ljava/lang/CharSequence;)V
 
     invoke-virtual {p0, v0}, LoOo00;->O000000o(Landroid/content/Intent;)V
     :try_end_0

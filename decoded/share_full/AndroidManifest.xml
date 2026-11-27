@@ -180,7 +180,7 @@
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.util.FullScreenThemeActivity" android:screenOrientation="behind" android:theme="@style/jo"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.util.SystemFragmentActivity" android:screenOrientation="behind"/>
         <activity android:name="com.hengye.share.ui.adaptive.SettingsPlaceholderActivity" android:exported="false" android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" />
-        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/aqy" android:name="com.hengye.share.module.setting.SettingActivity" android:screenOrientation="behind">
+        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/aqy" android:name="com.hengye.share.module.setting.SettingActivity" android:screenOrientation="behind" android:theme="@style/FoldSettingsTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MANAGE_NETWORK_USAGE"/>
                 <category android:name="android.intent.category.DEFAULT"/>

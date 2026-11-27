@@ -27,6 +27,8 @@ import com.hengye.share.ui.adaptive.QuoteBlock;
 import com.hengye.share.ui.adaptive.MediaFrame;
 import com.hengye.share.ui.adaptive.MiniPlayer;
 import com.hengye.share.ui.adaptive.SearchLayout;
+import com.hengye.share.ui.adaptive.SettingsSheet;
+import com.hengye.share.ui.adaptive.SettingsSearch;
 import com.hengye.share.ui.adaptive.TopBar;
 import com.hengye.share.ui.adaptive.VideoGlass;
 
@@ -450,11 +452,12 @@ public class FoldWindowChecks {
                     && Embedding.splitFractionForTag(Embedding.PLAYER_DETAIL_TAG, noSplit[0], noSplit[1]) == 0f,
                     "player-detail expands instead of splitting at " + noSplit[0] + "x" + noSplit[1]);
         }
-        for (String existingTag : new String[]{"settings", "messages", "settings-placeholder"}) {
-            check(Math.abs(Embedding.splitFractionForTag(existingTag, 933, 704) - 0.5f) < 0.0001f
-                    && Embedding.splitFractionForTag(existingTag, 704, 933) == 0f,
-                    "existing split rule unchanged: " + existingTag);
-        }
+        check(Math.abs(Embedding.splitFractionForTag("messages", 933, 704) - 0.5f) < 0.0001f
+                && Embedding.splitFractionForTag("messages", 704, 933) == 0f,
+                "existing split rule unchanged: messages");
+        check(Embedding.splitFractionForTag("settings", 933, 704) < 0f
+                && Embedding.splitFractionForTag("settings-placeholder", 933, 704) < 0f,
+                "settings embedding tags removed in R08 D1");
         check(Embedding.splitFractionForTag("other", 933, 704) < 0f, "unknown split tag keeps defaults");
         check(PlayerChrome.COMPACT_LANDSCAPE_MAX_DP == 600
                 && PlayerChrome.EMBEDDED_LANDSCAPE_MIN_DP == 420
@@ -750,6 +753,106 @@ public class FoldWindowChecks {
         } catch (java.io.IOException e) {
             throw new AssertionError("EmoticonStore temp dir test failed", e);
         }
+        check(SettingsSearch.HIDDEN_RULE_SOURCES == 13
+                && SettingsSearch.matches("使用CustomTabs", "  tOmTa  ")
+                && SettingsSearch.matches("开启振动", "振动")
+                && !SettingsSearch.matches("通知", "   ") && !SettingsSearch.matches("通知", "")
+                && !SettingsSearch.matches("通知", null) && !SettingsSearch.matches(null, "通知")
+                && !SettingsSearch.matches("通知", "声音"), "Settings title matching");
+        for (int sdk : new int[]{21, 25, 26, 28, 29, 37}) {
+            check(SettingsSearch.isVisible("l", "notify_oreo", sdk, false) == (sdk >= 26)
+                    && SettingsSearch.isVisible("l", "notify_open", sdk, false) == (sdk < 26)
+                    && SettingsSearch.isVisible("l", "remind_by_vibration", sdk, false) == (sdk < 26)
+                    && SettingsSearch.isVisible("p", "ringtone_notify_oreo", sdk, false) == (sdk >= 26)
+                    && SettingsSearch.isVisible("p", "vibration_on", sdk, false) == (sdk < 26)
+                    && SettingsSearch.isVisible("o", "webview_night", sdk, false) == (sdk >= 29)
+                    && SettingsSearch.isVisible("o", "new_dm_2_mode", sdk, false), "Settings visibility at API " + sdk);
+        }
+        check(!SettingsSearch.isVisible("g", "Share_Advanced", 26, false)
+                && !SettingsSearch.isVisible("g", "@string/as3", 26, false)
+                && !SettingsSearch.isVisible("h", "download_update_auto", 26, false)
+                && !SettingsSearch.isVisible("q", "show_status_card", 26, false)
+                && !SettingsSearch.isVisible("q", "show_status_card_divider", 26, false)
+                && !SettingsSearch.isVisible("m", "recently_visit", 26, true)
+                && SettingsSearch.isVisible("m", "recently_visit", 26, false), "Settings hidden keys");
+        check("通知设置".equals(SettingsSearch.location("通知设置", ""))
+                && "通知设置 · 提醒设置".equals(SettingsSearch.location("通知设置", "提醒设置"))
+                && "其他".equals(SettingsSearch.location("", "其他")), "Settings search location");
+
+        // R08 4.1.0-rc.1 Group D1: SettingsSheet display modes, fallback kill-switch, and sheet geometry.
+        check(SettingsSheet.sheetAllowed()
+                && SettingsSheet.SHEET_MIN_SW_DP == 600
+                && SettingsSheet.TWO_PANE_MIN_WIDTH_DP == 840
+                && SettingsSheet.TOP_GAP_LANDSCAPE_DIVISOR == 6
+                && SettingsSheet.TOP_GAP_PORTRAIT_DIVISOR == 10
+                && SettingsSheet.TOP_GAP_MIN_EXTRA_DP == 24
+                && SettingsSheet.SIDE_MARGIN_DP == 24
+                && SettingsSheet.MAX_WIDTH_DP == 1200
+                && SettingsSheet.CORNER_RADIUS_DP == 28
+                && Math.abs(SettingsSheet.LEFT_PANE_RATIO - 0.38f) < 0.0001f
+                && SettingsSheet.LEFT_PANE_MIN_DP == 300
+                && SettingsSheet.LEFT_PANE_MAX_DP == 420
+                && SettingsSheet.DIM_COLOR == 0x66000000
+                && "fold_settings_initial_fragment".equals(SettingsSheet.EXTRA_INITIAL_FRAGMENT)
+                && "com.hengye.share.module.setting.SettingActivity".equals(SettingsSheet.SETTING_ACTIVITY_CLASS),
+                "SettingsSheet constants and defaults");
+        // Mode resolution across outer screens, inner single/two-pane, exact boundaries, and fallback switch.
+        check(SettingsSheet.resolveMode(411, 892, 411, true) == SettingsSheet.MODE_FULL_PAGE
+                && SettingsSheet.resolveMode(892, 411, 411, true) == SettingsSheet.MODE_FULL_PAGE
+                && SettingsSheet.resolveMode(475, 751, 475, true) == SettingsSheet.MODE_FULL_PAGE
+                && SettingsSheet.resolveMode(751, 475, 475, true) == SettingsSheet.MODE_FULL_PAGE
+                && SettingsSheet.resolveMode(599, 840, 599, true) == SettingsSheet.MODE_FULL_PAGE
+                && SettingsSheet.resolveMode(840, 599, 599, true) == SettingsSheet.MODE_FULL_PAGE
+                && SettingsSheet.resolveMode(600, 900, 600, true) == SettingsSheet.MODE_SHEET_SINGLE_PANE
+                && SettingsSheet.resolveMode(704, 933, 704, true) == SettingsSheet.MODE_SHEET_SINGLE_PANE
+                && SettingsSheet.resolveMode(839, 933, 839, true) == SettingsSheet.MODE_SHEET_SINGLE_PANE
+                && SettingsSheet.resolveMode(840, 600, 600, true) == SettingsSheet.MODE_SHEET_TWO_PANE
+                && SettingsSheet.resolveMode(933, 704, 704, true) == SettingsSheet.MODE_SHEET_TWO_PANE
+                && SettingsSheet.resolveMode(1200, 900, 900, true) == SettingsSheet.MODE_SHEET_TWO_PANE
+                && SettingsSheet.resolveMode(933, 704, 704, false) == SettingsSheet.MODE_FULL_PAGE
+                && SettingsSheet.resolveMode(704, 933, 704, false) == SettingsSheet.MODE_FULL_PAGE,
+                "SettingsSheet display mode thresholds and fallback switch");
+        // Top gap: landscape 1/6, portrait 1/10, both clamped to >= statusBarInset + 24dp.
+        check(SettingsSheet.sheetTopGapPx(2448, 1848, 90, 2.625f) == 308
+                && SettingsSheet.sheetTopGapPx(1848, 2448, 90, 2.625f) == 244
+                && SettingsSheet.sheetTopGapPx(1848, 1200, 180, 2.625f) == 180 + Math.round(24 * 2.625f)
+                && SettingsSheet.sheetTopGapPx(1200, 1600, 140, 2f) == 140 + 48
+                && SettingsSheet.sheetTopGapPx(1200, 0, 90, 2f) == 0,
+                "SettingsSheet top gap calculation and status bar floor");
+        // Width and horizontal margins: 24dp each side, capped at 1200dp centered.
+        check(SettingsSheet.sheetWidthPx(933 * 2, 2f) == (933 - 48) * 2
+                && SettingsSheet.sheetSideMarginPx(933 * 2, 2f) == 24 * 2
+                && SettingsSheet.sheetWidthPx(704 * 2, 2f) == (704 - 48) * 2
+                && SettingsSheet.sheetSideMarginPx(704 * 2, 2f) == 24 * 2
+                && SettingsSheet.sheetWidthPx(1400 * 2, 2f) == 1200 * 2
+                && SettingsSheet.sheetSideMarginPx(1400 * 2, 2f) == 100 * 2
+                && SettingsSheet.sheetWidthPx(0, 2f) == 0,
+                "SettingsSheet width cap and horizontal margins");
+        // Left pane width: 38% of sheet width clamped to [300dp, 420dp].
+        check(SettingsSheet.leftPaneWidthPx(885 * 2, 2f) == Math.round(885 * 2 * 0.38f)
+                && SettingsSheet.leftPaneWidthPx(750 * 2, 2f) == 300 * 2
+                && SettingsSheet.leftPaneWidthPx(1200 * 2, 2f) == 420 * 2
+                && SettingsSheet.leftPaneWidthPx(200 * 2, 2f) == 200 * 2
+                && SettingsSheet.leftPaneWidthPx(0, 2f) == 0,
+                "SettingsSheet two-pane left column width ratio and bounds");
+        check(!SettingsSheet.shouldDismissDrag(99f, 400, 0f, 2f)
+                && !SettingsSheet.shouldDismissDrag(100f, 400, 0f, 2f)
+                && SettingsSheet.shouldDismissDrag(101f, 400, -2500f, 2f),
+                "SettingsSheet dismisses after dragging more than 25% of card height");
+        check(!SettingsSheet.shouldDismissDrag(30f, 400, 2000f, 2f)
+                && SettingsSheet.shouldDismissDrag(30f, 400, 2001f, 2f)
+                && SettingsSheet.shouldDismissDrag(30f, 400, 1001f, 1f)
+                && !SettingsSheet.shouldDismissDrag(30f, 400, -2500f, 2f)
+                && !SettingsSheet.shouldDismissDrag(30f, 0, 2500f, 2f),
+                "SettingsSheet dismisses only for downward velocity above 1000dp/s or sufficient distance");
+        check(SettingsSheet.dragScrimAlpha(-10f, 400) == 1f
+                && SettingsSheet.dragScrimAlpha(0f, 400) == 1f
+                && SettingsSheet.dragScrimAlpha(100f, 400) == 0.75f
+                && SettingsSheet.dragScrimAlpha(200f, 400) == 0.5f
+                && SettingsSheet.dragScrimAlpha(400f, 400) == 0f
+                && SettingsSheet.dragScrimAlpha(450f, 400) == 0f
+                && SettingsSheet.dragScrimAlpha(100f, 0) == 1f,
+                "SettingsSheet scrim fades linearly and clamps to the alpha range");
         System.out.println("Window and split boundaries passed");
     }
 }

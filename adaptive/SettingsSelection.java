@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.TextView;
 import java.util.WeakHashMap;
 
@@ -15,14 +16,17 @@ public final class SettingsSelection implements BarColors.Target {
     private String title;
     private View marked;
     private final ColorDrawable tint;
+    private final View root;
+    private final ViewTreeObserver.OnPreDrawListener observer;
 
     private SettingsSelection(Activity activity, Bundle state) {
         tint = new ColorDrawable(BarColors.accentWithAlpha(BarColors.accent(), 0x1f));
         BarColors.watch(this);
         title = state == null ? null : state.getString(KEY);
-        View root = activity.getWindow().getDecorView();
-        root.getViewTreeObserver().addOnPreDrawListener(() -> {
-            View row = title != null && Embedding.isEmbedded(activity) ? findRow(root) : null;
+        root = activity.getWindow().getDecorView();
+        observer = () -> {
+            View scope = title != null && SettingsSheet.isTwoPane(activity) ? SettingsSheet.leftPaneRoot(activity) : null;
+            View row = scope != null ? findRow(scope) : null;
             if (row != marked) {
                 if (marked != null) marked.getOverlay().remove(tint);
                 marked = row;
@@ -31,7 +35,8 @@ public final class SettingsSelection implements BarColors.Target {
             if (row != null && (row.getWidth() != tint.getBounds().width() || row.getHeight() != tint.getBounds().height()))
                 tint.setBounds(0,0,row.getWidth(),row.getHeight());
             return true;
-        });
+        };
+        root.getViewTreeObserver().addOnPreDrawListener(observer);
     }
     private View findRow(View view) {
         if (!(view instanceof ViewGroup)) return null;
@@ -80,6 +85,9 @@ public final class SettingsSelection implements BarColors.Target {
     }
     static void remove(Activity activity) {
         SettingsSelection selection = screens.remove(activity);
-        if (selection != null) BarColors.forget(selection);
+        if (selection == null) return;
+        selection.root.getViewTreeObserver().removeOnPreDrawListener(selection.observer);
+        if (selection.marked != null) selection.marked.getOverlay().remove(selection.tint);
+        BarColors.forget(selection);
     }
 }

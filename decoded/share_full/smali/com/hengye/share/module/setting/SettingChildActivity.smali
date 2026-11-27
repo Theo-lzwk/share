@@ -49,13 +49,6 @@
 .method public O000ooO0()V
     .locals 2
 
-    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/Embedding;->isEmbedded(Landroid/app/Activity;)Z
-    move-result v0
-    if-eqz v0, :ordinary_finish
-    invoke-virtual {p0}, LoOo0OOoO;->finish()V
-    return-void
-    :ordinary_finish
-
     invoke-virtual {p0}, LoOo0OOoO;->finish()V
 
     invoke-static {}, LQwa;->O000000o()LQwa;

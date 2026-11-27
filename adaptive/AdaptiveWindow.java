@@ -141,6 +141,7 @@ public final class AdaptiveWindow {
             public void onActivityPaused(Activity a) {
                 if (resumedActivities > 0) resumedActivities--;
                 PublishWindow.rememberPrevious(a);
+                SettingsSheet.rememberUnderlyingWindow(a);
             }
             public void onActivityStopped(Activity a) { Embedding.onActivityStopped(a); }
             public void onActivitySaveInstanceState(Activity a, Bundle state) { SettingsSelection.save(a,state); }
@@ -265,7 +266,8 @@ public final class AdaptiveWindow {
         return minimum;
     }
 
-    private static void refreshSettingsBar(Activity activity) {
+    static void refreshSettingsBar(Activity activity) {
+        if (SettingsSheet.isSheetActive(activity)) return;
         int barId = activity.getResources().getIdentifier("agr", "id", activity.getPackageName());
         View bar = activity.findViewById(barId);
         if (bar == null) return;
@@ -285,6 +287,11 @@ public final class AdaptiveWindow {
         View content = activity.findViewById(activity.getResources().getIdentifier("content", "id", activity.getPackageName()));
         if (content == null) return;
         Runnable resize = () -> {
+            if (SettingsSheet.isSheetActive(activity)) {
+                if (content.getPaddingLeft() != 0 || content.getPaddingRight() != 0)
+                    content.setPadding(0, content.getPaddingTop(), 0, content.getPaddingBottom());
+                return;
+            }
             int gutter = Math.max(0, (content.getWidth() - dp(content,640)) / 2);
             if (content.getPaddingLeft() != gutter || content.getPaddingRight() != gutter)
                 content.setPadding(gutter, content.getPaddingTop(), gutter, content.getPaddingBottom());

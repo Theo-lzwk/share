@@ -140,7 +140,8 @@ public final class BarColors {
     }
     public static void status(View bar) {
         Activity a = owner(bar);
-        if (a != null && bar.isShown() && a.getWindow().getDecorView() == bar.getRootView()) pageStatus(a,body);
+        if (a != null && !SettingsSheet.isSheetActive(a) && bar.isShown()
+                && a.getWindow().getDecorView() == bar.getRootView()) pageStatus(a,body);
     }
     public static ColorDrawable background() { return new Surface(false,0); }
     public static void searchHost(View host) {

@@ -65,7 +65,7 @@ public final class Embedding {
     }
 
     public static float splitFractionForTag(String tag, int widthDp, int heightDp) {
-        if ("settings".equals(tag) || "messages".equals(tag) || "settings-placeholder".equals(tag)) {
+        if ("messages".equals(tag)) {
             return AdaptiveWindow.canSplit(widthDp, heightDp, .5f) ? .5f : 0f;
         }
         if (PLAYER_DETAIL_TAG.equals(tag)) {
@@ -538,14 +538,7 @@ public final class Embedding {
         rules.add(new ActivityRule.Builder(full).setAlwaysExpand(true).build());
         rules.add(pair(app, "messages", new String[]{"directmessage.DirectMessageUsersActivity"},
                 new String[]{"directmessage.DirectMessageChatActivity"}));
-        rules.add(pair(app, "settings", new String[]{"setting.SettingActivity"},
-                new String[]{"setting.SettingChildActivity", "pay.SharePurchaseActivity"}));
         rules.add(playerDetailPair(app));
-        ActivityFilter settings = new ActivityFilter(component(app, MODULE + "setting.SettingActivity"), null);
-        rules.add(new SplitPlaceholderRule.Builder(Collections.singleton(settings),
-                new android.content.Intent(app, SettingsPlaceholderActivity.class))
-                .setTag("settings-placeholder").setSticky(false).setMinWidthDp(840).setMinHeightDp(480)
-                .setMinSmallestWidthDp(0).setMaxAspectRatioInPortrait(EmbeddingAspectRatio.ALWAYS_ALLOW).build());
         RuleController.getInstance(app).setRules(rules);
         if (extension >= 3) SplitController.getInstance(app).invalidateTopVisibleSplitAttributes();
     }
