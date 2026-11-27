@@ -250,8 +250,7 @@
 
 .method public accentColor()I
     .locals 1
-    sget-object v0, LRy;->O000o0:LRy;
-    invoke-virtual {v0}, LoOoOooO;->O00000oo()I
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->accent()I
     move-result v0
     return v0
 .end method

@@ -1330,6 +1330,8 @@
     iget v0, p0, LoOoOooO;->O000O0o0:I
     iget v3, p0, LoOoOooO;->O000OOo0:I
     invoke-static {v0, v3}, Lcom/hengye/share/ui/adaptive/BarColors;->tabPalette(II)V
+    iget v0, p0, LoOoOooO;->O0000o:I
+    invoke-static {v0}, Lcom/hengye/share/ui/adaptive/BarColors;->accent(I)V
     iget v0, p0, LoOoOooO;->O00000oo:I
     iget v1, p0, LoOoOooO;->O000O0OO:I
     iget v2, p0, LoOoOooO;->O000OOo:I
@@ -1979,15 +1981,6 @@
 .method public O00000oo()I
     .locals 1
 
-    iget-boolean v0, p0, LoOoOooO;->O0000o0O:Z
-
-    if-eqz v0, :cond_0
-
-    const/4 v0, -0x1
-
-    return v0
-
-    :cond_0
     iget v0, p0, LoOoOooO;->O0000o:I
 
     return v0

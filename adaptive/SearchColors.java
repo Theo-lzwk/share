@@ -1,6 +1,7 @@
 package com.hengye.share.ui.adaptive;
 
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.View;
@@ -30,7 +31,7 @@ public final class SearchColors implements BarColors.Target {
         if (header && root.getBackground() instanceof RippleDrawable) {
             RippleDrawable ripple = (RippleDrawable)root.getBackground().mutate();
             if (ripple.getNumberOfLayers() > 0 && ripple.getDrawable(0) instanceof GradientDrawable)
-                ((GradientDrawable)ripple.getDrawable(0)).setColor(BarColors.raised());
+                ((GradientDrawable)ripple.getDrawable(0)).setColor(Color.TRANSPARENT);
         }
         ink(root);
     }

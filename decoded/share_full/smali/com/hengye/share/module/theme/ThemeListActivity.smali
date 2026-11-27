@@ -98,39 +98,9 @@
 
     invoke-virtual {p0}, LoOo0OOoO;->O000oOoO()V
 
-    invoke-static {}, LoOoOO000;->O0000oO0()Z
-
-    move-result v0
-
-    if-eqz v0, :cond_0
-
-    sget-object v0, LRy;->O000o0:LRy;
-
-    invoke-virtual {v0}, LoOoOooO;->O0000Oo0()I
-
-    move-result v0
-
-    const/4 v1, 0x0
-
-    invoke-static {p0, v0, v1}, LoOoo00O0;->O00000Oo(Landroid/app/Activity;II)V
-
-    goto :goto_0
-
-    :cond_0
-    sget-object v0, LRy;->O000o0:LRy;
-
-    invoke-virtual {v0}, LoOoOooO;->O0000Oo0()I
-
-    move-result v0
-
-    invoke-static {}, LoOoo00O0;->O000000o()I
-
-    move-result v1
-
-    invoke-static {p0, v0, v1}, LoOoo00O0;->O00000Oo(Landroid/app/Activity;II)V
-
-    :goto_0
     invoke-virtual {p1, p0}, LoOoOooO;->O00000o0(Landroid/app/Activity;)V
+
+    invoke-virtual {p0}, LooO00000;->O0O0O0o()V
 
     invoke-static {}, LuC;->O00000Oo()LuC;
 
@@ -152,6 +122,12 @@
     move-result-object v0
 
     invoke-virtual {p1, v0}, LoOoOooO;->O000000o(Landroid/view/View;)V
+
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
+
+    move-result v0
+
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/BarColors;->pageStatus(Landroid/app/Activity;I)V
 
     return-void
 .end method

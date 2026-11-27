@@ -5715,7 +5715,7 @@
 .end method
 
 .method public static O000000o(LCx$O00000Oo;)Ljava/lang/Object;
-    .locals 1
+    .locals 2
 
     sget-object v0, LCx;->O00000o:Ljava/util/Map;
 
@@ -5734,14 +5734,31 @@
     :cond_0
     if-nez v0, :cond_1
 
+    sget-object v1, LCx;->O0000OOo:Ljava/util/LinkedHashMap;
+
+    invoke-virtual {v1, p0}, Ljava/util/LinkedHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v1
+
+    check-cast v1, Lnx;
+
+    if-eqz v1, :cond_1
+
+    invoke-virtual {v1}, Lnx;->O000000o()Ljava/lang/Object;
+
+    move-result-object v0
+
+    :cond_1
+    if-nez v0, :cond_2
+
     sget-object v0, LCx;->O00000oo:Ljava/util/Map;
 
     invoke-interface {v0, p0}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
 
     move-result-object v0
 
-    :cond_1
-    if-nez v0, :cond_2
+    :cond_2
+    if-nez v0, :cond_3
 
     sget-object v0, LCx;->O0000O0o:Ljava/util/Map;
 
@@ -5749,7 +5766,18 @@
 
     move-result-object v0
 
-    :cond_2
+    :cond_3
+    if-nez v0, :cond_4
+
+    if-eqz p0, :cond_4
+
+    iget-object v1, p0, LCx$O00000Oo;->O000000o:Ljava/lang/String;
+
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/EmoticonStore;->path(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    :cond_4
     return-object v0
 .end method
 
@@ -6018,6 +6046,15 @@
     move-result-object v7
 
     :cond_4
+    if-nez v7, :cond_extra
+
+    move-object/from16 v8, p0
+
+    invoke-static {v8, v2}, Lcom/hengye/share/ui/adaptive/EmoticonStore;->path(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v7
+
+    :cond_extra
     move-object v11, v7
 
     if-eqz v11, :cond_1

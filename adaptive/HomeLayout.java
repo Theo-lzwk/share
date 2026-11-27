@@ -72,6 +72,9 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
     private Job tracking;
     private boolean startTrackingAfterDraw;
     private final Runnable startTracking = this::observeFoldingFeatures;
+    private final Runnable invalidateMenu = () -> {
+        if (activity != null && !activity.isDestroyed()) activity.invalidateOptionsMenu();
+    };
     private BlurMonitor monitor;
     private final NavItem[] bottomItems = new NavItem[3], railItems = new NavItem[4];
     private final SharedPreferences.OnSharedPreferenceChangeListener preferences = (p,key) -> readStyle();
@@ -221,6 +224,7 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
     @Override protected void onDetachedFromWindow() {
         if (monitor != null) { monitor.close(); monitor = null; }
         removeCallbacks(startTracking);
+        removeCallbacks(invalidateMenu);
         startTrackingAfterDraw = false;
         if (tracking != null) { tracking.cancel(null); tracking = null; }
         getViewTreeObserver().removeOnPreDrawListener(refresh);
@@ -303,6 +307,7 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
                 originalFab = fab.getDrawable();
                 fab.setImageDrawable(NavItem.icon(getContext(),"edit"));
             } else fab.setImageDrawable(originalFab);
+            if (activity != null) post(invalidateMenu);
         }
         super.onMeasure(w,h);
     }

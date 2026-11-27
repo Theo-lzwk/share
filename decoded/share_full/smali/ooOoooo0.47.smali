@@ -56,37 +56,6 @@
 
     if-nez v0, :cond_1
 
-    iget-object v0, p1, Loo0o0Oo0;->O00000Oo:Ljava/util/List;
-
-    invoke-interface {v0}, Ljava/util/List;->size()I
-
-    move-result v0
-
-    const/4 v1, 0x5
-
-    if-le v0, v1, :cond_0
-
-    iget-object v0, p1, Loo0o0Oo0;->O00000Oo:Ljava/util/List;
-
-    invoke-interface {v0}, Ljava/util/List;->size()I
-
-    move-result v1
-
-    add-int/lit8 v1, v1, -0x3
-
-    iget-object v2, p1, Loo0o0Oo0;->O00000Oo:Ljava/util/List;
-
-    invoke-interface {v2}, Ljava/util/List;->size()I
-
-    move-result v2
-
-    invoke-interface {v0, v1, v2}, Ljava/util/List;->subList(II)Ljava/util/List;
-
-    move-result-object v0
-
-    iput-object v0, p1, Loo0o0Oo0;->O00000Oo:Ljava/util/List;
-
-    :cond_0
     iget-object v0, p0, LooOoooo0;->O000000o:Looo0000;
 
     sget-object v1, LooOoooOO;->O00000Oo:LooOoooOO;

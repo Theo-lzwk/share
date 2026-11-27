@@ -3,12 +3,15 @@ import com.hengye.share.ui.adaptive.BlurPolicy;
 import com.hengye.share.ui.adaptive.BarColors;
 import com.hengye.share.ui.adaptive.ChoicePopup;
 import com.hengye.share.ui.adaptive.Embedding;
+import com.hengye.share.ui.adaptive.EmoticonStore;
 import com.hengye.share.ui.adaptive.LoginCard;
 import com.hengye.share.ui.adaptive.SplitPreference;
 import com.hengye.share.ui.adaptive.MediaSizes;
 import com.hengye.share.ui.adaptive.ManualTheme;
 import com.hengye.share.ui.adaptive.GroupMenu;
+import com.hengye.share.ui.adaptive.HomeFeed;
 import com.hengye.share.ui.adaptive.HomeLayout;
+import com.hengye.share.ui.adaptive.HotCategories;
 import com.hengye.share.ui.adaptive.GalleryLayout;
 import com.hengye.share.ui.adaptive.FeedColumns;
 import com.hengye.share.ui.adaptive.FeedMedia;
@@ -23,6 +26,8 @@ import com.hengye.share.ui.adaptive.PlayerMoreSheet;
 import com.hengye.share.ui.adaptive.QuoteBlock;
 import com.hengye.share.ui.adaptive.MediaFrame;
 import com.hengye.share.ui.adaptive.MiniPlayer;
+import com.hengye.share.ui.adaptive.SearchLayout;
+import com.hengye.share.ui.adaptive.TopBar;
 import com.hengye.share.ui.adaptive.VideoGlass;
 
 public class FoldWindowChecks {
@@ -570,6 +575,181 @@ public class FoldWindowChecks {
                 && PlayerChrome.evaluatePinchAction(1.25f, 200f, 250f, minDelta, true, true) == PlayerChrome.PINCH_ACTION_NONE
                 && PlayerChrome.evaluatePinchAction(1.24f, 200f, 300f, minDelta, true, true) == PlayerChrome.PINCH_ACTION_NONE,
                 "player chrome pinch and spread gesture action evaluation");
+        // R08 4.1.0-rc.1 Group A: BarColors default accent (#1b92e2), alpha derivation, and on-accent contrast.
+        check(BarColors.DEFAULT_ACCENT == 0xff1b92e2
+                && BarColors.accent() == 0xff1b92e2
+                && BarColors.normalizeAccent(0) == 0xff1b92e2
+                && BarColors.normalizeAccent(0x001b92e2) == 0xff1b92e2
+                && BarColors.normalizeAccent(0x802196f3) == 0xff2196f3
+                && BarColors.accentWithAlpha(0xff1b92e2, 0x33) == 0x331b92e2
+                && BarColors.accentWithAlpha(0xff1b92e2, 0x1f) == 0x1f1b92e2
+                && BarColors.accentWithAlpha(0, 0x33) == 0x331b92e2
+                && BarColors.onAccent(0xff1b92e2) == 0xffffffff
+                && BarColors.onAccent(0xff2196f3) == 0xffffffff
+                && BarColors.onAccent(0xfffb7299) == 0xffffffff
+                && BarColors.onAccent(0xffffffff) == 0xff000000
+                && BarColors.onAccent(0xffeefd54) == 0xff000000,
+                "BarColors accent default, normalization, alpha highlight, and on-accent ink");
+        // R08 4.1.0-rc.1 Group B: hot category dedup, rail search menu visibility, and SearchLayout geometry.
+        check("hot_category_root".equals(HomeFeed.HOT_CATEGORY_TAG) && !HomeFeed.isHotCategoryRoot(null),
+                "HomeFeed hot category root tag constant");
+        HotCategories.Accessor<String[]> catAcc = new HotCategories.Accessor<String[]>() {
+            @Override public String gid(String[] item) { return item[0]; }
+            @Override public String containerId(String[] item) { return item[1]; }
+            @Override public String title(String[] item) { return item[2]; }
+        };
+        check(HotCategories.isVirtualDiscovery("-100", "999")
+                && HotCategories.isVirtualDiscovery("1", "231619")
+                && !HotCategories.isVirtualDiscovery("102803", "102803")
+                && HotCategories.isLeadingDefault("\u63a8\u8350")
+                && HotCategories.isLeadingDefault("\u70ed\u95e8")
+                && !HotCategories.isLeadingDefault("\u89c6\u9891"),
+                "HotCategories virtual discovery and leading default predicates");
+        java.util.ArrayList<String[]> cleanCats = new java.util.ArrayList<>();
+        cleanCats.add(new String[]{"102803", "102803", "\u63a8\u8350"});
+        cleanCats.add(new String[]{"231159", "231159", "\u89c6\u9891"});
+        check(!HotCategories.sanitizeLoaded(cleanCats, catAcc) && cleanCats.size() == 2,
+                "HotCategories clean cache unchanged");
+        java.util.ArrayList<String[]> dirtyCats = new java.util.ArrayList<>();
+        dirtyCats.add(new String[]{"-100", "231619", "\u53d1\u73b0"});
+        dirtyCats.add(new String[]{"102803", "102803", "\u63a8\u8350"});
+        dirtyCats.add(new String[]{"-100", "231619", "\u53d1\u73b0"});
+        dirtyCats.add(new String[]{"102803", "102803", "\u63a8\u8350"});
+        dirtyCats.add(new String[]{"102804", "102804", "\u70ed\u95e8"});
+        dirtyCats.add(new String[]{"231159", "231159", "\u89c6\u9891"});
+        check(HotCategories.sanitizeLoaded(dirtyCats, catAcc)
+                && dirtyCats.size() == 2
+                && "\u63a8\u8350".equals(dirtyCats.get(0)[2])
+                && "\u89c6\u9891".equals(dirtyCats.get(1)[2]),
+                "HotCategories repairs duplicated discovery and recommend/hot items");
+        java.util.ArrayList<String[]> firstSave = new java.util.ArrayList<>();
+        firstSave.add(new String[]{"-100", "231619", "\u53d1\u73b0"});
+        firstSave.add(new String[]{"102803", "102803", "\u63a8\u8350"});
+        firstSave.add(new String[]{"231159", "231159", "\u89c6\u9891"});
+        java.util.ArrayList<String[]> toSave = HotCategories.forSave(firstSave, catAcc);
+        check(firstSave.size() == 3
+                && toSave.size() == 2
+                && "\u63a8\u8350".equals(toSave.get(0)[2])
+                && "\u89c6\u9891".equals(toSave.get(1)[2]),
+                "HotCategories forSave strips virtual discovery without mutating live list");
+        check(TopBar.showSearchMenu(475) && TopBar.showSearchMenu(599)
+                && !TopBar.showSearchMenu(600) && !TopBar.showSearchMenu(704) && !TopBar.showSearchMenu(933),
+                "TopBar hides search menu item whenever rail is shown");
+        check(SearchLayout.barZoneHeightDp() == 60
+                && SearchLayout.BAR_HEIGHT_DP == 44
+                && SearchLayout.BACK_GAP_DP == 10
+                && SearchLayout.OUTER_MARGIN_DP == 16
+                && SearchLayout.COLUMN_CAP_DP == 640,
+                "SearchLayout constants");
+        // F1 outer 475dp (wide=false): 16dp outer margins, 0 content gutter.
+        check(SearchLayout.contentGutter(475, false, 24, 640) == 0
+                && SearchLayout.barHorizontalMargin(475, false, 16, 24, 640) == 16
+                && SearchLayout.capsuleWidth(475, 16, 44, 10) == 389
+                && SearchLayout.discussionBarMargin(475, false, 16, 24, 640) == 16,
+                "SearchLayout outer screen F1 geometry");
+        // F3 inner landscape 933dp (wide=true): 146dp symmetric gutter aligns search bar, lists, and discussion bar to 640dp column.
+        check(SearchLayout.contentGutter(933, true, 24, 640) == 146
+                && SearchLayout.barHorizontalMargin(933, true, 16, 24, 640) == 146
+                && SearchLayout.capsuleWidth(933, 146, 44, 10) == 587
+                && SearchLayout.discussionBarMargin(933, true, 16, 24, 640) == 146,
+                "SearchLayout inner landscape F3 geometry");
+        // F4 inner portrait 704dp (wide=true): 32dp symmetric gutter -> 640dp column.
+        check(SearchLayout.contentGutter(704, true, 24, 640) == 32
+                && SearchLayout.barHorizontalMargin(704, true, 16, 24, 640) == 32
+                && SearchLayout.capsuleWidth(704, 32, 44, 10) == 586
+                && SearchLayout.discussionBarMargin(704, true, 16, 24, 640) == 32,
+                "SearchLayout inner portrait F4 geometry");
+        // R08 4.1.0-rc.1 Group C: EmoticonStore index parsing, version dir checks, cleanup, and official log format.
+        check(EmoticonStore.path(null) == null && EmoticonStore.path("[\u6d77\u738b]") == null,
+                "EmoticonStore returns null before initialization");
+        check(EmoticonStore.isValidVersion("3c229034ebfc")
+                && EmoticonStore.isValidVersion("v1.2_3-rc1")
+                && !EmoticonStore.isValidVersion(null)
+                && !EmoticonStore.isValidVersion("")
+                && !EmoticonStore.isValidVersion(".hidden")
+                && !EmoticonStore.isValidVersion("../escape")
+                && !EmoticonStore.isValidVersion("a/b"),
+                "EmoticonStore version validation");
+        check(EmoticonStore.isSafeFileName("e0364.webp")
+                && !EmoticonStore.isSafeFileName(null)
+                && !EmoticonStore.isSafeFileName("")
+                && !EmoticonStore.isSafeFileName(".ready")
+                && !EmoticonStore.isSafeFileName("../e0.webp")
+                && !EmoticonStore.isSafeFileName("sub/e0.webp")
+                && !EmoticonStore.isSafeFileName("sub\\e0.webp"),
+                "EmoticonStore safe filename validation");
+        check(EmoticonStore.shouldDeleteVersionEntry("oldver", "3c229034ebfc")
+                && EmoticonStore.shouldDeleteVersionEntry(".tmp-123", "3c229034ebfc")
+                && !EmoticonStore.shouldDeleteVersionEntry("3c229034ebfc", "3c229034ebfc")
+                && !EmoticonStore.shouldDeleteVersionEntry("", "3c229034ebfc"),
+                "EmoticonStore old version cleanup filter");
+        String sampleIndex = "\ufeff{\"version\":\"3c229034ebfc\",\"size\":72,\"source\":\"weibo\",\"packs\":126,"
+                + "\"extra\":[1,true,false,null,{\"nested\":\"ok\"}],"
+                + "\"items\":{\"[\u6d77\u738b]\":\"e0364.webp\",\"[\\u6cea\\u5954]\":\"e0999.webp\",\"[222]\":\"e0364.webp\"}}";
+        EmoticonStore.Index parsedIdx = EmoticonStore.parseIndex(sampleIndex);
+        check(parsedIdx != null
+                && "3c229034ebfc".equals(parsedIdx.version)
+                && parsedIdx.items.size() == 3
+                && "e0364.webp".equals(parsedIdx.items.get("[\u6d77\u738b]"))
+                && "e0999.webp".equals(parsedIdx.items.get("[\u6cea\u5954]"))
+                && "e0364.webp".equals(parsedIdx.items.get("[222]")),
+                "EmoticonStore parses valid index.json with BOM, escapes, and extra fields");
+        for (String badJson : new String[]{
+                null, "", "{}", "{\"version\":\"abc\",\"items\":{}}",
+                "{\"items\":{\"[a]\":\"e0.webp\"}}",
+                "{\"version\":\"../bad\",\"items\":{\"[a]\":\"e0.webp\"}}",
+                "{\"version\":\"abc\",\"items\":{\"[a]\":\"../e0.webp\"}}",
+                "{\"version\":\"abc\",\"items\":{\"[a]\":\"e0.webp\"}} trailing"}) {
+            check(EmoticonStore.parseIndex(badJson) == null, "EmoticonStore rejects invalid index: " + badJson);
+        }
+        check("official emoticon packs=3 ids=[p1,p2,p3] entries=120".equals(
+                EmoticonStore.formatOfficialLog(3, java.util.Arrays.asList("p1", "p2", "p3"), 120))
+                && "official emoticon packs=0 ids=[] entries=0".equals(
+                EmoticonStore.formatOfficialLog(0, java.util.Collections.<String>emptyList(), 0)),
+                "EmoticonStore official pack log formatting");
+        try {
+            java.io.File tmpBase = java.nio.file.Files.createTempDirectory("emoticon-store-check").toFile();
+            try {
+                java.io.File activeDir = new java.io.File(tmpBase, "3c229034ebfc");
+                java.io.File oldDir = new java.io.File(tmpBase, "old000000001");
+                java.io.File staleTmp = new java.io.File(tmpBase, ".tmp-old");
+                check(activeDir.mkdirs() && oldDir.mkdirs() && staleTmp.mkdirs(), "create temp emoticon dirs");
+                java.nio.file.Files.write(new java.io.File(activeDir, "e0364.webp").toPath(), new byte[]{1, 2, 3});
+                java.nio.file.Files.write(new java.io.File(activeDir, "e0999.webp").toPath(), new byte[]{4, 5, 6});
+                java.nio.file.Files.write(new java.io.File(oldDir, "e0001.webp").toPath(), new byte[]{7});
+                java.util.List<String> expectedFiles = java.util.Arrays.asList("e0364.webp", "e0999.webp");
+                check(!EmoticonStore.isVersionDirComplete(activeDir, expectedFiles),
+                        "version dir without ready marker is incomplete");
+                java.nio.file.Files.write(new java.io.File(activeDir, EmoticonStore.READY_MARKER).toPath(),
+                        "3c229034ebfc".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                check(EmoticonStore.isVersionDirComplete(activeDir, expectedFiles),
+                        "version dir with ready marker and all files is complete");
+                check(!EmoticonStore.isVersionDirComplete(activeDir,
+                        java.util.Arrays.asList("e0364.webp", "e0999.webp", "e1000.webp")),
+                        "version dir missing an expected file is incomplete");
+                java.util.HashMap<String, String> resolved = EmoticonStore.buildResolvedMap(activeDir, parsedIdx.items);
+                check(resolved.size() == 3
+                        && new java.io.File(activeDir, "e0364.webp").getAbsolutePath().equals(resolved.get("[\u6d77\u738b]")),
+                        "EmoticonStore buildResolvedMap resolves absolute file paths");
+                int cleaned = EmoticonStore.cleanupOtherVersions(tmpBase, "3c229034ebfc");
+                check(cleaned == 2 && activeDir.isDirectory() && !oldDir.exists() && !staleTmp.exists(),
+                        "EmoticonStore cleanupOtherVersions removes old and temp dirs only");
+            } finally {
+                java.io.File[] remain = tmpBase.listFiles();
+                if (remain != null) {
+                    for (java.io.File f : remain) {
+                        java.io.File[] inner = f.listFiles();
+                        if (inner != null) {
+                            for (java.io.File c : inner) c.delete();
+                        }
+                        f.delete();
+                    }
+                }
+                tmpBase.delete();
+            }
+        } catch (java.io.IOException e) {
+            throw new AssertionError("EmoticonStore temp dir test failed", e);
+        }
         System.out.println("Window and split boundaries passed");
     }
 }

@@ -227,6 +227,27 @@
     :cond_1
     iput-object v1, p0, Looo0oo0O;->O000o0Oo:Ljava/util/ArrayList;
 
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/HotCategories;->sanitizeLoaded(Ljava/util/List;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_loaded_ok
+
+    invoke-virtual {v1}, Ljava/util/ArrayList;->isEmpty()Z
+
+    move-result v0
+
+    if-nez v0, :cond_loaded_ok
+
+    iget-object v0, p0, Looo0oo0O;->O000o0o:Looo0ooOo;
+
+    new-instance v2, Ljava/util/ArrayList;
+
+    invoke-direct {v2, v1}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+
+    invoke-virtual {v0, v2}, Looo0ooOo;->O000000o(Ljava/util/ArrayList;)V
+
+    :cond_loaded_ok
     iget-object v0, p0, Looo0oo0O;->O000o0Oo:Ljava/util/ArrayList;
 
     invoke-static {v0}, LgA;->O000000o(Ljava/util/Collection;)Z
@@ -727,9 +748,19 @@
 
     if-le v0, v2, :cond_10
 
-    iget-object v0, p0, Looo0oo0O;->O000o0o:Looo0ooOo;
-
     iget-object v1, p0, Looo0oo0O;->O000o0Oo:Ljava/util/ArrayList;
+
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/HotCategories;->forSave(Ljava/util/List;)Ljava/util/ArrayList;
+
+    move-result-object v1
+
+    invoke-virtual {v1}, Ljava/util/ArrayList;->isEmpty()Z
+
+    move-result v0
+
+    if-nez v0, :cond_10
+
+    iget-object v0, p0, Looo0oo0O;->O000o0o:Looo0ooOo;
 
     invoke-virtual {v0, v1}, Looo0ooOo;->O000000o(Ljava/util/ArrayList;)V
 

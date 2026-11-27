@@ -2418,10 +2418,17 @@
         <item name="a3n">@color/mr</item>
     </style>
     <style name="jn" parent="@style/jc">
+        <item name="colorPrimary">#ff1b92e2</item>
+        <item name="colorAccent">#ff1b92e2</item>
+        <item name="colorControlActivated">#ff1b92e2</item>
+        <item name="colorControlHighlight">#331b92e2</item>
         <item name="a2y">@color/ms</item>
         <item name="a30">@color/mt</item>
         <item name="a32">@color/mu</item>
+        <item name="a3l">#ff1b92e2</item>
         <item name="a3n">@color/mu</item>
+        <item name="a3p">#ff1b92e2</item>
+        <item name="a3t">#ff1b92e2</item>
     </style>
     <style name="jo" parent="@style/jc">
         <item name="android:windowBackground">@android:color/transparent</item>

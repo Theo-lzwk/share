@@ -2663,7 +2663,13 @@
     :goto_0
     sget-object v2, LRy;->O000o0:LRy;
 
-    iget v2, v2, LoOoOooO;->O00oOooO:I
+    invoke-virtual {v2}, LoOoOooO;->O00000oo()I
+
+    move-result v2
+
+    invoke-static {v2}, Lcom/hengye/share/ui/adaptive/BarColors;->onAccent(I)I
+
+    move-result v2
 
     invoke-static {v0, v2}, Lo0o0OoO;->O00000o(II)Landroid/graphics/drawable/Drawable;
 
@@ -6794,6 +6800,8 @@
 
     invoke-virtual {v0, v2}, Lcom/google/android/material/floatingactionbutton/FloatingActionButton;->setSupportBackgroundTintList(Landroid/content/res/ColorStateList;)V
 
+    invoke-virtual {p0}, Lcom/hengye/share/module/status/StatusActivity;->O000oo()V
+
     iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o0:LGy;
 
     if-eqz v0, :cond_3
@@ -7333,7 +7341,7 @@
     if-eqz p3, :done
     const v1, 0x7f0a0074
     const v2, 0x7f0a007d
-    invoke-static {p3, v1, v2}, Lcom/hengye/share/ui/adaptive/TopBar;->limitMenu(Landroid/view/Menu;II)V
+    invoke-static {p0, p3, v1, v2}, Lcom/hengye/share/ui/adaptive/TopBar;->limitMenu(Landroid/app/Activity;Landroid/view/Menu;II)V
     :done
     return v0
 .end method

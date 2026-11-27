@@ -1152,6 +1152,8 @@
 
     :cond_5
     :goto_0
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/SearchLayout;->onStateChanged(Landroid/app/Activity;)V
+
     return-void
 .end method
 
@@ -1345,6 +1347,7 @@
 
     iget-object p1, p0, Lcom/hengye/share/module/search/SearchActivity;->O000O0Oo:Lcom/hengye/share/ui/widget/SearchView;
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/SearchLayout;->install(Landroid/app/Activity;)V
     invoke-static {p0}, Lcom/hengye/share/ui/adaptive/BarColors;->watch(Lcom/hengye/share/ui/adaptive/BarColors$Target;)V
     invoke-virtual {p0}, Lcom/hengye/share/module/search/SearchActivity;->refreshBarPalette()V
 
@@ -1708,6 +1711,8 @@
 
     invoke-direct {p0}, Lcom/hengye/share/module/search/SearchActivity;->applyContentEdgeToEdge()V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/SearchLayout;->onConfigurationChanged(Landroid/app/Activity;)V
+
     return-void
 .end method
 
@@ -1730,18 +1735,8 @@
 .end method
 
 .method public refreshBarPalette()V
-    .locals 2
-    iget-object v0, p0, Lcom/hengye/share/module/search/SearchActivity;->O000O0Oo:Lcom/hengye/share/ui/widget/SearchView;
-    invoke-virtual {v0}, Lcom/hengye/share/ui/widget/SearchView;->getCardView()Landroidx/cardview/widget/CardView;
-    move-result-object v1
-    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->raised()I
-    move-result v0
-    invoke-virtual {v1, v0}, Landroidx/cardview/widget/CardView;->setCardBackgroundColor(I)V
-    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/SearchColors;->row(Landroid/view/View;)V
-    iget-object v0, p0, Lcom/hengye/share/module/search/SearchActivity;->O000O0Oo:Lcom/hengye/share/ui/widget/SearchView;
-    invoke-virtual {v0}, Lcom/hengye/share/ui/widget/SearchView;->getSearchLayout()Landroid/view/View;
-    move-result-object v1
-    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/BarColors;->paintBar(Landroid/view/View;)V
+    .locals 1
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/SearchLayout;->refreshPalette(Landroid/app/Activity;)V
     invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
     move-result v0
     invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/BarColors;->pageStatus(Landroid/app/Activity;I)V

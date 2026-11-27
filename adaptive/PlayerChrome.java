@@ -123,7 +123,6 @@ public final class PlayerChrome {
     private static final int SURFACE_STROKE = 0x33FFFFFF;
     private static final int RIPPLE_COLOR = 0x33FFFFFF;
     private static final int LIKE_PINK = 0xFFFF3B6B;
-    private static final int DARK_LINK_COLOR = 0xFF7CC4FF;
     private static final int EXPANDED_SCRIM_COLOR = 0xB8000000;
 
     public interface Host {
@@ -551,7 +550,7 @@ public final class PlayerChrome {
         expandedBodyText.setTextColor(0xF5FFFFFF);
         expandedBodyText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         expandedBodyText.setLineSpacing(0f, 1.32f);
-        expandedBodyText.setHighlightColor(0x337CC4FF);
+        expandedBodyText.setHighlightColor(BarColors.accentWithAlpha(BarColors.accent(), 0x33));
         expandedBodyText.setOnTouchListener(new ExpandedTextTouchListener());
         expandedContent.addView(expandedBodyText, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1598,7 +1597,7 @@ public final class PlayerChrome {
                 int e = sb.getSpanEnd(span);
                 int f = sb.getSpanFlags(span);
                 sb.removeSpan(span);
-                if (s >= 0 && e > s) sb.setSpan(new ForegroundColorSpan(DARK_LINK_COLOR), s, e, f);
+                if (s >= 0 && e > s) sb.setSpan(new ForegroundColorSpan(BarColors.accent()), s, e, f);
             }
         }
         return sb;
@@ -1690,7 +1689,7 @@ public final class PlayerChrome {
         DarkLinkSpan(ClickableSpan delegate) { this.delegate = delegate; }
         @Override public void onClick(View widget) { delegate.onClick(widget); }
         @Override public void updateDrawState(TextPaint ds) {
-            ds.setColor(DARK_LINK_COLOR);
+            ds.setColor(BarColors.accent());
             ds.setUnderlineText(false);
         }
     }

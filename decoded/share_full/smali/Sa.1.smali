@@ -85,6 +85,8 @@
 
     iput-object p1, p0, LSa;->O000o00o:Landroidx/recyclerview/widget/RecyclerView;
 
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/SearchLayout;->bindList(Landroid/view/View;)V
+
     invoke-virtual {p0}, LoOo00;->O000Oo0()LOO0OOO;
 
     move-result-object p1

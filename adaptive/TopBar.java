@@ -1,5 +1,6 @@
 package com.hengye.share.ui.adaptive;
 
+import android.app.Activity;
 import android.graphics.*;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
@@ -103,6 +104,21 @@ public final class TopBar {
                 return true;
             }
         });
+    }
+
+    public static boolean showSearchMenu(int swDp) {
+        return !AdaptiveWindow.useRail(swDp);
+    }
+
+    public static void limitMenu(Activity activity, Menu menu, int publish, int search) {
+        if (menu == null) return;
+        if (activity != null) {
+            MenuItem searchItem = menu.findItem(search);
+            if (searchItem != null) {
+                searchItem.setVisible(showSearchMenu(AdaptiveWindow.window(activity)[2]));
+            }
+        }
+        limitMenu(menu, publish, search);
     }
 
     public static void limitMenu(Menu menu, int publish, int search) {

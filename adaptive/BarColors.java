@@ -17,10 +17,31 @@ import java.util.WeakHashMap;
 public final class BarColors {
     public interface ToolbarInk { void O00000o0(int color); }
     public interface Target { void refreshBarPalette(); }
+    public static final int DEFAULT_ACCENT = 0xff1b92e2;
     private static int body = Color.WHITE, primary = Color.BLACK, secondary = 0xff555555;
     private static int tabBg = Color.WHITE, tabFg = Color.BLACK;
+    private static int accent = DEFAULT_ACCENT;
     private static final Set<Target> targets = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<Surface> surfaces = Collections.newSetFromMap(new WeakHashMap<>());
+
+    public static int normalizeAccent(int color) {
+        return color == 0 ? DEFAULT_ACCENT : (color | 0xff000000);
+    }
+    public static int accentWithAlpha(int color, int alpha) {
+        return (normalizeAccent(color) & 0x00ffffff) | ((alpha & 0xff) << 24);
+    }
+    public static int onAccent(int color) {
+        int c = normalizeAccent(color);
+        return 299*((c>>16)&255)+587*((c>>8)&255)+114*(c&255) >= 186000 ? 0xff000000 : 0xffffffff;
+    }
+    public static void accent(int color) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> accent(color));
+            return;
+        }
+        accent = normalizeAccent(color);
+    }
+    public static int accent() { return accent; }
 
     public static void tabPalette(int surface,int text) {
         if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {

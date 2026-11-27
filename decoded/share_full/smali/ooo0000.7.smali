@@ -325,6 +325,10 @@
 
     invoke-virtual {p1, v0}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
 
+    sget-object p1, LCx;->O0000OOo:Ljava/util/LinkedHashMap;
+
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/EmoticonStore;->onOfficialMerged(Ljava/util/Map;)V
+
     :cond_9
     :goto_2
     return-void
@@ -528,5 +532,9 @@
     goto/16 :goto_0
 
     :cond_9
+    sget-object v0, LCx;->O0000OOo:Ljava/util/LinkedHashMap;
+
+    invoke-static {p1, v0}, Lcom/hengye/share/ui/adaptive/EmoticonStore;->logOfficialPacks(Ljava/util/List;Ljava/util/Map;)V
+
     return-void
 .end method

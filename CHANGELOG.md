@@ -1,5 +1,24 @@
 # Changelog
 
+## 4.1.0-rc.1（未发布）
+
+- R08 A 组（主题色 `#1b92e2`、去壁纸取色、色块与发博按钮一致、主题列表底栏黑条修复：#47、#49、#50）：
+  - A1：默认主题 `elegant_purple`（`style/jn`）主色/强调色/链接色/控件激活色改为 `#1b92e2`、按压高亮改为 `#331b92e2`；`colors.xml` 的 `ms`/`mt`/`mu` 同步改为 `#ff1b92e2`；`Kk.smali` 主题列表显示名称由「淡雅紫」改为「Share 蓝」（保留键名 `"elegant_purple"` 不做数据迁移）。
+  - A2–A3：`night_blue`（`style/ju`）强调色 `o1`/`ny` 与 `nx` 统一改为 `#ff1b92e2`；清理 `res/values/colors.xml` 全部 21 处 `@android:color/system_accent*` 引用（5 处强调色改为 `#ff1b92e2`，7 处误替的深底/禁用/水鸭青恢复固定值，9 处灰字/图标恢复固定中性灰与柔白），彻底脱离壁纸取色；首页「微博 / 消息 / 热门」标题与顶栏图标在浅色模式经 `@color/px` 呈现 `#1b92e2`、深色模式保持高对比柔白。
+  - A4：`adaptive/BarColors.java` 新增 `DEFAULT_ACCENT = 0xff1b92e2`、`accent()`、`accent(int)`、`normalizeAccent`、`accentWithAlpha` 与 `onAccent`，由 `oOoOooO.86.smali` 在 `BarColors.palette(III)` 前推送 `O0000o`；将 `SettingsSelection`（接入 `BarColors.Target` 实时刷新）、`PlayerMoreSheet` 开关开启轨道、`PlayerChrome` 竖屏展开链接及 `0x33` 点击高亮、`FloatingNavigationBarDelegate` 强调色与 `CustomBottomBar.accentColor()` 迁移至 `BarColors.accent()`，保留 `#ff8200`、点赞红心与中性底色不变。
+  - A5（#49）：`oOoOO000.4.smali` 的 `accent_color_theme` 默认值由 `false` 改为 `true`，使全部 14 个彩色浅色预设的主题色块与发博 FAB 颜色一致；`oOoOooO.86.smali` 的 `O00000oo()` 移除白底主题强制返回纯白的分支，使「今夜白」「微博蓝」的 FAB 变为 `#1b92e2` 不再隐身；`StatusActivity.O000oo()` 改用 `BarColors.onAccent(fabColor)` 着色外屏笔图标并在 `onThemeChange` 同步刷新。
+  - A6（#50）：`ThemeListActivity.onThemeChange(LRy)` 在 `p1.O00000o0(p0)` 后补调 `LooO00000;->O0O0O0o()V` 恢复透明导航栏与 `LAYOUT_HIDE_NAVIGATION | LAYOUT_STABLE`，并移除旧版 `LoOoo00O0.O00000Oo` 覆写、改由 `BarColors.pageStatus(p0, BarColors.surface())` 同步状态栏，修复点击切换主题后底部出现黑条的问题。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（624,208 字节，SHA-256 `9CDE100A…8E7EB129`），`FoldWindowChecks`（含新增 `BarColors` 强调色与 `onAccent` 用例）通过，`dexdump` 核验新增方法签名一致，6 个受保护文件与基线逐字节一致；已更新 `scripts/test_foldable.sh` 与 `CONTEXT.md`，交付报告见本地 `review/R08/reports/Share-4.1.0-rc.1.report.md`（不进仓库）。
+- R08 B 组（热门页分类栏下移与去重、内屏隐藏右上角搜索、搜索页悬浮磨砂胶囊与 640dp 内容列：#42、#43、#44）：
+  - B1（#42）：`res/layout/f8.xml` 根容器加 `android:tag="hot_category_root"`；`adaptive/HomeFeed.java` 识别该容器并施加 `paddingTop = extra`、对其子视图以 `extra = 0` 递归（内部列表仅加水平列边距、`OOoo` 下拉刷新圈不再下移 `extra`），顶栏展开/收起时分类栏分别紧贴「热门」标题栏与状态栏玻璃条且切 Tab 不跳动；内屏下分类栏（含编辑按钮与底线）对齐 640dp 内容列、背景统一用 `BarColors.surface()` 并随主题刷新，外屏维持通栏。新增 `adaptive/HotCategories.java` 并在 `ooo0oo0O.31.smali` 接入，首次保存前剥离虚拟「发现」（`gid="-100"` / `containerid="231619"`），读取 `CSC%category` 时自动清理残留「发现」与头部重复「推荐」「热门」并回写修复缓存。
+  - B2（#43）：`adaptive/TopBar.java` 新增 `showSearchMenu(swDp)` 与 4 参 `limitMenu(Activity, Menu, int, int)`，按 `AdaptiveWindow.useRail` 在显示左侧 Rail 时隐藏微博、消息、热门三页右上角 `@id/co` 搜索按钮（外屏保留）；`StatusActivity.onPreparePanel` 切换至新签名；`adaptive/HomeLayout.java` 在 `wide` 翻转时 `post(invalidateOptionsMenu)` 及时刷新菜单。
+  - B3（#44）：不改共用 `b0.xml`/`jn.xml` 结构与 `SearchView.smali`，新增 `adaptive/SearchLayout.java` 仅在 `SearchActivity` 运行时将搜索栏改造为悬浮的「44dp 圆形磨砂返回钮 + 10dp 间距 + 44dp 全圆角磨砂胶囊」（复用 `GlassCapsule.configureSearch` + `CapsuleShadow`，关闭玻璃效果自动回退实色胶囊 + 描边，清空 `@id/i_` 底色/底线与 `CardView @id/i9` 底色/阴影，修正 `@id/sp` 在 `sw600dp` 下高度溢出）；三状态列表（`Sa.1`、`lb.3`、`LooO0OO00`）均加顶部搜索栏留白、`setClipToPadding(false)` 并随 `@id/aam`/`@id/content` 切换采样源，内屏经 `FeedColumns.gutter(..., 24dp, 640dp)` 对齐 640dp 内容列（外屏搜索栏左右 16dp）；`SearchColors.header` 去掉「热门搜索　更多 >」灰底改透明底，结果页底部讨论胶囊内屏同步对齐内容列；保留 `SearchOpaqueRunnable`、`applyContentEdgeToEdge()`、自动弹键盘与圆形展开动画。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（636,532 字节，SHA-256 `70663D64…1CC091E3`），`FoldWindowChecks`（含 B1–B3 新增单测）通过，`dexdump` 核验全部新增签名精确匹配，6 个受保护文件与基线逐字节一致；已更新 `scripts/test_foldable.sh` 与 `CONTEXT.md`，交付报告见本地 `review/R08/reports/Share-4.1.0-rc.1.report.md`（不进仓库）。
+- R08 C 组（微博自定义表情显示：#45）：
+  - C1：删除 `decoded/share_full/smali/ooOoooo0.47.smali` 中官方表情包超过 5 个时只保留最后 3 个的 `subList` 截断（不动请求、签名与登录判断）；在 `decoded/share_full/smali/ooo0000.7.smali` 接入 `EmoticonStore.logOfficialPacks` / `onOfficialMerged`，待 `LooOooooO` 合并进 `LCx.O0000OOo` 后在主线程防抖输出一行 `ShareFold` 日志（包数量、包 id 与 `O0000OOo` 条目数，不含账号信息）；顺手补齐 `Cx.O000000o(LCx$O00000Oo;)` 漏查的 `LCx.O0000OOo` 与内置兜底表。
+  - C2：新增 `adaptive/EmoticonStore.java`（并在 `adaptive/r8.pro` 显式 `-keep`），只用 `getApplicationContext()` 与 `getFilesDir()` 后台读取 `assets/emoticon_extra/index.json`（1948 词条 / 1247 张 72×72 WebP），先复制到临时目录并写 `.ready` 标记再原子改名至 `<filesDir>/emoticon_extra/<version>/`、清理旧版本目录后经 `volatile` 表发布，异常仅打 `ShareFold` 日志不崩不死循环；在 `Cx.O000000o(Context, Spannable, int, int)` 作为最后一层接入 `EmoticonStore.path(Context, String)`，复走 `LAx` → `Lox` 本地 `FileInputStream` + `BitmapFactory` 解码链路，不联网、不加入 `EmoticonPicker`。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（647,708 字节，SHA-256 `72F52704…06468C44`），`FoldWindowChecks`（含 `EmoticonStore` 解析、完整性校验、旧版本清理与日志格式单测）通过，`dexdump` 核验新增签名精确匹配，`assets/emoticon_extra/index.json` 校验 1247 个图片文件完整无缺失，6 个受保护文件与基线逐字节一致；已更新 `scripts/test_foldable.sh` 与 `CONTEXT.md`，交付报告见本地 `review/R08/reports/Share-4.1.0-rc.1.report.md`（不进仓库）。
+
 ## 4.0.0（2026-11-25）
 
 折叠屏与大屏适配的第一个正式版。App 内容和 `3.9.6-foldable.1-rc.13` 相同，汇总 rc.2–rc.13 的全部改动（见下面各节）；这一版换了签名证书，项目版本号也改成独立的 `X.Y.Z`。

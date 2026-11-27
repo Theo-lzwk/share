@@ -458,8 +458,9 @@ for page in PersonalHomePageToolbarLayout TopicHomePageToolbarLayout; do
     rg -Fq 'BarColors;->cover(Landroid/view/View;FI)V' "smali/com/hengye/share/ui/widget/toolbar/$page.smali"
 done
 rg -Fq 'BarColors;->background()Landroid/graphics/drawable/ColorDrawable;' "$search/SearchActivity.smali"
-rg -Fq 'BarColors;->paintBar(Landroid/view/View;)V' "$search/SearchActivity.smali"
-rg -Fq 'BarColors;->raised()I' "$search/SearchActivity.smali"
+rg -Fq 'SearchLayout;->install(Landroid/app/Activity;)V' "$search/SearchActivity.smali"
+rg -Fq 'SearchLayout;->refreshPalette(Landroid/app/Activity;)V' "$search/SearchActivity.smali"
+if rg -Fq 'BarColors;->paintBar(Landroid/view/View;)V' "$search/SearchActivity.smali"; then exit 1; fi
 rg -Fq 'SearchColors;->header' smali/Sa.1.smali
 rg -Fq 'SearchColors;->row' smali/Ta.1.smali
 rg -Fq 'const-wide/16 v2, 0x190' "$search/SearchActivity.smali"
@@ -925,4 +926,100 @@ for c_act in \
 done
 mp_capsule_detail=$(sed -n '/^\.method public openDetailFromCapsule()V/,/^\.end method/p' "$player_act")
 printf '%s\n' "$mp_capsule_detail" | rg -Fq 'Embedding;->isPlayerDetailSplitActive(Landroid/app/Activity;)Z'
+# R08 4.1.0-rc.1 Group A: #1b92e2 default/night_blue theme, no system_accent, BarColors.accent, FAB parity, ThemeListActivity nav bar.
+jn_style=$(sed -n '/<style name="jn" parent="@style\/jc">/,/<\/style>/p' res/values/styles.xml)
+for jn_item in 'colorPrimary">#ff1b92e2' 'colorAccent">#ff1b92e2' 'colorControlActivated">#ff1b92e2' 'colorControlHighlight">#331b92e2' 'a3l">#ff1b92e2' 'a3p">#ff1b92e2' 'a3t">#ff1b92e2'; do
+    printf '%s\n' "$jn_style" | rg -Fq "$jn_item"
+done
+for blue_color in ms mt mu lv n8 nx ny nz o0 o1 px; do
+    rg -Fq "<color name=\"$blue_color\">#ff1b92e2</color>" res/values/colors.xml
+done
+if rg -q 'system_accent' res/values/colors.xml; then exit 1; fi
+rg -Fq 'const-string v4, "Share \u84dd"' smali/Kk.smali
+if rg -Fq '\u6de1\u96c5\u7d2b' smali/Kk.smali; then exit 1; fi
+for bc_accent in 'DEFAULT_ACCENT = 0xff1b92e2;' 'public static void accent(int color)' 'public static int accent()' 'public static int onAccent(int color)'; do
+    rg -Fq -- "$bc_accent" "$adaptive/BarColors.java"
+done
+rg -Fq 'BarColors;->accent(I)V' "$theme"
+rg -Fq 'implements BarColors.Target' "$adaptive/SettingsSelection.java"
+rg -Fq 'BarColors.accent()' "$adaptive/SettingsSelection.java"
+if rg -Fq 'android.R.attr.colorAccent' "$adaptive/SettingsSelection.java"; then exit 1; fi
+rg -Fq 'BarColors.accent()' "$adaptive/PlayerMoreSheet.java"
+if rg -Fq '0xFF3DA8FF' "$adaptive/PlayerMoreSheet.java"; then exit 1; fi
+rg -Fq 'BarColors.accent()' "$player_chrome"
+rg -Fq 'BarColors.accentWithAlpha(BarColors.accent(), 0x33)' "$player_chrome"
+if rg -q 'DARK_LINK_COLOR|7CC4FF' "$player_chrome"; then exit 1; fi
+rg -Fq 'BarColors;->accent()I' smali_classes3/com/hengye/share/ui/widget/third/FloatingNavigationBarDelegate.smali
+if rg -Fq -- '-0xa69267' smali_classes3/com/hengye/share/ui/widget/third/FloatingNavigationBarDelegate.smali; then exit 1; fi
+cbb_accent=$(sed -n '/^\.method public accentColor()I/,/^\.end method/p' smali/com/hengye/share/ui/widget/third/CustomBottomBar.smali)
+printf '%s\n' "$cbb_accent" | rg -Fq 'BarColors;->accent()I'
+o4_accent=$(sed -n '/^\.method public static O0000o0O()Z/,/^\.end method/p' smali/oOoOO000.4.smali)
+printf '%s\n' "$o4_accent" | rg -Fq 'const/4 v0, 0x1'
+fab_color=$(sed -n '/^\.method public O00000oo()I/,/^\.end method/p' "$theme")
+printf '%s\n' "$fab_color" | rg -Fq 'iget v0, p0, LoOoOooO;->O0000o:I'
+if printf '%s\n' "$fab_color" | rg -Fq 'O0000o0O'; then exit 1; fi
+fab_icon=$(sed -n '/^\.method public final O000oo()V/,/^\.end method/p' "$status_act")
+printf '%s\n' "$fab_icon" | rg -Fq 'BarColors;->onAccent(I)I'
+status_theme=$(sed -n '/^\.method public onThemeChange(LRy;)V/,/^\.end method/p' "$status_act")
+printf '%s\n' "$status_theme" | rg -Fq 'StatusActivity;->O000oo()V'
+theme_list_change=$(sed -n '/^\.method public onThemeChange(LRy;)V/,/^\.end method/p' smali/com/hengye/share/module/theme/ThemeListActivity.smali)
+printf '%s\n' "$theme_list_change" | rg -Fq 'LooO00000;->O0O0O0o()V'
+printf '%s\n' "$theme_list_change" | rg -Fq 'BarColors;->pageStatus(Landroid/app/Activity;I)V'
+if printf '%s\n' "$theme_list_change" | rg -Fq 'LoOoo00O0;->O00000Oo'; then exit 1; fi
+# R08 4.1.0-rc.1 Group B: hot category inset & dedup, hide top-right search in rail mode, floating glass SearchActivity.
+rg -Fq 'android:tag="hot_category_root"' res/layout/f8.xml
+for hf_b1 in 'HOT_CATEGORY_TAG = "hot_category_root"' 'isHotCategoryRoot(view)' 'insetLists(root.getChildAt(i), 0)' 'BarColors.surface()' 'implements BarColors.Target'; do
+    rg -Fq -- "$hf_b1" "$adaptive/HomeFeed.java"
+done
+test -s "$adaptive/HotCategories.java"
+for hc_b1 in 'DISCOVERY_GID = "-100"' 'DISCOVERY_CONTAINER_ID = "231619"' 'sanitizeLoaded(List<?> items)' 'forSave(List<?> items)'; do
+    rg -Fq -- "$hc_b1" "$adaptive/HotCategories.java"
+done
+rg -Fq 'HotCategories;->sanitizeLoaded(Ljava/util/List;)Z' smali/ooo0oo0O.31.smali
+rg -Fq 'HotCategories;->forSave(Ljava/util/List;)Ljava/util/ArrayList;' smali/ooo0oo0O.31.smali
+rg -Fq 'AdaptiveWindow.useRail(swDp)' "$adaptive/TopBar.java"
+rg -Fq 'limitMenu(Activity activity, Menu menu, int publish, int search)' "$adaptive/TopBar.java"
+rg -Fq 'activity.invalidateOptionsMenu()' "$home"
+rg -Fq 'TopBar;->limitMenu(Landroid/app/Activity;Landroid/view/Menu;II)V' "$status_act"
+test -s "$adaptive/SearchLayout.java"
+for sl_b3 in 'BAR_HEIGHT_DP = 44' 'BACK_GAP_DP = 10' 'COLUMN_CAP_DP = 640' 'FeedColumns.gutter(' 'configureSearch(' 'CapsuleShadow' 'clearCardViewSurface(' 'FloatingStatusActionBar'; do
+    rg -Fq -- "$sl_b3" "$adaptive/SearchLayout.java"
+done
+if rg -Fq 'FeedColumns.install(' "$adaptive/SearchLayout.java"; then exit 1; fi
+rg -Fq 'void configureSearch(View view, boolean enabled, boolean dark)' "$glass"
+rg -Fq 'Color.TRANSPARENT' "$adaptive/SearchColors.java"
+for sa_b3 in 'SearchLayout;->install(Landroid/app/Activity;)V' 'SearchLayout;->refreshPalette(Landroid/app/Activity;)V' 'SearchLayout;->onConfigurationChanged(Landroid/app/Activity;)V' 'SearchLayout;->onStateChanged(Landroid/app/Activity;)V'; do
+    rg -Fq -- "$sa_b3" "$search/SearchActivity.smali"
+done
+rg -Fq 'SearchLayout;->bindList(Landroid/view/View;)V' smali/Sa.1.smali
+rg -Fq 'SearchLayout;->bindList(Landroid/view/View;)V' smali/lb.3.smali
+# R08 4.1.0-rc.1 Group C: Weibo custom emoticons (remove 3-pack truncation, official merge log, bundled emoticon_extra).
+test -s "$adaptive/EmoticonStore.java"
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.EmoticonStore { *; }' "$adaptive/r8.pro"
+for es_tok in 'ASSET_DIR = "emoticon_extra"' 'STORAGE_DIR = "emoticon_extra"' 'public static String path(Context context, String phrase)' 'public static String path(String phrase)' 'public static void logOfficialPacks(' 'public static void onOfficialMerged(' 'volatile HashMap<String, String> resolvedPaths' 'getApplicationContext()' 'getFilesDir()'; do
+    rg -Fq -- "$es_tok" "$adaptive/EmoticonStore.java"
+done
+if rg -Fq 'Liz;' "$adaptive/EmoticonStore.java"; then exit 1; fi
+if rg -Fq 'subList' smali/ooOoooo0.47.smali; then exit 1; fi
+rg -Fq 'EmoticonStore;->logOfficialPacks(Ljava/util/List;Ljava/util/Map;)V' smali/ooo0000.7.smali
+rg -Fq 'EmoticonStore;->onOfficialMerged(Ljava/util/Map;)V' smali/ooo0000.7.smali
+cx_lookup=$(sed -n '/^\.method public static O000000o(LCx\$O00000Oo;)Ljava\/lang\/Object;/,/^\.end method/p' smali/Cx.smali)
+printf '%s\n' "$cx_lookup" | rg -Fq 'LCx;->O0000OOo:Ljava/util/LinkedHashMap;'
+printf '%s\n' "$cx_lookup" | rg -Fq 'Lnx;->O000000o()Ljava/lang/Object;'
+printf '%s\n' "$cx_lookup" | rg -Fq 'EmoticonStore;->path(Ljava/lang/String;)Ljava/lang/String;'
+cx_span=$(sed -n '/^\.method public static O000000o(Landroid\/content\/Context;Landroid\/text\/Spannable;II)V/,/^\.end method/p' smali/Cx.smali)
+printf '%s\n' "$cx_span" | rg -Fq 'EmoticonStore;->path(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;'
+test -s assets/emoticon_extra/index.json
+python -I -c '
+import json, os
+base = "assets/emoticon_extra"
+data = json.load(open(os.path.join(base, "index.json"), encoding="utf-8"))
+assert isinstance(data.get("version"), str) and data["version"], "missing version"
+items = data.get("items")
+assert isinstance(items, dict) and len(items) > 0, "empty items"
+missing = [f for f in set(items.values()) if not os.path.isfile(os.path.join(base, f))]
+assert not missing, f"missing emoticon files: {missing[:5]}"
+long_phrases = [k for k in items if len(k) >= 15]
+assert not long_phrases, f"phrase >= 15 chars: {long_phrases[:5]}"
+'
 echo 'Foldable layout and delegate integration checks passed'

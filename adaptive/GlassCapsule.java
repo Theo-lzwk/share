@@ -66,6 +66,11 @@ public final class GlassCapsule extends Drawable {
         configure(view,host,true,true,commentTint(dark));
     }
 
+    void configureSearch(View view, boolean enabled, boolean dark) {
+        comment = true;
+        configure(view,null,true,enabled,commentTint(dark));
+    }
+
     void configureGalleryButton(View view, boolean blur) {
         galleryButton = true;
         fallbackAlpha = 179;

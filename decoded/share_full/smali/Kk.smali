@@ -604,7 +604,7 @@
 
     const-string v3, "elegant_purple"
 
-    const-string v4, "\u6de1\u96c5\u7d2b"
+    const-string v4, "Share \u84dd"
 
     invoke-virtual {p0, v3, v1, v4}, LKk;->O000000o(Ljava/lang/String;ILjava/lang/String;)LAk;
 

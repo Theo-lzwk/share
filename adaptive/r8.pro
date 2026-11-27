@@ -1,4 +1,5 @@
 -keep class com.hengye.share.ui.adaptive.** { *; }
+-keep class com.hengye.share.ui.adaptive.EmoticonStore { *; }
 -keep class androidx.window.extensions.core.** { *; }
 -repackageclasses com.hengye.share.ui.adaptive.internal
 -dontoptimize

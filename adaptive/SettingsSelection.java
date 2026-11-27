@@ -1,7 +1,6 @@
 package com.hengye.share.ui.adaptive;
 
 import android.app.Activity;
-import android.content.res.TypedArray;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -10,7 +9,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import java.util.WeakHashMap;
 
-public final class SettingsSelection {
+public final class SettingsSelection implements BarColors.Target {
     private static final String KEY = "fold_settings_title";
     private static final WeakHashMap<Activity, SettingsSelection> screens = new WeakHashMap<>();
     private String title;
@@ -18,9 +17,8 @@ public final class SettingsSelection {
     private final ColorDrawable tint;
 
     private SettingsSelection(Activity activity, Bundle state) {
-        TypedArray attrs = activity.obtainStyledAttributes(new int[]{android.R.attr.colorAccent});
-        try { tint = new ColorDrawable((attrs.getColor(0, 0) & 0xffffff) | 0x1f000000); }
-        finally { attrs.recycle(); }
+        tint = new ColorDrawable(BarColors.accentWithAlpha(BarColors.accent(), 0x1f));
+        BarColors.watch(this);
         title = state == null ? null : state.getString(KEY);
         View root = activity.getWindow().getDecorView();
         root.getViewTreeObserver().addOnPreDrawListener(() -> {
@@ -76,5 +74,12 @@ public final class SettingsSelection {
         SettingsSelection selection = screens.get(activity);
         if (selection != null) state.putString(KEY,selection.title);
     }
-    static void remove(Activity activity) { screens.remove(activity); }
+    @Override public void refreshBarPalette() {
+        tint.setColor(BarColors.accentWithAlpha(BarColors.accent(), 0x1f));
+        if (marked != null) marked.invalidate();
+    }
+    static void remove(Activity activity) {
+        SettingsSelection selection = screens.remove(activity);
+        if (selection != null) BarColors.forget(selection);
+    }
 }

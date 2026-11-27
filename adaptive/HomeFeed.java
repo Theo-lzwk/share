@@ -11,8 +11,10 @@ import java.util.ArrayList;
 import android.graphics.Rect;
 
 /** Retain the Coordinator's scrolling behavior and extend the list viewport above its old top. */
-public final class HomeFeed extends LinearLayout {
+public final class HomeFeed extends LinearLayout implements BarColors.Target {
+    public static final String HOT_CATEGORY_TAG = "hot_category_root";
     private View appBar;
+    private ViewGroup hotRoot;
     private int gutter;
     private final FeedColumns columns = new FeedColumns();
     private FeedColumns.Geometry geometry;
@@ -47,6 +49,56 @@ public final class HomeFeed extends LinearLayout {
 
     void setAppBar(View appBar) { this.appBar = appBar; }
 
+    public static boolean isHotCategoryRoot(View view) {
+        return view != null && HOT_CATEGORY_TAG.equals(view.getTag());
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        BarColors.watch(this);
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        BarColors.forget(this);
+        super.onDetachedFromWindow();
+    }
+
+    @Override public void refreshBarPalette() {
+        if (hotRoot != null) styleHotCategoryBar(hotRoot);
+    }
+
+    private void styleHotCategoryBar(ViewGroup root) {
+        if (root.getChildCount() == 0) return;
+        int surface = BarColors.surface();
+        View bar = root.getChildAt(0);
+        int[] base = FeedColumns.originalPadding(bar);
+        int left = base[0] + gutter;
+        int right = base[2] + gutter;
+        if (bar.getPaddingLeft() != left || bar.getPaddingRight() != right) {
+            bar.setPadding(left, base[1], right, bar.getPaddingBottom());
+        }
+        bar.setBackgroundColor(surface);
+        if (bar instanceof ViewGroup) {
+            ViewGroup barGroup = (ViewGroup) bar;
+            for (int i = 0; i < barGroup.getChildCount(); i++) {
+                View child = barGroup.getChildAt(i);
+                if (i == 0 || child instanceof android.widget.ImageView) {
+                    child.setBackgroundColor(surface);
+                }
+            }
+        }
+        if (root.getChildCount() > 1) {
+            View rule = root.getChildAt(1);
+            if (!(rule instanceof ViewGroup) && rule.getLayoutParams() instanceof MarginLayoutParams) {
+                MarginLayoutParams mlp = (MarginLayoutParams) rule.getLayoutParams();
+                if (mlp.leftMargin != gutter || mlp.rightMargin != gutter) {
+                    mlp.leftMargin = gutter;
+                    mlp.rightMargin = gutter;
+                }
+            }
+        }
+    }
+
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         geometry=columns.update(MeasureSpec.getSize(widthSpec),gutter,AdaptiveWindow.dp(this,FeedColumns.AVATAR_COLUMN),
                 AdaptiveWindow.dp(this,640));
@@ -59,6 +111,17 @@ public final class HomeFeed extends LinearLayout {
     }
 
     private boolean insetLists(View view, int extra) {
+        if (isHotCategoryRoot(view) && view instanceof ViewGroup) {
+            ViewGroup root = (ViewGroup) view;
+            hotRoot = root;
+            int[] base = FeedColumns.originalPadding(root);
+            if (root.getPaddingTop() != base[1] + extra) {
+                root.setPadding(base[0], base[1] + extra, base[2], root.getPaddingBottom());
+            }
+            styleHotCategoryBar(root);
+            for (int i = 0; i < root.getChildCount(); i++) insetLists(root.getChildAt(i), 0);
+            return true;
+        }
         if (view instanceof AbsListView || view instanceof ScrollView || isRecycler(view)) {
             ViewGroup.LayoutParams lp = view.getLayoutParams();
             boolean weighted = lp instanceof LinearLayout.LayoutParams && ((LinearLayout.LayoutParams)lp).weight > 0;

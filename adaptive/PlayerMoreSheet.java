@@ -66,7 +66,6 @@ public final class PlayerMoreSheet {
     private static final int SEGMENT_SELECTED_BG = 0xFFFFFFFF;
     private static final int SEGMENT_SELECTED_TEXT = 0xFF121418;
     private static final int SEGMENT_UNSELECTED_TEXT = 0xE6FFFFFF;
-    private static final int SWITCH_ON_TRACK = 0xFF3DA8FF;
     private static final int SWITCH_OFF_TRACK = 0x3DFFFFFF;
 
     public interface Host {
@@ -829,7 +828,7 @@ public final class PlayerMoreSheet {
             float h = getHeight();
             float r = h * 0.5f;
             trackRect.set(0f, 0f, w, h);
-            paint.setColor(checked ? SWITCH_ON_TRACK : SWITCH_OFF_TRACK);
+            paint.setColor(checked ? BarColors.accent() : SWITCH_OFF_TRACK);
             canvas.drawRoundRect(trackRect, r, r, paint);
 
             float pad = 2.5f * density;

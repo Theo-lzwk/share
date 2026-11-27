@@ -334,7 +334,9 @@
     iput v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->surfaceColor:I
 
     .line 92
-    const v1, -0xa69267
+    invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->accent()I
+
+    move-result v1
 
     iput v1, p0, Lcom/hengye/share/ui/widget/third/FloatingNavigationBarDelegate;->accentColor:I
 

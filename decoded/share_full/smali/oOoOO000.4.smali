@@ -1814,7 +1814,7 @@
 .method public static O0000o0O()Z
     .locals 2
 
-    const/4 v0, 0x0
+    const/4 v0, 0x1
 
     const-string v1, "accent_color_theme"
 
