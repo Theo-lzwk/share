@@ -103,9 +103,15 @@
 .end method
 
 .method public getView(ILandroid/view/View;Landroid/view/ViewGroup;)Landroid/view/View;
-    .locals 3
+    .locals 6
 
-    if-nez p2, :cond_0
+    move-object v3, p3
+
+    move v4, p1
+
+    if-nez p2, :reused_cell
+
+    const/4 v5, 0x0
 
     new-instance p2, Landroid/widget/ImageView;
 
@@ -122,6 +128,11 @@
     invoke-direct {p3, v0, v0}, Landroid/widget/AbsListView$LayoutParams;-><init>(II)V
 
     invoke-virtual {p2, p3}, Landroid/view/View;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
+
+    goto :cond_0
+
+    :reused_cell
+    const/4 v5, 0x1
 
     :cond_0
     move-object p3, p2
@@ -161,6 +172,10 @@
     move-result-object p1
 
     invoke-virtual {p3, p1}, Landroid/widget/ImageView;->setContentDescription(Ljava/lang/CharSequence;)V
+
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker$O000000o;->O00000o:Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;
+
+    invoke-static {v0, v3, p3, v4, v5}, Lcom/hengye/share/ui/adaptive/EmoticonLayout;->afterBindCell(Landroid/view/View;Landroid/view/ViewGroup;Landroid/widget/ImageView;IZ)V
 
     return-object p2
 .end method

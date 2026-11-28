@@ -346,8 +346,10 @@ rg -Fq 'AVATAR = 40, AVATAR_COLUMN = 52, AVATAR_TARGET = 48' "$adaptive/FeedColu
 rg -Fq 'MORE_ICON = 20, MORE_TARGET = 40' "$adaptive/FeedColumns.java"
 rg -Fq 'ui.adaptive.FeedRow' res/layout/kp.xml
 row="$adaptive/FeedRow.java"
-if rg -q '(^|[^.[:alnum:]_])setPadding(Relative)?\(|this\.setPadding|horizontalPadding\(this|quote\.(getChildAt|setPadding)' "$row"; then exit 1; fi
-rg -Fq 'child==quote || child==text || child instanceof TextView' "$row"
+# Card padding belongs to the background. A rebound outer flat row may clear stale horizontal padding.
+if rg -vF 'setPadding(0, getPaddingTop(), 0, getPaddingBottom());' "$row" | \
+        rg -q '(^|[^.[:alnum:]_])setPadding(Relative)?\(|this\.setPadding|horizontalPadding\(this|quote\.(getChildAt|setPadding)'; then exit 1; fi
+rg -Fq '(child==quote && !compactOuter) || child==text || child instanceof TextView' "$row"
 rg -Fq 'needsMargins(lp.getMarginStart(),lp.getMarginEnd(),lp.leftMargin,lp.rightMargin,start,end)' "$row"
 rg -Fq 'lp.leftMargin=start' "$row"
 rg -Fq 'lp.rightMargin=end' "$row"
@@ -1472,12 +1474,12 @@ for hl_r10 in 'RAIL_ACTION_WIDTH_DP = 48;' 'RAIL_ACTION_HEIGHT_DP = 42;' 'RAIL_A
     rg -Fq -- "$hl_r10" "$home"
 done
 # R10 4.1.0-rc.3 Group B: publish avatar tint guard (B1), responsive EmoticonPicker (B2), inner-screen GridGalleryEditorView (B3).
-# B1: both CommonToolBar tint sites guard against bitmap avatars and StatusPublishActivity nav placeholder; Lf.1.smali untouched.
+# B1 (updated by R11 C1): CommonToolBar tint sites guard against bitmap/avatar drawables; StatusPublishActivity restores back arrow which is tinted like other secondary pages; Lf.1.smali untouched.
 for bc_b1 in \
         'public static boolean isBitmapDrawable(Drawable drawable)' \
         'public static boolean shouldTintNavIconForPage(String page, boolean isBitmap)' \
         'public static boolean shouldTintToolbarIcon(View bar, Drawable drawable)' \
-        'page.endsWith(".StatusPublishActivity")'; do
+        'TopBar.isAvatarDrawable(drawable) || isBitmapDrawable(drawable)'; do
     rg -Fq -- "$bc_b1" "$barcolors"
 done
 ctb_o00000o=$(sed -n '/^\.method public O00000o(I)V/,/^\.end method/p' "$common/CommonToolBar.smali")
@@ -1543,7 +1545,7 @@ rg -Fq 'BarColors;->cover(Landroid/view/View;FI)V' "$profile_toolbar"
 if rg -Fq 'ProfileTopBar' smali/com/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout.smali; then exit 1; fi
 if rg -Fq 'titleColor' "$profile_toolbar"; then exit 1; fi
 rg -Fq -- '-keep class com.hengye.share.ui.adaptive.ProfileTopBar { *; }' "$adaptive/r8.pro"
-# C3: GlassMenuPopup hooked ONLY on ActionMenuPresenter submenu (O00OooO0$O000000o) & overflow (O00OooO0$O00000oO), NEVER AppCompatPopupWindow (O00o00OO.4).
+# C3: ActionMenuPresenter hooks are on its submenu and overflow helpers, never AppCompatPopupWindow (O00o00OO.4).
 for gm_tok in 'CORNER_RADIUS_DP = 16;' 'EDGE_MARGIN_DP = 8;' \
         'public static int[] resolveColors(' 'public static int rightAlignedHorizontalOffset(' \
         'public static void beforeShow(Object helper)' 'public static void afterShow(Object helper)' \
@@ -1575,9 +1577,10 @@ rg -Fq 'AdaptiveWindow.id(coordinator, "px")' "$profile_layout"
 # D1: outer-screen compact density constants, FeedRow dynamic card inset & StaticLayout sync, Sy width/inset outlets.
 for fc_d1 in \
         'INNER_BODY_INSET_DP = 16;' \
-        'OUTER_BODY_INSET_DP = 12;' \
+        'OUTER_BODY_INSET_DP = 8;' \
+        'OUTER_FLAT_BODY_INSET_DP = 12;' \
         'INNER_CARD_INSET_H_DP = 12;' \
-        'OUTER_CARD_INSET_H_DP = 6;' \
+        'OUTER_CARD_INSET_H_DP = 4;' \
         'INNER_CARD_INSET_V_DP = 6;' \
         'OUTER_CARD_INSET_V_DP = 4;' \
         'public static boolean isCompactOuter(int swDp)' \
@@ -1738,4 +1741,574 @@ for fl_f4 in \
     rg -Fq -- "$fl_f4" "$following_layout"
 done
 if rg -Fq 'appBar.setBackground(null);' "$following_layout"; then exit 1; fi
+# R11 4.1.0-rc.4 Group A: publish fold/unfold reset (A1, #94/#95) and EmoticonLayout stale measure fix (A2, #94).
+publish_fold="$adaptive/PublishFold.java"
+test -s "$publish_fold"
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.PublishFold { *; }' "$adaptive/r8.pro"
+# A1: EmoticonPicker.O000000o(ZZ) records original LP before locking height; softInput recorded before mode=3; original O0000OOo kept intact and clears lock.
+emo_lock_zz=$(sed -n '/^\.method public final O000000o(ZZ)V/,/^\.end method/p' "$emo_picker")
+printf '%s\n' "$emo_lock_zz" | awk '
+    /PublishFold;->beforePickerLock\(Landroid\/view\/View;Landroid\/app\/Activity;Landroid\/view\/View;\)V/ {hook=NR}
+    /iput .*, Landroid\/widget\/LinearLayout\$LayoutParams;->height:I/ {lock_h=NR}
+    END {exit !(hook && lock_h && hook < lock_h)}'
+emo_show=$(sed -n '/^\.method public O00000o0(Z)V/,/^\.end method/p' "$emo_picker")
+printf '%s\n' "$emo_show" | awk '
+    /PublishFold;->beforePickerSoftInputLock\(Landroid\/view\/View;Landroid\/app\/Activity;\)V/ {hook=NR}
+    /Landroid\/view\/Window;->setSoftInputMode\(I\)V/ {set_mode=NR}
+    END {exit !(hook && set_mode && hook < set_mode)}'
+printf '%s\n' "$emo_show" | rg -Fq 'PublishFold;->on100msPickerShowScheduled(Landroid/view/View;Landroid/app/Activity;Landroid/view/View;Ljava/lang/Runnable;)V'
+emo_restore=$(sed -n '/^\.method public final O000000o()V/,/^\.end method/p' "$emo_picker")
+printf '%s\n' "$emo_restore" | rg -Fq 'PublishFold;->afterPickerRestoreSoftInput(Landroid/view/View;Landroid/app/Activity;)V'
+emo_unlock=$(sed -n '/^\.method public O0000OOo()V/,/^\.end method/p' "$emo_picker")
+printf '%s\n' "$emo_unlock" | rg -Fq 'PublishFold;->afterPickerUnlock(Landroid/view/View;Landroid/app/Activity;)V'
+if printf '%s\n' "$emo_unlock" | rg -Fq 'LayoutParams;->height:I'; then exit 1; fi
+emo_hide_z=$(sed -n '/^\.method public O000000o(Z)V/,/^\.end method/p' "$emo_picker")
+printf '%s\n' "$emo_hide_z" | rg -Fq 'PublishFold;->on200msUnlockScheduled(Landroid/view/View;Landroid/app/Activity;Landroid/view/View;Ljava/lang/Runnable;)V'
+emo_bind_lock=$(sed -n '/^\.method public O000000o(Landroid\/view\/View;I)V/,/^\.end method/p' "$emo_picker")
+printf '%s\n' "$emo_bind_lock" | rg -Fq 'PublishFold;->onContainerLockBound(Landroid/view/View;Landroid/app/Activity;Landroid/view/View;I)V'
+# A1: onPublishConfigChanged routes to PublishFold reset, gated strictly by AdaptiveWindow.useRail screen switch; EmoticonSheet.open clears translation/alpha.
+ps_cfg=$(sed -n '/public static void onPublishConfigChanged(/,/^    }/p' "$publish_sheet")
+printf '%s\n' "$ps_cfg" | rg -Fq 'PublishFold.onPublishConfigChanged(activity);'
+pf_switch=$(sed -n '/static void checkAndHandleScreenSwitch(/,/^    }/p' "$publish_fold")
+printf '%s\n' "$pf_switch" | awk '
+    /shouldResetForScreenSwitch\(/ {gate=NR}
+    /resetForScreenSwitch\(activity, state, nextUseRail\);/ {reset=NR}
+    END {exit !(gate && reset && gate < reset)}'
+pf_is_pub=$(sed -n '/public static boolean isPublishActivity(/,/^    }/p' "$publish_fold")
+printf '%s\n' "$pf_is_pub" | rg -Fq 'AdaptiveWindow.isClassName(activity.getClass(), STATUS_PUBLISH_ACTIVITY_CLASS)'
+pf_reset=$(sed -n '/private static void resetForScreenSwitch(/,/^    }/p' "$publish_fold")
+printf '%s\n' "$pf_reset" | rg -Fq 'attrs.softInputMode = state.lock.origSoftInputMode;'
+printf '%s\n' "$pf_reset" | rg -Fq 'window.setAttributes(attrs);'
+printf '%s\n' "$pf_reset" | rg -Fq 'actualSoft=0x'
+pf_log=$(sed -n '/static void logState(/,/^    }/p' "$publish_fold")
+printf '%s\n' "$pf_log" | awk '
+    /Build\.VERSION\.SDK_INT >= 23/ {guard=NR}
+    /decor\.getRootWindowInsets\(\)/ {call=NR}
+    END {exit !(guard && call && guard < call)}'
+pf_ensure=$(sed -n '/private static PublishState ensureState(/,/^    }/p' "$publish_fold")
+printf '%s\n' "$pf_ensure" | rg -Fq 'if (state.contentLayoutListener == null)'
+printf '%s\n' "$pf_ensure" | rg -Fq 'content.addOnLayoutChangeListener(listener);'
+printf '%s\n' "$pf_ensure" | rg -Fq 'checkAndHandleScreenSwitch(a, "layout");'
+pf_destroy=$(sed -n '/public static void onPublishDestroy(/,/^    }/p' "$publish_fold")
+printf '%s\n' "$pf_destroy" | rg -Fq 'host.removeOnLayoutChangeListener(state.contentLayoutListener);'
+for pf_tok in \
+        'LOG_TAG = "ShareFold"' \
+        'shouldResetForScreenSwitch(' \
+        'AdaptiveWindow.useRail(swDp)' \
+        'resetForScreenSwitch(' \
+        'computeLockMinimumHeight(' \
+        'resetPickerTransform(' \
+        'picker.setTranslationX(0f);' \
+        'picker.setTranslationY(0f);' \
+        'picker.setAlpha(1f);' \
+        'ArrayList<PendingCallback> pending100Shows' \
+        'state.pending100Shows.clear();' \
+        '"cfg_switch"' \
+        '"reset_before"' \
+        '"reset_after"' \
+        '"activity_result"' \
+        '"cb_100ms_result"' \
+        '"cb_200ms"'; do
+    rg -Fq -- "$pf_tok" "$publish_fold"
+done
+pf_scheduled=$(sed -n '/public static void on100msPickerShowScheduled(/,/^    }/p' "$publish_fold")
+printf '%s\n' "$pf_scheduled" | rg -Fq 'long now = SystemClock.uptimeMillis();'
+printf '%s\n' "$pf_scheduled" | rg -Fq 'removeDuePickerShows(state, now - PICKER_SHOW_EXPIRY_MS);'
+printf '%s\n' "$pf_scheduled" | rg -Fq 'new PendingCallback(editText, showRunnable, now + PICKER_SHOW_DELAY_MS)'
+pf_visible=$(sed -n '/public static void onPickerVisibilityChanged(/,/^    }/p' "$publish_fold")
+printf '%s\n' "$pf_visible" | rg -Fq 'visibility == View.VISIBLE && removeDuePickerShows(state, SystemClock.uptimeMillis())'
+if printf '%s\n' "$pf_visible" | rg -q 'pending100Shows[.]clear\('; then exit 1; fi
+pf_prune=$(sed -n '/private static boolean removeDuePickerShows(/,/^    }/p' "$publish_fold")
+printf '%s\n' "$pf_prune" | rg -Fq 'isPickerShowDue(state.pending100Shows.get(i).expectedUptime, cutoffUptime)'
+printf '%s\n' "$pf_prune" | rg -Fq 'state.pending100Shows.remove(i);'
+if printf '%s\n' "$pf_prune" | rg -q 'pending100Shows[.]clear\('; then exit 1; fi
+sed -n '/private static void cancelPendingCallbacks(/,/^    }/p' "$publish_fold" |
+    rg -Fq 'state.pending100Shows.clear();'
+ps_open=$(sed -n '/void open(View pickerView, EditText targetEdit)/,/^        }/p' "$publish_sheet")
+printf '%s\n' "$ps_open" | rg -Fq 'inlineParent.setLayoutTransition(null);'
+printf '%s\n' "$ps_open" | rg -Fq 'PublishFold.resetPickerTransform(pickerView);'
+ps_first=$(sed -n '/private void scheduleFirstFrameLog(/,/^        }/p' "$publish_sheet")
+printf '%s\n' "$ps_first" | rg -Fq 'final ViewTreeObserver registeredVto = root.getViewTreeObserver();'
+printf '%s\n' "$ps_first" | rg -Fq 'registeredVto.removeOnPreDrawListener(pd);'
+printf '%s\n' "$ps_first" | rg -Fq 'onViewDetachedFromWindow('
+printf '%s\n' "$ps_first" | rg -Fq '!open || host == null || targetPicker.getParent() != host'
+rg -Fq '"emo_sheet_first_frame"' "$publish_sheet"
+rg -Fq '"cb_80ms"' "$publish_sheet"
+# A1: StatusPublishActivity adds only call sites in existing onActivityResult (no new method overrides; method count stays 78).
+pub_ar=$(sed -n '/^\.method public onActivityResult(IILandroid\/content\/Intent;)V/,/^\.end method/p' "$publish")
+printf '%s\n' "$pub_ar" | rg -Fq 'PublishFold;->onActivityResult(Landroid/app/Activity;II)V'
+test "$(printf '%s\n' "$pub_ar" | rg -Fc 'PublishFold;->scheduleResultKeyboard(Landroid/app/Activity;Landroid/view/View;)V')" -eq 3
+if rg -Fq '.method public onBackPressed()V' "$publish"; then exit 1; fi
+test "$(rg -Fc '.method public onConfigurationChanged(Landroid/content/res/Configuration;)V' "$publish")" -eq 1
+test "$(rg -c '^\.method ' "$publish")" -eq 78
+# A2: EmoticonLayout forces child/grid relayout on sync, compares density in cache, detaches preDraw from saved observer, and logs ShareFold diagnostics.
+el_sync=$(sed -n '/public static int\[\] sync(/,/^    }/p' "$emo_layout")
+printf '%s\n' "$el_sync" | rg -Fq 'applyCell((ImageView) cell, m, grid, true);'
+printf '%s\n' "$el_sync" | rg -Fq 'cell.forceLayout();'
+printf '%s\n' "$el_sync" | rg -Fq 'grid.forceLayout();'
+el_predraw=$(sed -n '/private static void armPreDrawLog(/,/^    }/p' "$emo_layout")
+printf '%s\n' "$el_predraw" | rg -Fq 'final ViewTreeObserver registeredVto = grid.getViewTreeObserver();'
+printf '%s\n' "$el_predraw" | rg -Fq 'registeredVto.removeOnPreDrawListener(pd);'
+printf '%s\n' "$el_predraw" | rg -Fq 'onViewDetachedFromWindow('
+for el_r11 in \
+        'LOG_TAG = "ShareFold"' \
+        'public final float density;' \
+        'public static boolean cacheMatches(' \
+        'Float.floatToIntBits(cached.density)' \
+        'public static int effectiveColumnWidth(' \
+        'cell.forceLayout();' \
+        'grid.forceLayout();' \
+        'forceRelayoutGrid(' \
+        'public static void afterBindCell(' \
+        '"emo_onSizeChanged"' \
+        '"emo_configureGrid"' \
+        '"emo_bindCell"' \
+        '"emo_preDraw"'; do
+    rg -Fq -- "$el_r11" "$emo_layout"
+done
+rg -Fq 'EmoticonLayout;->afterBindCell(Landroid/view/View;Landroid/view/ViewGroup;Landroid/widget/ImageView;IZ)V' "$emo_cell"
+# Protected files and pro/premium checks remain intact.
+if rg -q 'PublishFold|afterBindCell' smali/Hl.smali 'smali/Hl$O000000o.smali' smali/iz.1.smali smali/com/hengye/share/util/WSUtils.smali smali/Lf.1.smali smali_classes2/zA.smali; then exit 1; fi
+test "$(rg -Fc 'L_b;->O000o00()Z' smali/Kk.smali)" -eq 2
+test "$(rg -Fc 'L_b;->O000o00()Z' "$publish")" -ge 1
+rg -Fq 'L_b;->O000o00()Z' smali/oooO0Ooo.51.smali
+# R11 4.1.0-rc.4 Group B: multi-tab SearchLayout AppBarLayout @id/do (B1, #88), ProfileTopBar circle center (B2, #80) & backdrop status bar (B3, #81).
+search_layout="$adaptive/SearchLayout.java"
+for sl_r11 in \
+        'APP_BAR_CLASS = "com.google.android.material.appbar.AppBarLayout"' \
+        'AdaptiveWindow.id(resultContainer, "do")' \
+        'AdaptiveWindow.id(resultContainer, "apl")' \
+        'public static int listTopPadding(int baseTop, int barZonePx, boolean underAppBar)' \
+        'public static float refreshIndicatorOffset(int barZonePx, boolean underAppBar)' \
+        'public static int appBarTopPadding(int baseTop, int barZonePx)' \
+        'public static int appBarHorizontalPadding(int baseSide, int gutterPx)' \
+        'private boolean isResultAppBar(View view)' \
+        'private boolean hasResultAppBar(View target)' \
+        'private boolean applyAppBarLayout(View appBar, int width, boolean wide)' \
+        'appBar.setBackgroundColor(surface);' \
+        'syncResultAppBarPalette();'; do
+    rg -Fq -- "$sl_r11" "$search_layout"
+done
+sl_geom=$(sed -n '/private boolean applyGeometry()/,/^    }/p' "$search_layout")
+printf '%s\n' "$sl_geom" | rg -Fq 'changed |= syncResultViews(width, wide);'
+printf '%s\n' "$sl_geom" | rg -Fq 'return changed;'
+if printf '%s\n' "$sl_geom" | rg -Fq 'consecutiveCancels = 0;'; then exit 1; fi
+sl_predraw=$(sed -n '/private boolean onPreDraw()/,/^    }/p' "$search_layout")
+printf '%s\n' "$sl_predraw" | rg -Fq 'layoutChanged = applyGeometry();'
+printf '%s\n' "$sl_predraw" | rg -Fq 'FeedColumns.shouldCancelDraw(layoutChanged, consecutiveCancels, FeedColumns.MAX_CONSECUTIVE_CANCELS)'
+sl_is_appbar=$(sed -n '/private boolean isResultAppBar(/,/^    }/p' "$search_layout")
+printf '%s\n' "$sl_is_appbar" | rg -Fq 'AdaptiveWindow.isClass(view, APP_BAR_CLASS)'
+printf '%s\n' "$sl_is_appbar" | rg -Fq 'sibling.getId() == pagerId'
+sl_has_appbar=$(sed -n '/private boolean hasResultAppBar(/,/^    }/p' "$search_layout")
+printf '%s\n' "$sl_has_appbar" | rg -Fq 'child.getId() == pagerId'
+printf '%s\n' "$sl_has_appbar" | rg -Fq 'AdaptiveWindow.isClass(sibling, APP_BAR_CLASS)'
+sl_insets=$(sed -n '/private boolean applyListInsets(/,/^    }/p' "$search_layout")
+printf '%s\n' "$sl_insets" | rg -Fq 'boolean underAppBar = hasResultAppBar(list);'
+printf '%s\n' "$sl_insets" | rg -Fq 'listTopPadding(base[1], dp(barZoneHeightDp()), underAppBar)'
+# Capture the unmodified padding first and override the side values only for non-feed lists.
+printf '%s\n' "$sl_insets" | awk '
+    /FeedColumns.originalPadding\(list\)/ { base = NR }
+    /int left = list.getPaddingLeft\(\);/ { left = NR }
+    /int right = list.getPaddingRight\(\);/ { right = NR }
+    /if \(!FeedColumns.contains\(list\)\) \{/ { guard = NR }
+    /^        \}/ && guard && !end { end = NR }
+    /left = base\[0\] \+ gutter;/ { setLeft = NR }
+    /right = base\[2\] \+ gutter;/ { setRight = NR }
+    /list.setPadding\(left, top, right, list.getPaddingBottom\(\)\);/ { write = NR }
+    END { exit !(base && base < left && left < right && right < guard && guard < setLeft &&
+        setLeft < setRight && setRight < end && end < write) }'
+sl_scan=$(sed -n '/private boolean scanResultTree(/,/^    }/p' "$search_layout")
+printf '%s\n' "$sl_scan" | rg -Fq 'isResultAppBar(view)'
+printf '%s\n' "$sl_scan" | rg -Fq 'applyAppBarLayout(view, width, wide)'
+printf '%s\n' "$sl_scan" | rg -Fq 'refreshIndicatorOffset(dp(barZoneHeightDp()), hasResultAppBar(view))'
+# B2: CirclePlateDrawable centers on TextView left compound drawable bounds width only (no intrinsic fallback), without changing ImageButton back button.
+for ptb_b2 in \
+        'public static float circleCenterX(' \
+        'if (host instanceof TextView)' \
+        'tv.getCompoundDrawables()' \
+        'circleCenterX(b.left, b.width(), pl, pr, hasCompoundIcon, iconWidth)'; do
+    rg -Fq -- "$ptb_b2" "$profile_top_bar"
+done
+ptb_draw=$(sed -n '/@Override public void draw(Canvas canvas)/,/^        }/p' "$profile_top_bar")
+printf '%s\n' "$ptb_draw" | rg -Fq 'compound[0].getBounds().width()'
+if printf '%s\n' "$ptb_draw" | rg -Fq 'getIntrinsicWidth()'; then exit 1; fi
+# B3: BackdropView sets fitsSystemWindows(true) and computes parent-coordinate translation without Math.max(0f, ...) clamp.
+ptb_insert=$(sed -n '/private void insertBackdrop()/,/^    }/p' "$profile_top_bar")
+printf '%s\n' "$ptb_insert" | rg -Fq 'backdropView.setFitsSystemWindows(true);'
+ptb_geom=$(sed -n '/private void syncBackdropGeometry()/,/^    }/p' "$profile_top_bar")
+printf '%s\n' "$ptb_geom" | rg -Fq 'backdropTranslationY(toolbar.getBottom(), totalH, backdropView.getTop())'
+if printf '%s\n' "$ptb_geom" | rg -Fq 'Math.max(0f,'; then exit 1; fi
+rg -Fq 'return (toolbarBottom - totalHeight) - backdropTop;' "$profile_top_bar"
+rg -Fq 'WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()' "$profile_top_bar"
+# Protected files remain clean of SearchLayout/ProfileTopBar references (baseline hashes are checked above).
+if rg -q 'SearchLayout|ProfileTopBar' smali/Hl.smali 'smali/Hl$O000000o.smali' smali/iz.1.smali smali/com/hengye/share/util/WSUtils.smali smali/Lf.1.smali smali_classes2/zA.smali; then exit 1; fi
+# R11 4.1.0-rc.4 Group C: publish toolbar back arrow + logo avatar (C1, #91) and unified publish photo grid (C2, #83).
+ow_target=smali_classes2/ow.2.smali
+# C1: Glide target ow.2 intercepts BOTH async avatar write (O000000o) and null clear (O00000o0) for StatusPublishActivity, keeping back arrow intact and leaving other pages unchanged.
+test "$(rg -c '^\.method ' "$ow_target")" -eq 3
+# C1 r1: constructor records the new target as the toolbar's current request and clears the old logo, only AFTER FA.<init> (this is initialised).
+ow_init=$(sed -n '/^\.method public constructor <init>(IILcom\/hengye\/appbase\/ui\/widget\/common\/CommonToolBar;)V/,/^\.end method/p' "$ow_target")
+printf '%s\n' "$ow_init" | awk '
+    { sub(/\r$/, "") }
+    /^    \.locals 1/ {locals=NR}
+    /iput-object p3, p0, Low;->O00000o:Lcom\/hengye\/appbase\/ui\/widget\/common\/CommonToolBar;/ {field=NR}
+    /invoke-direct \{p0, p1, p2\}, LFA;-><init>\(II\)V/ {super_init=NR}
+    /TopBar;->/ {if (!super_init) early=1}
+    /invoke-static \{p3, p0\}, Lcom\/hengye\/share\/ui\/adaptive\/TopBar;->onPublishAvatarRequest\(Landroid\/view\/View;Ljava\/lang\/Object;\)Z/ {req=NR}
+    /if-(eq|ne)z/ {if (req && !first_if) first_if=NR}
+    /if-eqz v0, :done/ {done_jump=NR}
+    /if-nez/ {bad=1}
+    /invoke-virtual \{p3, v0\}, Landroidx\/appcompat\/widget\/Toolbar;->setLogo\(Landroid\/graphics\/drawable\/Drawable;\)V/ {if (prev ~ /const\/4 v0, 0x0/) logo_null=NR}
+    /setLogo\(/ {logos++}
+    /^    :done/ {done=NR}
+    done && !after_done && NR > done && NF {after_done=$1}
+    NF {prev=$0}
+    END {exit !(locals && field && !early && !bad && super_init > field && req > super_init && first_if == done_jump && done_jump > req && logo_null > done_jump && logos == 1 && done > logo_null && after_done == "return-void")}'
+ow_ready=$(sed -n '/^\.method public O000000o(Ljava\/lang\/Object;Lo0OOOooO;)V/,/^\.end method/p' "$ow_target")
+for ow_tok in \
+        'TopBar;->isPublishToolbar(Landroid/view/View;)Z' \
+        'TopBar;->isCurrentPublishAvatarRequest(Landroid/view/View;Ljava/lang/Object;)Z' \
+        'TopBar;->wrapPublishAvatar(Landroid/view/View;Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;' \
+        'Landroidx/appcompat/widget/Toolbar;->setLogo(Landroid/graphics/drawable/Drawable;)V' \
+        'TopBar;->stylePublishAvatarLogo(Landroid/view/View;)V' \
+        'Landroidx/appcompat/widget/Toolbar;->setNavigationIcon(Landroid/graphics/drawable/Drawable;)V'; do
+    printf '%s\n' "$ow_ready" | rg -Fq -- "$ow_tok"
+done
+# C1 r1 ready branch order: isPublishToolbar -> if-eqz :original (never if-nez) -> current-request check -> if-eqz :stale -> wrap + setLogo;
+# :stale returns immediately (no setNavigationIcon fallback); only :original keeps the original setNavigationIcon(p1).
+printf '%s\n' "$ow_ready" | awk '
+    { sub(/\r$/, "") }
+    /if-nez/ {bad=1}
+    /invoke-static \{p2\}, Lcom\/hengye\/share\/ui\/adaptive\/TopBar;->isPublishToolbar\(Landroid\/view\/View;\)Z/ {scope=NR}
+    /if-(eq|ne)z/ {if (scope && !first_if) first_if=NR}
+    /if-eqz v0, :original/ {orig_jump=NR}
+    /invoke-static \{p2, p0\}, Lcom\/hengye\/share\/ui\/adaptive\/TopBar;->isCurrentPublishAvatarRequest\(Landroid\/view\/View;Ljava\/lang\/Object;\)Z/ {cur=NR}
+    /if-eqz v0, :stale/ {stale_jump=NR}
+    /invoke-static \{p2, p1\}, Lcom\/hengye\/share\/ui\/adaptive\/TopBar;->wrapPublishAvatar\(/ {wrap=NR}
+    /invoke-virtual \{p2, v0\}, Landroidx\/appcompat\/widget\/Toolbar;->setLogo\(Landroid\/graphics\/drawable\/Drawable;\)V/ {logo=NR}
+    /setLogo\(/ {logos++}
+    /^    :stale/ {stale=NR}
+    stale && !after_stale && NR > stale && NF {after_stale=$1}
+    /^    :original/ {orig=NR}
+    /invoke-virtual \{p2, p1\}, Landroidx\/appcompat\/widget\/Toolbar;->setNavigationIcon\(Landroid\/graphics\/drawable\/Drawable;\)V/ {nav=NR}
+    /setNavigationIcon\(/ {navs++}
+    END {exit !(!bad && scope && first_if == orig_jump && cur > orig_jump && stale_jump > cur && wrap > stale_jump && logo > wrap && logos == 1 && stale > logo && after_stale == "return-void" && orig > stale && nav > orig && navs == 1)}'
+ow_clear=$(sed -n '/^\.method public O00000o0(Landroid\/graphics\/drawable\/Drawable;)V/,/^\.end method/p' "$ow_target")
+for ow_clr_tok in \
+        'TopBar;->isPublishToolbar(Landroid/view/View;)Z' \
+        'TopBar;->isCurrentPublishAvatarRequest(Landroid/view/View;Ljava/lang/Object;)Z' \
+        'Landroidx/appcompat/widget/Toolbar;->setLogo(Landroid/graphics/drawable/Drawable;)V' \
+        'Landroidx/appcompat/widget/Toolbar;->setNavigationIcon(Landroid/graphics/drawable/Drawable;)V'; do
+    printf '%s\n' "$ow_clear" | rg -Fq -- "$ow_clr_tok"
+done
+# C1 r1 clear branch: isPublishToolbar -> if-eqz :original -> current-request check -> if-eqz :stale -> setLogo(null from const/4 v0, 0x0);
+# :stale returns immediately; only :original keeps setNavigationIcon(null).
+printf '%s\n' "$ow_clear" | awk '
+    { sub(/\r$/, "") }
+    /if-nez/ {bad=1}
+    /invoke-static \{p1\}, Lcom\/hengye\/share\/ui\/adaptive\/TopBar;->isPublishToolbar\(Landroid\/view\/View;\)Z/ {scope=NR}
+    /if-(eq|ne)z/ {if (scope && !first_if) first_if=NR}
+    /if-eqz v0, :original/ {orig_jump=NR}
+    /invoke-static \{p1, p0\}, Lcom\/hengye\/share\/ui\/adaptive\/TopBar;->isCurrentPublishAvatarRequest\(Landroid\/view\/View;Ljava\/lang\/Object;\)Z/ {cur=NR}
+    /if-eqz v0, :stale/ {stale_jump=NR}
+    /invoke-virtual \{p1, v0\}, Landroidx\/appcompat\/widget\/Toolbar;->setLogo\(Landroid\/graphics\/drawable\/Drawable;\)V/ {if (prev ~ /const\/4 v0, 0x0/) logo_null=NR}
+    /setLogo\(/ {logos++}
+    /^    :stale/ {stale=NR}
+    stale && !after_stale && NR > stale && NF {after_stale=$1}
+    /^    :original/ {orig=NR}
+    /invoke-virtual \{p1, v0\}, Landroidx\/appcompat\/widget\/Toolbar;->setNavigationIcon\(Landroid\/graphics\/drawable\/Drawable;\)V/ {if (prev ~ /const\/4 v0, 0x0/) nav=NR}
+    /setNavigationIcon\(/ {navs++}
+    NF {prev=$0}
+    END {exit !(!bad && scope && first_if == orig_jump && cur > orig_jump && stale_jump > cur && logo_null > stale_jump && logos == 1 && stale > logo_null && after_stale == "return-void" && orig > stale && nav > orig && navs == 1)}'
+for tb_c1 in \
+        'STATUS_PUBLISH_ACTIVITY_CLASS = "com.hengye.share.module.publish.StatusPublishActivity"' \
+        'PUBLISH_AVATAR_DP = 30;' \
+        'return AdaptiveWindow.isClassName(type, STATUS_PUBLISH_ACTIVITY_CLASS);' \
+        'return a != null && isPublishActivityType(a.getClass());' \
+        'public static boolean isPublishToolbar(View toolbar)' \
+        'public static boolean isAvatarDrawable(Drawable drawable)' \
+        'public static Drawable wrapPublishAvatar(View toolbar, Drawable drawable)' \
+        'public static void stylePublishAvatarLogo(View toolbar)' \
+        'logo.setClickable(false);' \
+        'WeakHashMap<Object, WeakReference<Object>> PUBLISH_AVATAR_REQUESTS' \
+        'public static boolean onPublishAvatarRequest(View toolbar, Object target)' \
+        'if (toolbar == null || target == null || !isPublishToolbar(toolbar)) return false;' \
+        'public static boolean isCurrentPublishAvatarRequest(View toolbar, Object target)' \
+        'return ref != null && ref.get() == target;'; do
+    rg -Fq -- "$tb_c1" "$adaptive/TopBar.java"
+done
+# C1 r1: only wrapPublishAvatar creates center-crop Portraits; drawer/rail avatars keep the 2-arg (stretch) constructor.
+tb_wrap=$(sed -n '/public static Drawable wrapPublishAvatar(/,/^    }/p' "$adaptive/TopBar.java")
+printf '%s\n' "$tb_wrap" | rg -Fq 'return new Portrait(size, drawable, true);'
+test "$(rg -c 'new Portrait\([^)]*, true\)' "$adaptive/TopBar.java")" -eq 1
+rg -Fq 'target.setImageDrawable(new Portrait(size,src == null ? fallback : src));' "$adaptive/TopBar.java"
+rg -Fq 'Portrait(int size,Drawable image) { this(size, image, false); }' "$adaptive/TopBar.java"
+rg -Fq 'if (centerCrop && iw > 0 && ih > 0 && !b.isEmpty()) {' "$adaptive/TopBar.java"
+# C1 r1: scope unit test goes through the production class-name walk (isPublishActivityType), not a string-only helper.
+rg -Fq 'TopBar.isPublishActivityType(c1Publish)' "$project_dir/scripts/FoldWindowChecks.java"
+if rg -q 'TopBar\.isPublishActivityClass' "$project_dir/scripts/FoldWindowChecks.java"; then exit 1; fi
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.TopBar { *; }' "$adaptive/r8.pro"
+bc_nav=$(sed -n '/public static boolean shouldTintNavIconForPage(/,/^    }/p' "$barcolors")
+printf '%s\n' "$bc_nav" | rg -Fq 'return !isBitmap;'
+# C2: PublishLayout unifies style and sizing across inner and outer screens (no inner/outer branch or legacy revert state).
+if rg -q 'AdaptiveWindow\.useRail|isInnerMode|ORIGINAL_DELETE|ORIGINAL_ADD_BG|spec\.inner' "$pub_layout"; then exit 1; fi
+for pl_c2 in \
+        'public static GridSpec computeGrid(int widthPx, float density)' \
+        'Float.floatToIntBits(cached.density)' \
+        'applyRoundedContainer(container, spec.cornerPx);' \
+        'new CloseBadgeDrawable(safeD)' \
+        'new AddTileDrawable(safeD)'; do
+    rg -Fq -- "$pl_c2" "$pub_layout"
+done
+# Protected files and pro/premium checks remain intact for Group C (baseline hashes are checked above).
+if rg -q 'isPublishToolbar|wrapPublishAvatar|stylePublishAvatarLogo|onPublishAvatarRequest|isCurrentPublishAvatarRequest|PublishLayout' smali/Hl.smali 'smali/Hl$O000000o.smali' smali/iz.1.smali smali/com/hengye/share/util/WSUtils.smali smali/Lf.1.smali smali_classes2/zA.smali; then exit 1; fi
+test "$(rg -Fc 'L_b;->O000o00()Z' smali/Kk.smali)" -eq 2
+test "$(rg -Fc 'L_b;->O000o00()Z' "$publish")" -ge 1
+rg -Fq 'L_b;->O000o00()Z' smali/oooO0Ooo.51.smali
+
+# R11 D1: Matisse initializes the shared list surface and prepares both openings.
+nla_init=$(sed -n '/^\.method public constructor <init>(Landroid\/content\/Context;)V/,/^\.end method/p' smali_classes2/nla.1.smali)
+printf '%s\n' "$nla_init" | rg -Fq 'GlassMenuPopup;->styleAlbumPopup(Landroid/widget/PopupWindow;Landroid/content/Context;)V'
+mla_click=$(sed -n '/^\.method public onClick(Landroid\/view\/View;)V/,/^\.end method/p' smali_classes2/mla.1.smali)
+printf '%s\n' "$mla_click" | awk '
+    /GlassMenuPopup;->beforeAlbumShow\(/ {before = NR}
+    /LO00o0oOo;->O00000o0\(\)V/ {show = NR}
+    /GlassMenuPopup;->afterAlbumShow\(/ {after = NR}
+    END {exit !(before && before < show && show < after)}'
+awk '
+    /LO00o0oOo;->O000000o\(Landroid\/view\/View;\)Landroid\/view\/View\$OnTouchListener;/ {original = NR}
+    /GlassMenuPopup;->wrapAlbumDrag\(/ {wrap = NR}
+    /TextView;->setOnTouchListener\(/ {if (wrap && !install) install = NR}
+    END {exit !(original && original < wrap && wrap < install)}' \
+    smali_classes2/com/zhihu/matisse/ui/MatisseActivity.smali
+sed -n '/public static View.OnTouchListener wrapAlbumDrag(/,/^    }/p' "$glass_menu" | awk '
+    /boolean down = action == MotionEvent.ACTION_DOWN/ {down = NR}
+    /\(down \|\| action == MotionEvent.ACTION_MOVE\) && !popup.isShowing\(\)/ {prepare = NR}
+    /beforeAlbumShow\(lpw, label\)/ {before = NR}
+    /forwarding.onTouch\(label, event\)/ {forward = NR}
+    /afterAlbumShow\(lpw, label\)/ {if (!after) after = NR}
+    /label.postDelayed\(pendingLongPressStyle,/ {delayed = NR}
+    /label.removeCallbacks\(pendingLongPressStyle\)/ {cancel = NR}
+    END {exit !(down && down < cancel && cancel < prepare && prepare < before &&
+        before < forward && forward < after && after < delayed)}'
+
+# R11 D2: only Sm installs the button and keeps the existing text-state and LPm listener.
+sm=smali/Sm.smali
+sm_setup=$(sed -n '/^\.method public O000000o(Landroid\/view\/View;Landroid\/os\/Bundle;)V/,/^\.end method/p' "$sm")
+printf '%s\n' "$sm_setup" | awk '
+    /Lan;->O00OoOO0\(\)V/ {setup = NR}
+    /LPm;-><init>\(LSm;\)V/ {click = NR}
+    /AtUserSearch;->install\(/ {install = NR}
+    END {exit !(setup && setup < click && click < install)}'
+test "$(rg -Fc 'Lcom/hengye/share/ui/adaptive/AtUserSearch;' "$sm")" -eq 1
+sm_visibility='/^\.method public O0000oOo(Z)V/,/^\.end method/p'
+sm_visibility_actual=$(sed -n "$sm_visibility" "$sm" | tr -d '\r')
+# The restored method in the R11 D start tree is identical to the tracked rc.3 method.
+sm_visibility_baseline=$(git -C "$project_dir" show "f0ae2d1c:decoded/share_full/$sm" | sed -n "$sm_visibility" | tr -d '\r')
+test -n "$sm_visibility_baseline"
+test "$sm_visibility_actual" = "$sm_visibility_baseline"
+printf '%s\n' "$sm_visibility_actual" | rg -Fq '0x7f0d0139'
+at_search_install=$(sed -n '/public static View install(/,/^    }/p' "$adaptive/AtUserSearch.java")
+printf '%s\n' "$at_search_install" | rg -Fq 'row.button.setOnClickListener(networkSearch);'
+printf '%s\n' "$at_search_install" | rg -Fq 'return null;'
+printf '%s\n' "$at_search_install" | rg -Fq 'catch (RuntimeException ignored)'
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.AtUserSearch { *; }' "$adaptive/r8.pro"
+for unchanged in smali_classes2/ada.2.smali smali/an.1.smali smali/Pm.smali res/layout/gj.xml smali/O00o0oOo.13.smali; do
+    git -C "$project_dir" diff --quiet "$baseline_tree" -- "decoded/share_full/$unchanged"
+done
+rg -Fq 'this.isAtUser = AdaptiveWindow.isClassName(activity.getClass(), AT_USER_ACTIVITY_CLASS);' "$publish_sheet"
+rg -Fq 'return sheetMode && isAtUser && widthPx > heightPx;' "$publish_sheet"
+rg -Fq 'pickerWidthPx(w, h, density, sheetMode, isAtUser)' "$publish_sheet"
+rg -Fq 'pickerHeightPx(w, h, statusBarInsetPx, isMatisse ? 0 : imeInsetPx,' "$publish_sheet"
+rg -Fq 'AT_LANDSCAPE_TOP_GAP_DP = 16;' "$publish_sheet"
+rg -Fq 'sheetMode ? Math.max(navBarInsetPx, imeInsetPx) : 0' "$publish_sheet"
+if rg -q 'AtUserSearch|beforeAlbumShow|afterAlbumShow|styleAlbumPopup|wrapAlbumDrag' smali/Hl.smali 'smali/Hl$O000000o.smali' smali/iz.1.smali smali/com/hengye/share/util/WSUtils.smali smali/Lf.1.smali smali_classes2/zA.smali; then exit 1; fi
+
+# R11 E1: outer avatar left alignment applies to the photo and badge, inside the existing touch target.
+rg -Fq 'return compactOuter ? 0 : (hit - photo) / 2;' "$feed_columns"
+rg -Fq 'dp(rd.bodyInsetDp(card))' "$row"
+rg -Fq 'if (compactOuter && !card && (getPaddingLeft() != 0 || getPaddingRight() != 0)) {' "$row"
+rg -Fq 'FeedColumns.avatarOffset(hit, photoSize, compactOuter)' "$row"
+rg -Fq 'avatar.getLayoutParams()).leftMargin = avatarOffset;' "$row"
+rg -Fq 'avatarBadge.getLayoutParams()).leftMargin = avatarOffset;' "$row"
+rg -Fq 'new TouchDelegate(new Rect(0,0,hit,hit),avatar)' "$row"
+
+# R11 E2: only the personal-profile Weibo header installs the divider on its copy of gy.xml.
+weibo_divider='ProfileLayout;->installWeiboFilterDivider(Landroid/view/View;)V'
+test "$(rg -l -F "$weibo_divider" -g '*.smali' smali* | sed 's,\\,/,g')" = 'smali/O0OO0O0.smali'
+weibo_header=$(sed -n '/^\.method public O000000o(Landroid\/view\/View;Landroid\/os\/Bundle;)V/,/^\.end method/p' smali/O0OO0O0.smali)
+printf '%s\n' "$weibo_header" | awk '
+    /0x7f0d011b/ {layout = NR}
+    /LayoutInflater;->inflate\(/ {inflate = NR}
+    /ProfileLayout;->installWeiboFilterDivider\(/ {divider = NR}
+    /LoOoO0OOO;->O000000o\(Landroid\/view\/View;Z\)V/ {header = NR}
+    END {exit !(layout && layout < inflate && inflate < divider && divider < header)}'
+rg -Fq 'row.getOverlay().add(divider)' "$profile_layout"
+rg -Fq 'MediaFrame.dividerColor(!BarColors.light(BarColors.surface()))' "$profile_layout"
+
+# R11 E3: the cover tint path installs the group icon and both toggle branches set selection.
+account_tint=$(sed -n '/^\.method public final O0000OoO(Z)V/,/^\.end method/p' "$status_activity")
+printf '%s\n' "$account_tint" | rg -Fq 'DrawerStyle;->styleAccountButton(Landroid/widget/ImageView;Landroid/widget/TextView;I)V'
+if printf '%s\n' "$account_tint" | rg -q '0x7f0801f3|setImageDrawable'; then exit 1; fi
+account_toggle=$(sed -n '/^\.method public final O00O000o()V/,/^\.end method/p' "$status_activity")
+test "$(printf '%s\n' "$account_toggle" | rg -Fc -- '->setSelected(Z)V')" -eq 2
+printf '%s\n' "$account_toggle" | rg -Fq 'invoke-virtual {v0, v2}, Landroid/widget/ImageView;->setSelected(Z)V'
+printf '%s\n' "$account_toggle" | rg -Fq 'invoke-virtual {v0, v4}, Landroid/widget/ImageView;->setSelected(Z)V'
+if printf '%s\n' "$account_toggle" | rg -q 'rotation\(F\)|0x43340000'; then exit 1; fi
+rg -Fq 'ACCOUNT_GROUP_ICON = 0x7f0802e7;' "$drawer"
+rg -Fq 'button.setOnClickListener(view -> username.callOnClick())' "$drawer"
+rg -Fq 'public static void styleAccountButton(android.widget.ImageView, android.widget.TextView, int);' "$adaptive/r8.pro"
+
+# R11 E4: only the drawer settings action skips the close call; keep the following action's close.
+drawer_settings=$(sed -n '/const v1, 0x7f0a04b0/,/^[[:space:]]*:cond_5/p' "$status_activity")
+printf '%s\n' "$drawer_settings" | rg -Fq 'Lcom/hengye/share/module/setting/SettingActivity;'
+if printf '%s\n' "$drawer_settings" | rg -Fq -- '->O0000Oo0(Z)V'; then exit 1; fi
+drawer_following=$(sed -n '/const v1, 0x7f0a04ab/,/^[[:space:]]*:cond_6/p' "$status_activity")
+printf '%s\n' "$drawer_following" | rg -Fq -- '->O0000Oo0(Z)V'
+for unchanged in \
+        'smali/Hl.smali' 'smali/Hl$O000000o.smali' 'smali/iz.1.smali' \
+        'smali/com/hengye/share/util/WSUtils.smali' 'smali/Lf.1.smali' 'smali_classes2/zA.smali' \
+        'smali/Sy.smali' 'res/layout/gy.xml' 'res/layout/h8.xml' 'res/drawable-anydpi/rn.xml' \
+        'res/drawable-xxxhdpi/mq.png' 'res/drawable-xxhdpi/mq.webp'; do
+    git -C "$project_dir" diff --quiet f0ae2d1c -- "decoded/share_full/$unchanged"
+done
+
+# R11 F1: only the standalone floor installs the reply capsule, dispatching its original menu action.
+floor_page=smali/com/hengye/share/module/statusdetail/StatusCommentFloorActivity.smali
+floor_layout="$adaptive/CommentFloorLayout.java"
+floor_install='CommentFloorLayout;->install(Landroid/app/Activity;Z)V'
+test "$(rg -l -F "$floor_install" -g '*.smali' smali* | sed 's,\\,/,g')" = "$floor_page"
+floor_create=$(sed -n '/^\.method public onCreate(Landroid\/os\/Bundle;)V/,/^\.end method/p' "$floor_page")
+printf '%s\n' "$floor_create" | rg -Fq -- '->O000O0o:Z'
+printf '%s\n' "$floor_create" | rg -Fq "$floor_install"
+floor_menu=$(sed -n '/^\.method public O000OooO()I/,/^\.end method/p' "$floor_page" | sed '/^[[:space:]]*$/d')
+test "$floor_menu" = '.method public O000OooO()I
+    .locals 1
+    const/4 v0, 0x0
+    return v0
+.end method'
+rg -Fq 'activity.onOptionsItemSelected(reply)' "$floor_layout"
+rg -Fq 'REPLY_ACTION = 0x7f0a0078' "$floor_layout"
+floor_reply=$(sed -n '/^\.method public onOptionsItemSelected(Landroid\/view\/MenuItem;)Z/,/^\.end method/p' "$floor_page")
+for part in '->O00oOoOo:Loo00OOo;' '->O000O0Oo:Loo00O;' 'Lph;-><init>' 'LLf;->O000000o'; do
+    printf '%s\n' "$floor_reply" | rg -Fq -- "$part"
+done
+rg -Fq '"com.hengye.share.module.statusdetail.StatusCommentFloorActivity"' "$floor_layout"
+sed -n '/static void rememberPrevious(/,/^    }/p' "$adaptive/PublishWindow.java" |
+    rg -Fq 'AdaptiveWindow.isClassName(type, CommentFloorLayout.ACTIVITY_CLASS)'
+
+# R11 F1 r1: both modes share the bounded pre-draw cancel decision.
+floor_draw=$(sed -n '/^    private boolean onPreDraw() {/,/^    }/p' "$floor_layout")
+test "$(printf '%s\n' "$floor_draw" | rg '\breturn\b')" = '        if (capsule == null) return allowDraw(changed);
+        if (!allowDraw(changed)) return false;
+        return true;'
+floor_draw_guard=$(sed -n '/^    private boolean allowDraw(boolean changed) {/,/^    }/p' "$floor_layout")
+test "$floor_draw_guard" = '    private boolean allowDraw(boolean changed) {
+        if (FeedColumns.shouldCancelDraw(changed, consecutiveCancels, FeedColumns.MAX_CONSECUTIVE_CANCELS)) {
+            consecutiveCancels++;
+            return false;
+        }
+        consecutiveCancels = 0;
+        return true;
+    }'
+
+# R11 F2: wrap LEc's existing grid after adapter setup. The discussion route and protected files stay at baseline.
+share_entry=$(sed -n '/^\.method public O000000o(Landroid\/view\/LayoutInflater;Landroid\/view\/ViewGroup;Landroid\/os\/Bundle;)Landroid\/view\/View;/,/^\.end method/p' smali/Ec.1.smali)
+printf '%s\n' "$share_entry" | awk '
+    /put-object p0, p2, LoOoO0OO0;->O0000o0O:/ { adapter = NR }
+    /ShareSheet;->wrap\(Landroid\/view\/View;Landroid\/app\/Dialog;\)Landroid\/view\/View;/ { wrap = NR }
+    /return-object p1/ { result = NR }
+    END { exit !(adapter && adapter < wrap && wrap < result) }'
+for entry in CommentFloorLayout ShareSheet; do
+    rg -Fq -- "-keep class com.hengye.share.ui.adaptive.$entry { *; }" "$adaptive/r8.pro"
+done
+git -C "$project_dir" diff --quiet f0ae2d1c -- decoded/share_full/smali/ooO00ooo.22.smali decoded/share_full/res/menu/u.xml
+
+# R11 G: install the topic header after inflation and prewrite each post list before its adapter.
+topic_activity=smali/com/hengye/share/module/topic/TopicHomePageActivity.smali
+topic_page=smali/ooO0Ooo0.18.smali
+topic_layout="$adaptive/TopicLayout.java"
+topic_header_entry='TopicLayout;->install(Landroid/app/Activity;Z)V'
+topic_list_entry='TopicLayout;->installPosts(Landroid/view/ViewGroup;)V'
+test "$(rg -l -F "$topic_header_entry" -g '*.smali' smali* | sed 's,\\,/,g')" = "$topic_activity"
+test "$(rg -l -F "$topic_list_entry" -g '*.smali' smali* | sed 's,\\,/,g')" = "$topic_page"
+sed -n '/^\.method public onCreate(Landroid\/os\/Bundle;)V/,/^\.end method/p' "$topic_activity" |
+    awk '/TopicHomePageToolbarLayout;->setContentView/ { inflated = NR }
+         /L_b;->O00O0oOO\(\)Z/ { card = NR }
+         /TopicLayout;->install\(/ { installed = NR }
+         END { exit !(inflated && inflated < card && card < installed) }'
+sed -n '/^\.method public O000000o(Landroid\/view\/View;Landroid\/os\/Bundle;)V/,/^\.end method/p' "$topic_page" |
+    awk '/->setPadding\(IIII\)V/ { padding = NR }
+         /TopicLayout;->installPosts\(/ { installed = NR }
+         /->O000000o\(LoOoO0OO0;Z\)V/ { adapter = NR }
+         END { exit !(padding && padding < installed && installed < adapter) }'
+for spec in \
+        'AdaptiveWindow.id(decor, "a03")' \
+        'AdaptiveWindow.isClassName(activity.getClass(), ACTIVITY_CLASS)' \
+        'FeedColumns.contentGutter(row, available, AdaptiveWindow.useRail(shortSideDp))' \
+        'postEdges(available, gutter, avatarColumn, columnCap, 0, 0, cardInset)' \
+        'row.setLayoutParams(params)' 'layout.applyMargins();'; do
+    rg -Fq "$spec" "$topic_layout"
+done
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.TopicLayout { *; }' "$adaptive/r8.pro"
+git -C "$project_dir" show 9ce3265e:adaptive/FeedColumns.java | cmp - "$feed_cols"
+# Only this information row adjusts the avatar and check-in margins to the post content.
+for spec in 'row.findViewById(AdaptiveWindow.id(row, "xc"))' \
+        'row.findViewById(AdaptiveWindow.id(row, "z_"))'; do
+    rg -Fq "$spec" "$topic_layout"
+done
+topic_margins=$(sed -n '/private boolean applyMargins(/,/^    }/p' "$topic_layout")
+printf '%s\n' "$topic_margins" | rg -Fq 'changed |= setChildMargin(avatar, true, insets[0]);'
+printf '%s\n' "$topic_margins" | rg -Fq 'changed |= setChildMargin(checkIn, false, insets[1]);'
+topic_child_margin=$(sed -n '/private static boolean setChildMargin(/,/^    }/p' "$topic_layout")
+printf '%s\n' "$topic_child_margin" | rg -Fq 'if (start) params.setMarginStart(inset);'
+printf '%s\n' "$topic_child_margin" | rg -Fq 'else params.setMarginEnd(inset);'
+topic_child_insets=$(sed -n '/public static int\[\] childInsets(/,/^    }/p' "$topic_layout")
+printf '%s\n' "$topic_child_insets" | rg -Fq 'rd.bodyInsetDp(card)'
+printf '%s\n' "$topic_child_insets" | rg -Fq 'FeedColumns.avatarOffset(hit, photo, rd.compactOuter)'
+printf '%s\n' "$topic_child_insets" | rg -Fq 'FeedColumns.rowBounds('
+sed -n '/public static void installPosts(/,/^    }/p' "$topic_layout" |
+    rg -Fq 'FeedColumns.install(list);'
+topic_edges=$(sed -n '/public static int\[\] postEdges(/,/^    }/p' "$topic_layout")
+printf '%s\n' "$topic_edges" | rg -Fq 'FeedColumns.measure(width, gutter, avatarColumn, columnCap)'
+printf '%s\n' "$topic_edges" | rg -Fq 'baseLeft + geometry.left + cardInset, baseRight + geometry.right + cardInset'
+rg -Fq 'applyPadding(list, columns, base);' "$feed_cols"
+rg -Fq 'MAX_CONSECUTIVE_CANCELS = 2;' "$feed_cols"
+for source in "$topic_layout" "$feed_cols"; do
+    sed -n '/public void onViewAttachedToWindow(/,/^ *}/p' "$source" |
+        rg -Fq 'addOnPreDrawListener(preDraw)'
+    sed -n '/public void onViewDetachedFromWindow(/,/^ *}/p' "$source" |
+        rg -q 'removePreDraw\(|detachObserver\('
+    rg -Fq 'removeOnPreDrawListener(preDraw)' "$source"
+done
+sed -n '/private boolean onPreDraw() {/,/^    }/p' "$topic_layout" |
+    awk '/boolean changed = applyMargins\(\)/ { applied = NR }
+         /shouldCancelDraw\(changed, consecutiveCancels, FeedColumns.MAX_CONSECUTIVE_CANCELS\)/ { guard = NR }
+         /consecutiveCancels\+\+/ { increment = NR }
+         /return false/ { cancel = NR }
+         /consecutiveCancels = 0/ { reset = NR }
+         /return true/ { draw = NR }
+         END { exit !(applied && applied < guard && guard < increment && increment < cancel && cancel < reset && reset < draw) }'
+sed -n '/ViewTreeObserver.OnPreDrawListener preDraw =/,/^        };/p' "$feed_cols" |
+    awk '/boolean changed = applyPadding\(/ { applied = NR }
+         /shouldCancelDraw\(changed, columns.consecutiveCancels, MAX_CONSECUTIVE_CANCELS\)/ { guard = NR }
+         /columns.consecutiveCancels\+\+/ { increment = NR }
+         /return false/ { cancel = NR }
+         /columns.consecutiveCancels = 0/ { reset = NR }
+         /return true/ { draw = NR }
+         END { exit !(applied && applied < guard && guard < increment && increment < cancel && cancel < reset && reset < draw) }'
+sed -n '/protected void onMeasure(int w,int h)/,/^    }/p' "$row" |
+    awk '/syncShareTextLayout\(text,/ { text = NR }
+         /super.onMeasure\(/ { measure = NR }
+         END { exit !(text && text < measure) }'
+for file in "$topic_activity" "$topic_page"; do
+    test "$(rg '^\.method ' "$file" | tr -d '\r')" = \
+         "$(git -C "$project_dir" show "f0ae2d1c:decoded/share_full/$file" | rg '^\.method ' | tr -d '\r')"
+done
+git -C "$project_dir" diff --quiet f0ae2d1c -- \
+    decoded/share_full/smali/Hl.smali 'decoded/share_full/smali/Hl$O000000o.smali' \
+    decoded/share_full/smali/iz.1.smali decoded/share_full/smali/com/hengye/share/util/WSUtils.smali \
+    decoded/share_full/smali/Lf.1.smali decoded/share_full/smali_classes2/zA.smali \
+    decoded/share_full/res/layout/bh.xml decoded/share_full/res/layout/h_.xml \
+    decoded/share_full/res/layout/gs.xml decoded/share_full/res/layout/et.xml
 echo 'Foldable layout and delegate integration checks passed'

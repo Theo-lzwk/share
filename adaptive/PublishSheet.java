@@ -65,6 +65,7 @@ public final class PublishSheet {
     public static final int CORNER_RADIUS_DP = SettingsSheet.CORNER_RADIUS_DP;
     public static final int DIM_COLOR = SettingsSheet.DIM_COLOR;
     public static final int MIN_TOP_GAP_DP = SettingsSheet.TOP_GAP_MIN_EXTRA_DP;
+    private static final int AT_LANDSCAPE_TOP_GAP_DP = 16;
     public static final float ACTIVITY_HEIGHT_RATIO = 0.75f;
     public static final int IME_MIN_VISIBLE_DP = 280;
     public static final int EMOTICON_HEIGHT_DP = 380;
@@ -89,10 +90,11 @@ public final class PublishSheet {
     }
 
     public static int sheetWidthPx(int windowWidthPx, float density) {
-        if (windowWidthPx <= 0) return 0;
-        int side = Math.round(SIDE_MARGIN_DP * density);
-        int max = Math.round(MAX_WIDTH_DP * density);
-        return Math.min(Math.max(0, windowWidthPx - side * 2), max);
+        return Math.min(widthWithSideMarginsPx(windowWidthPx, density), Math.round(MAX_WIDTH_DP * density));
+    }
+
+    private static int widthWithSideMarginsPx(int windowWidthPx, float density) {
+        return Math.max(0, windowWidthPx - 2 * Math.round(SIDE_MARGIN_DP * density));
     }
 
     public static int sheetSideMarginPx(int windowWidthPx, float density) {
@@ -114,6 +116,25 @@ public final class PublishSheet {
         return Math.min(desired, maxHeight);
     }
 
+    public static boolean useExpandedAtSheet(boolean sheetMode, boolean isAtUser, int widthPx, int heightPx) {
+        return sheetMode && isAtUser && widthPx > heightPx;
+    }
+
+    public static int pickerWidthPx(int widthPx, int heightPx, float density, boolean sheetMode, boolean isAtUser) {
+        if (!sheetMode) return widthPx;
+        return useExpandedAtSheet(sheetMode, isAtUser, widthPx, heightPx)
+                ? widthWithSideMarginsPx(widthPx, density) : sheetWidthPx(widthPx, density);
+    }
+
+    public static int pickerHeightPx(int widthPx, int heightPx, int statusBarInsetPx, int imeInsetPx,
+            float density, boolean sheetMode, boolean isAtUser) {
+        if (!sheetMode) return heightPx;
+        if (useExpandedAtSheet(sheetMode, isAtUser, widthPx, heightPx)) {
+            return Math.max(0, heightPx - Math.max(0, statusBarInsetPx) - Math.round(AT_LANDSCAPE_TOP_GAP_DP * density));
+        }
+        return activitySheetHeightPx(heightPx, statusBarInsetPx, imeInsetPx, density);
+    }
+
     public static int emoticonSheetHeightPx(int windowHeightPx, int statusBarInsetPx, int navBarInsetPx, float density) {
         if (windowHeightPx <= 0) return 0;
         int minTop = Math.max(0, statusBarInsetPx) + Math.round(MIN_TOP_GAP_DP * density);
@@ -132,6 +153,7 @@ public final class PublishSheet {
     }
 
     public static void tagPickerIntent(Activity host, Intent intent, int requestCode) {
+        PublishFold.onStartActivityForResult(host, requestCode);
         tagPickerIntent(host, intent);
     }
 
@@ -364,23 +386,34 @@ public final class PublishSheet {
 
     public static void onPublishConfigChanged(Activity activity) {
         if (activity == null) return;
-        EmoticonSheet sheet = EMOTICON_SHEETS.get(activity);
-        if (sheet != null) {
-            sheet.onConfigurationChanged();
-        }
-        if (isInnerScreen(activity)) {
-            int pickerId = resId(activity, "mo");
-            View inlinePicker = pickerId != 0 ? activity.findViewById(pickerId) : null;
-            if (inlinePicker != null && inlinePicker.getVisibility() == View.VISIBLE
-                    && (sheet == null || !sheet.isOpen())) {
-                inlinePicker.setVisibility(View.GONE);
-            }
-        }
+        PublishFold.onPublishConfigChanged(activity);
     }
 
     public static void onPublishDestroy(Activity activity) {
         EmoticonSheet sheet = activity == null ? null : EMOTICON_SHEETS.remove(activity);
         if (sheet != null) sheet.onDestroy();
+        PublishFold.onPublishDestroy(activity);
+    }
+
+    static void dismissEmoticonForScreenSwitch(Activity activity) {
+        EmoticonSheet sheet = activity == null ? null : EMOTICON_SHEETS.get(activity);
+        if (sheet != null && sheet.isOpen()) {
+            sheet.dismissImmediate(false);
+        }
+    }
+
+    static void relayoutEmoticonSheetIfOpen(Activity activity) {
+        EmoticonSheet sheet = activity == null ? null : EMOTICON_SHEETS.get(activity);
+        if (sheet != null && sheet.isOpen()) {
+            sheet.requestRelayout();
+        }
+    }
+
+    static void cancelPendingEmoticonKeyboard(Activity activity) {
+        EmoticonSheet sheet = activity == null ? null : EMOTICON_SHEETS.get(activity);
+        if (sheet != null) {
+            sheet.cancelPendingKeyboardRestore();
+        }
     }
 
     // --- Activity Sheet implementation (AtUserActivity / HotPageActivity / MatisseActivity) ---
@@ -389,6 +422,7 @@ public final class PublishSheet {
         private final Activity activity;
         private final boolean isMatisse;
         private final boolean isHotPage;
+        private final boolean isAtUser;
         private final float density;
         private final int originalSoftInputMode;
         private final int originalStatusBarColor;
@@ -437,6 +471,7 @@ public final class PublishSheet {
             String cls = activity.getClass().getName();
             this.isMatisse = MATISSE_ACTIVITY_CLASS.equals(cls);
             this.isHotPage = HOT_PAGE_ACTIVITY_CLASS.equals(cls);
+            this.isAtUser = AdaptiveWindow.isClassName(activity.getClass(), AT_USER_ACTIVITY_CLASS);
             this.density = Math.max(1f, activity.getResources().getDisplayMetrics().density);
             Window window = activity.getWindow();
             this.originalSoftInputMode = window != null
@@ -980,17 +1015,12 @@ public final class PublishSheet {
                 scrimView.measure(
                         MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
-                if (!sheetMode) {
-                    sheetCard.measure(
-                            MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
-                            MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
-                } else {
-                    int cardW = sheetWidthPx(w, density);
-                    int cardH = activitySheetHeightPx(h, statusBarInsetPx, isMatisse ? 0 : imeInsetPx, density);
-                    sheetCard.measure(
-                            MeasureSpec.makeMeasureSpec(cardW, MeasureSpec.EXACTLY),
-                            MeasureSpec.makeMeasureSpec(cardH, MeasureSpec.EXACTLY));
-                }
+                int cardW = pickerWidthPx(w, h, density, sheetMode, isAtUser);
+                int cardH = pickerHeightPx(w, h, statusBarInsetPx, isMatisse ? 0 : imeInsetPx,
+                        density, sheetMode, isAtUser);
+                sheetCard.measure(
+                        MeasureSpec.makeMeasureSpec(cardW, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(cardH, MeasureSpec.EXACTLY));
             }
 
             @Override
@@ -1047,6 +1077,8 @@ public final class PublishSheet {
         private Object onBackInvokedCallback;
         private List<Object> legacyBackList;
         private Object legacyBackProxy;
+        private EditText pendingKeyboardTarget;
+        private Runnable pendingKeyboardRunnable;
 
         EmoticonSheet(Activity activity) {
             this.activity = activity;
@@ -1096,6 +1128,7 @@ public final class PublishSheet {
             buildOverlay();
             pickerHost.addView(pickerView, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            PublishFold.resetPickerTransform(pickerView);
             pickerView.setVisibility(View.VISIBLE);
 
             open = true;
@@ -1109,6 +1142,71 @@ public final class PublishSheet {
             BarColors.watch(this);
             registerBackHooks();
             overlayRoot.requestApplyInsets();
+            scheduleFirstFrameLog(pickerView);
+        }
+
+        private void scheduleFirstFrameLog(View pickerView) {
+            if (overlayRoot == null) return;
+            final View root = overlayRoot;
+            final View host = pickerHost;
+            final View targetPicker = pickerView;
+            final ViewTreeObserver registeredVto = root.getViewTreeObserver();
+            if (registeredVto == null || !registeredVto.isAlive()) return;
+            final ViewTreeObserver.OnPreDrawListener[] preDrawHolder = new ViewTreeObserver.OnPreDrawListener[1];
+            final View.OnAttachStateChangeListener[] attachHolder = new View.OnAttachStateChangeListener[1];
+            final Runnable detachListeners = () -> {
+                ViewTreeObserver.OnPreDrawListener pd = preDrawHolder[0];
+                if (pd != null) {
+                    preDrawHolder[0] = null;
+                    if (registeredVto.isAlive()) registeredVto.removeOnPreDrawListener(pd);
+                    ViewTreeObserver cur = root.getViewTreeObserver();
+                    if (cur != null && cur != registeredVto && cur.isAlive()) {
+                        cur.removeOnPreDrawListener(pd);
+                    }
+                }
+                View.OnAttachStateChangeListener al = attachHolder[0];
+                if (al != null) {
+                    attachHolder[0] = null;
+                    root.removeOnAttachStateChangeListener(al);
+                }
+            };
+            preDrawHolder[0] = () -> {
+                detachListeners.run();
+                if (destroyed || !open || host == null || targetPicker.getParent() != host) return true;
+                PublishFold.resetPickerTransform(targetPicker);
+                int hostH = host.getHeight();
+                String extra = "hostH=" + hostH + " " + describePickerPages(targetPicker);
+                PublishFold.logState(activity, "emo_sheet_first_frame", extra);
+                return true;
+            };
+            attachHolder[0] = new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) {}
+                @Override public void onViewDetachedFromWindow(View v) {
+                    detachListeners.run();
+                }
+            };
+            root.addOnAttachStateChangeListener(attachHolder[0]);
+            registeredVto.addOnPreDrawListener(preDrawHolder[0]);
+        }
+
+        private String describePickerPages(View pickerView) {
+            if (!(pickerView instanceof ViewGroup)) return "pages=-1";
+            int pagerId = resId(activity, "apl");
+            View pager = pagerId != 0 ? pickerView.findViewById(pagerId) : null;
+            if (!(pager instanceof ViewGroup)) return "pages=-1";
+            ViewGroup vg = (ViewGroup) pager;
+            int grids = 0;
+            int firstCount = -1;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View c = vg.getChildAt(i);
+                if (c instanceof AbsListView) {
+                    grids++;
+                    if (firstCount < 0 && ((AbsListView) c).getAdapter() != null) {
+                        firstCount = ((AbsListView) c).getAdapter().getCount();
+                    }
+                }
+            }
+            return "grids=" + grids + " items=" + firstCount;
         }
 
         private void buildOverlay() {
@@ -1220,12 +1318,14 @@ public final class PublishSheet {
                     ((ViewGroup) picker.getParent()).removeView(picker);
                 }
                 picker.setVisibility(View.GONE);
+                PublishFold.resetPickerTransform(picker);
                 if (inlineParent != null && picker.getParent() == null) {
                     LayoutTransition savedTransition = inlineParent.getLayoutTransition();
                     inlineParent.setLayoutTransition(null);
                     int index = Math.max(0, Math.min(inlineIndex, inlineParent.getChildCount()));
                     if (inlineLp != null) inlineParent.addView(picker, index, inlineLp);
                     else inlineParent.addView(picker, index);
+                    PublishFold.resetPickerTransform(picker);
                     inlineParent.setLayoutTransition(savedTransition);
                 }
             }
@@ -1250,29 +1350,53 @@ public final class PublishSheet {
             open = false;
             closing = false;
 
+            cancelPendingKeyboardRestore();
             if (restoreKeyboard && !destroyed && !activity.isFinishing() && editText != null) {
                 final EditText target = editText;
+                final int scheduledGen = PublishFold.currentGeneration(activity);
                 target.requestFocus();
-                target.postDelayed(() -> {
-                    if (destroyed || activity.isFinishing() || open) return;
-                    target.requestFocus();
-                    InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-                    if (imm != null) imm.showSoftInput(target, InputMethodManager.SHOW_IMPLICIT);
-                }, KEYBOARD_RESTORE_DELAY_MS);
+                Runnable restore = new Runnable() {
+                    @Override
+                    public void run() {
+                        if (pendingKeyboardRunnable == this) {
+                            pendingKeyboardRunnable = null;
+                            pendingKeyboardTarget = null;
+                        }
+                        if (destroyed || activity.isFinishing() || open
+                                || !PublishFold.isGenerationCurrent(activity, scheduledGen)) {
+                            PublishFold.logState(activity, "cb_80ms",
+                                    "dropped=true scheduledGen=" + scheduledGen + " open=" + open);
+                            return;
+                        }
+                        target.requestFocus();
+                        InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+                        boolean shown = imm != null && imm.showSoftInput(target, InputMethodManager.SHOW_IMPLICIT);
+                        PublishFold.logState(activity, "cb_80ms",
+                                "dropped=false scheduledGen=" + scheduledGen + " shown=" + shown);
+                    }
+                };
+                pendingKeyboardTarget = target;
+                pendingKeyboardRunnable = restore;
+                target.postDelayed(restore, KEYBOARD_RESTORE_DELAY_MS);
             }
         }
 
-        void onConfigurationChanged() {
-            if (destroyed || !open) return;
-            if (!isInnerScreen(activity)) {
-                dismissImmediate(false);
-                return;
+        void cancelPendingKeyboardRestore() {
+            if (pendingKeyboardTarget != null && pendingKeyboardRunnable != null) {
+                pendingKeyboardTarget.removeCallbacks(pendingKeyboardRunnable);
             }
+            pendingKeyboardTarget = null;
+            pendingKeyboardRunnable = null;
+        }
+
+        void requestRelayout() {
+            if (destroyed || !open) return;
             if (overlayRoot != null) overlayRoot.requestLayout();
         }
 
         void onDestroy() {
             destroyed = true;
+            cancelPendingKeyboardRestore();
             if (open) dismissImmediate(false);
             unregisterBackHooks();
             BarColors.forget(this);
@@ -1421,6 +1545,15 @@ public final class PublishSheet {
             }
 
             @Override
+            protected void dispatchDraw(android.graphics.Canvas canvas) {
+                if (picker != null && (picker.getTranslationX() != 0f
+                        || picker.getTranslationY() != 0f || picker.getAlpha() != 1f)) {
+                    PublishFold.resetPickerTransform(picker);
+                }
+                super.dispatchDraw(canvas);
+            }
+
+            @Override
             protected void onVisibilityChanged(View changedView, int visibility) {
                 super.onVisibilityChanged(changedView, visibility);
                 if (changedView == picker && visibility != VISIBLE && open && !closing && !destroyed) {
@@ -1448,9 +1581,8 @@ public final class PublishSheet {
 
             @Override
             public void onWindowChanged(AdaptiveWindow.Mode ignored, int widthDp, int heightDp, int swDp) {
-                if (!AdaptiveWindow.useRail(swDp)) {
-                    dismissImmediate(false);
-                } else {
+                PublishFold.checkAndHandleScreenSwitch(activity, "overlay_win");
+                if (open && AdaptiveWindow.useRail(swDp)) {
                     requestLayout();
                 }
             }

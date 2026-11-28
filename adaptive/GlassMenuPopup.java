@@ -24,15 +24,19 @@ import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
+import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
@@ -42,8 +46,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Rounded frosted-glass styling, live light/dark text colors, and right-edge spacing strictly for
- * ActionMenuPresenter submenu (O00OooO0$O000000o) and overflow (O00OooO0$O00000oO) popups.
+ * Rounded surfaces for ActionMenuPresenter menus and the Matisse album list.
  */
 public final class GlassMenuPopup {
     public static final int CORNER_RADIUS_DP = 16;
@@ -51,6 +54,12 @@ public final class GlassMenuPopup {
     public static final int VERTICAL_PADDING_DP = 6;
     public static final int VERTICAL_OFFSET_DP = 4;
     public static final int ELEVATION_DP = 10;
+    private static final int ALBUM_WIDTH_DP = 216;
+    private static final int ALBUM_MIN_WIDTH_DP = 120;
+    private static final int ALBUM_EDGE_MARGIN_DP = 12;
+    private static final int ALBUM_ROOT_ID = 0x7f0a0567; // a_q
+    private static final int ALBUM_ROW_HEIGHT_ID = 0x7f070058; // album_item_height
+    private static final int ALBUM_TITLE_COLOR_ATTR = 0x7f04002b; // ag
 
     public static final int LIGHT_GLASS_FILL = 0xCCFFFFFF;
     public static final int LIGHT_GLASS_FALLBACK_FILL = 0xEAFFFFFF;
@@ -96,6 +105,10 @@ public final class GlassMenuPopup {
     private static volatile Field lpwYOffsetSetField;
     private static volatile Field lpwGravityField;
     private static volatile boolean lpwReflectReady;
+    private static volatile Field albumAnchorField;
+    private static Field albumAdapterField;
+    private static Field albumWidthField;
+    private static Field albumHeightField;
 
     private GlassMenuPopup() {}
 
@@ -128,6 +141,140 @@ public final class GlassMenuPopup {
         if (edgeMarginPx <= 0) return 0;
         int minLeft = displayLeft + edgeMarginPx;
         return anchorLeft < minLeft ? (minLeft - anchorLeft) : 0;
+    }
+
+    public static int albumPopupLeft(int labelRight, int frameLeft, int frameRight, float density) {
+        int right = Math.max(frameLeft, frameRight - Math.round(ALBUM_EDGE_MARGIN_DP * density));
+        int minWidth = Math.min(right - frameLeft, Math.round(ALBUM_MIN_WIDTH_DP * density));
+        return Math.max(frameLeft, Math.min(labelRight + Math.round(EDGE_MARGIN_DP * density), right - minWidth));
+    }
+
+    public static int albumPopupWidth(int popupLeft, int frameRight, float density) {
+        int available = frameRight - Math.round(ALBUM_EDGE_MARGIN_DP * density) - popupLeft;
+        return Math.max(0, Math.min(Math.round(ALBUM_WIDTH_DP * density), available));
+    }
+
+    public static void applyListSurface(PopupWindow popup, float density, boolean glassEnabled, boolean dark) {
+        popup.setBackgroundDrawable(new MenuSurfaceDrawable(density, glassEnabled, dark));
+        popup.setElevation(ELEVATION_DP * density);
+    }
+
+    public static void styleAlbumPopup(PopupWindow popup, Context context) {
+        // The album rows use Matisse's themed title and count colors.
+        TypedValue titleColor = new TypedValue();
+        boolean dark = context.getTheme().resolveAttribute(ALBUM_TITLE_COLOR_ATTR, titleColor, true)
+                && BarColors.light(titleColor.data);
+        boolean glassEnabled = SplitPreference.prefs(context).getBoolean("glass_effect", true);
+        float density = context.getResources().getDisplayMetrics().density;
+        Drawable background = popup.getBackground();
+        if (!(background instanceof MenuSurfaceDrawable)
+                || !((MenuSurfaceDrawable) background).isPrepared(density, glassEnabled, dark)) {
+            applyListSurface(popup, density, glassEnabled, dark);
+        }
+        if (Build.VERSION.SDK_INT >= 23) popup.setOverlapAnchor(false);
+    }
+
+    public static void beforeAlbumShow(Object lpw, View label) {
+        try {
+            ensureLpwReflection(lpw.getClass());
+            if (albumAnchorField == null) {
+                Class<?> type = lpw.getClass();
+                albumAdapterField = findField(type, "O00000oO");
+                albumWidthField = findField(type, "O0000OOo");
+                albumHeightField = findField(type, "O0000O0o");
+                albumAnchorField = findField(type, "O0000oo0");
+            }
+            PopupWindow popup = (PopupWindow) lpwPopupField.get(lpw);
+            if (popup.isShowing()) return;
+            View anchor = (View) albumAnchorField.get(lpw);
+            Activity owner = BarColors.owner(label);
+            View albumRoot = owner != null ? owner.findViewById(ALBUM_ROOT_ID) : null;
+            if (anchor == null || albumRoot == null || !label.isLaidOut()) return;
+            styleAlbumPopup(popup, owner);
+            float density = label.getResources().getDisplayMetrics().density;
+
+            Rect frame = new Rect();
+            anchor.getWindowVisibleDisplayFrame(frame);
+            int[] position = new int[2];
+            albumRoot.getLocationOnScreen(position);
+            if (!frame.intersect(position[0], position[1],
+                    position[0] + albumRoot.getWidth(), position[1] + albumRoot.getHeight())) return;
+
+            label.getLocationOnScreen(position);
+            int labelRight = position[0] + label.getWidth();
+            int left = albumPopupLeft(labelRight, frame.left, frame.right, density);
+            int width = albumPopupWidth(left, frame.right, density);
+            // A long album name can leave too little room for a usable row on its right.
+            int top = Math.max(frame.top, position[1] + (left < labelRight ? label.getHeight() : 0));
+            if (width == 0 || top >= frame.bottom) return;
+
+            ListAdapter adapter = (ListAdapter) albumAdapterField.get(lpw);
+            int rowHeight = label.getResources().getDimensionPixelSize(ALBUM_ROW_HEIGHT_ID);
+            int rows = Math.min(6, adapter.getCount());
+            int height = rows * rowHeight + 2 * Math.round(VERTICAL_PADDING_DP * density);
+            anchor.getLocationOnScreen(position);
+            lpwGravityField.setInt(lpw, Gravity.LEFT);
+            lpwXOffsetField.setInt(lpw, left - position[0]);
+            lpwYOffsetField.setInt(lpw, top - (position[1] + anchor.getHeight()));
+            lpwYOffsetSetField.setBoolean(lpw, true);
+            albumWidthField.setInt(lpw, width);
+            albumHeightField.setInt(lpw, Math.min(height, frame.bottom - top));
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        }
+    }
+
+    public static void afterAlbumShow(Object lpw, View label) {
+        try {
+            ensureLpwReflection(lpw.getClass());
+            PopupWindow popup = (PopupWindow) lpwPopupField.get(lpw);
+            ListView list = (ListView) lpwListField.get(lpw);
+            if (!popup.isShowing() || list == null || !(popup.getBackground() instanceof MenuSurfaceDrawable)) return;
+            MenuSurfaceDrawable surface = (MenuSurfaceDrawable) popup.getBackground();
+            if (surface.albumAttached) return;
+            View host = attachListSurface(list, surface, false);
+            surface.albumAttached = true;
+            new PopupController(list, host, label, BarColors.owner(label), surface,
+                    surface.glassEnabled, surface.density, null);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        }
+    }
+
+    public static View.OnTouchListener wrapAlbumDrag(Object lpw, View.OnTouchListener forwarding) {
+        try {
+            ensureLpwReflection(lpw.getClass());
+            PopupWindow popup = (PopupWindow) lpwPopupField.get(lpw);
+            return new View.OnTouchListener() {
+                private Runnable pendingLongPressStyle;
+
+                @Override public boolean onTouch(View label, MotionEvent event) {
+                    int action = event.getActionMasked();
+                    boolean down = action == MotionEvent.ACTION_DOWN;
+                    if ((down || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)
+                            && pendingLongPressStyle != null) {
+                        label.removeCallbacks(pendingLongPressStyle);
+                        pendingLongPressStyle = null;
+                    }
+                    if ((down || action == MotionEvent.ACTION_MOVE) && !popup.isShowing()) {
+                        beforeAlbumShow(lpw, label);
+                    }
+                    boolean consumed = forwarding.onTouch(label, event);
+                    if (popup.isShowing()) {
+                        afterAlbumShow(lpw, label);
+                    } else if (down) {
+                        // ForwardingListener opens asynchronously at the midpoint of these timeouts.
+                        long delay = (ViewConfiguration.getTapTimeout() + ViewConfiguration.getLongPressTimeout()) / 2L;
+                        pendingLongPressStyle = () -> {
+                            pendingLongPressStyle = null;
+                            if (popup.isShowing()) afterAlbumShow(lpw, label);
+                        };
+                        label.postDelayed(pendingLongPressStyle, delay + 1);
+                    }
+                    return consumed;
+                }
+            };
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return forwarding;
+        }
     }
 
     public static void beforeShow(Object helper) {
@@ -180,9 +327,7 @@ public final class GlassMenuPopup {
                     lpwYOffsetSetField.setBoolean(lpw, true);
                     PopupWindow pw = (PopupWindow) lpwPopupField.get(lpw);
                     if (pw != null) {
-                        MenuSurfaceDrawable surface = new MenuSurfaceDrawable(density, glassEnabled, dark);
-                        pw.setBackgroundDrawable(surface);
-                        pw.setElevation(ELEVATION_DP * density);
+                        applyListSurface(pw, density, glassEnabled, dark);
                     }
                 }
             } else if ("O00OOoo".equals(popupClass)) {
@@ -258,45 +403,13 @@ public final class GlassMenuPopup {
         int subColor = BarColors.secondary();
         int accentColor = BarColors.accent();
         int dividerColor = palette[4];
-        int vPad = Math.round(VERTICAL_PADDING_DP * density);
-        float elevationPx = ELEVATION_DP * density;
+        Drawable background = pw.getBackground();
+        if (!(background instanceof MenuSurfaceDrawable)) applyListSurface(pw, density, glassEnabled, dark);
+        MenuSurfaceDrawable surface = (MenuSurfaceDrawable) pw.getBackground();
+        View surfaceHost = attachListSurface(listView, surface, background != surface);
 
-        Drawable bg = pw.getBackground();
-        MenuSurfaceDrawable surface;
-        boolean newlyInstalled = false;
-        if (bg instanceof MenuSurfaceDrawable) {
-            surface = (MenuSurfaceDrawable) bg;
-        } else {
-            surface = new MenuSurfaceDrawable(density, glassEnabled, dark);
-            pw.setBackgroundDrawable(surface);
-            pw.setElevation(elevationPx);
-            newlyInstalled = true;
-        }
-
-        View bgContainer = listView.getParent() instanceof View ? (View) listView.getParent() : null;
-        if (bgContainer != null) {
-            if (bgContainer.getBackground() != surface) {
-                bgContainer.setBackground(surface);
-                bgContainer.setPadding(0, vPad, 0, vPad);
-            }
-            bgContainer.setClipToOutline(true);
-            if (newlyInstalled && bgContainer.getParent() instanceof View) {
-                ((View) bgContainer.getParent()).setElevation(elevationPx);
-            }
-        } else {
-            listView.setBackground(surface);
-            listView.setPadding(0, vPad, 0, vPad);
-            listView.setClipToPadding(false);
-            listView.setClipToOutline(true);
-        }
-
-        listView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        listView.setVerticalScrollBarEnabled(false);
-        listView.setDivider(null);
-        listView.setDividerHeight(0);
-        listView.setSelector(buildSelector(palette[3]));
-
-        styleMenuTree(listView, textColor, subColor, dividerColor, accentColor);
+        Runnable styleRows = () -> styleMenuTree(listView, textColor, subColor, dividerColor, accentColor);
+        styleRows.run();
         listView.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
             @Override public void onChildViewAdded(View parent, View child) {
                 styleMenuTree(child, textColor, subColor, dividerColor, accentColor);
@@ -304,9 +417,26 @@ public final class GlassMenuPopup {
             @Override public void onChildViewRemoved(View parent, View child) {}
         });
 
-        View surfaceHost = bgContainer != null ? bgContainer : listView;
-        new PopupController(listView, surfaceHost, anchor, owner, surface,
-                glassEnabled, density, textColor, subColor, dividerColor, accentColor);
+        new PopupController(listView, surfaceHost, anchor, owner, surface, glassEnabled, density, styleRows);
+    }
+
+    private static View attachListSurface(ListView list, MenuSurfaceDrawable surface, boolean refreshElevation) {
+        View host = list.getParent() instanceof View ? (View) list.getParent() : list;
+        if (host.getBackground() != surface) {
+            host.setBackground(surface);
+            host.setPadding(0, surface.vPadPx, 0, surface.vPadPx);
+        }
+        host.setClipToOutline(true);
+        if (refreshElevation && host != list && host.getParent() instanceof View) {
+            ((View) host.getParent()).setElevation(ELEVATION_DP * surface.density);
+        }
+        if (host == list) list.setClipToPadding(false);
+        list.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        list.setVerticalScrollBarEnabled(false);
+        list.setDivider(null);
+        list.setDividerHeight(0);
+        list.setSelector(buildSelector(surface.rippleColor));
+        return host;
     }
 
     private static Drawable buildSelector(int rippleColor) {
@@ -390,7 +520,7 @@ public final class GlassMenuPopup {
         private final MenuSurfaceDrawable surface;
         private final boolean glassEnabled;
         private final float density;
-        private final int textColor, subColor, dividerColor, accentColor;
+        private final Runnable styleRows;
         private final Rect region = new Rect();
         private final Rect requested = new Rect();
         private final int[] pos = new int[2];
@@ -402,7 +532,7 @@ public final class GlassMenuPopup {
 
         PopupController(ListView listView, View surfaceHost, View anchor, Activity owner,
                 MenuSurfaceDrawable surface, boolean glassEnabled, float density,
-                int textColor, int subColor, int dividerColor, int accentColor) {
+                Runnable styleRows) {
             this.listView = listView;
             this.surfaceHost = surfaceHost;
             this.anchor = anchor;
@@ -410,17 +540,14 @@ public final class GlassMenuPopup {
             this.surface = surface;
             this.glassEnabled = glassEnabled;
             this.density = density;
-            this.textColor = textColor;
-            this.subColor = subColor;
-            this.dividerColor = dividerColor;
-            this.accentColor = accentColor;
+            this.styleRows = styleRows;
             listView.addOnAttachStateChangeListener(this);
             listView.getViewTreeObserver().addOnPreDrawListener(this);
         }
 
         @Override public boolean onPreDraw() {
             if (closed) return true;
-            styleMenuTree(listView, textColor, subColor, dividerColor, accentColor);
+            if (styleRows != null) styleRows.run();
             ensureRightEdgeInset();
             if (glassEnabled && Build.VERSION.SDK_INT >= 31) {
                 maybeCaptureBackdrop();
@@ -523,6 +650,8 @@ public final class GlassMenuPopup {
         private final float radiusPx;
         private final int vPadPx;
         private final boolean glassEnabled;
+        private final boolean dark;
+        private final int rippleColor;
         private final int glassFill;
         private final int fallbackFill;
         private final int borderColor;
@@ -535,20 +664,27 @@ public final class GlassMenuPopup {
         private Object blurNode;
         private int blurWidth;
         private int blurHeight;
+        private boolean albumAttached;
 
         MenuSurfaceDrawable(float density, boolean glassEnabled, boolean dark) {
             this.density = density;
             this.radiusPx = CORNER_RADIUS_DP * density;
             this.vPadPx = Math.round(VERTICAL_PADDING_DP * density);
             this.glassEnabled = glassEnabled;
+            this.dark = dark;
             int[] colors = resolveColors(glassEnabled, dark);
             this.glassFill = colors[0];
             this.fallbackFill = colors[1];
             this.borderColor = colors[2];
+            this.rippleColor = colors[3];
             fillPaint.setStyle(Paint.Style.FILL);
             borderPaint.setStyle(Paint.Style.STROKE);
             borderPaint.setStrokeWidth(Math.max(1f, density * 0.75f));
             borderPaint.setColor(borderColor);
+        }
+
+        boolean isPrepared(float density, boolean glassEnabled, boolean dark) {
+            return !albumAttached && this.density == density && this.glassEnabled == glassEnabled && this.dark == dark;
         }
 
         void setBackdropBitmap(Bitmap bitmap) {

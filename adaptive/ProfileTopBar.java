@@ -122,6 +122,22 @@ public final class ProfileTopBar {
         return blendArgb(Color.WHITE, collapsedInk, t);
     }
 
+    public static float circleCenterX(int boundsLeft, int boundsWidth, int paddingLeft, int paddingRight,
+            boolean hasCompoundIcon, int iconWidth) {
+        if (hasCompoundIcon && iconWidth > 0) {
+            return boundsLeft + paddingLeft + iconWidth * 0.5f;
+        }
+        return boundsLeft + paddingLeft + (boundsWidth - paddingLeft - paddingRight) * 0.5f;
+    }
+
+    public static float backdropTranslationY(int toolbarBottom, int totalHeight, int backdropTop) {
+        return (toolbarBottom - totalHeight) - backdropTop;
+    }
+
+    public static float backdropWindowTop(int parentWindowTop, int backdropTop, float translationY) {
+        return parentWindowTop + backdropTop + translationY;
+    }
+
     public static boolean isPersonalHomepage(Activity activity) {
         return activity != null && activity.getClass().getName().endsWith(".PersonalHomepageActivity");
     }
@@ -226,6 +242,7 @@ public final class ProfileTopBar {
         }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1, Gravity.TOP);
+        backdropView.setFitsSystemWindows(true);
         toolbarLayout.addView(backdropView, insertIndex, lp);
         backdropView.setVisibility(View.INVISIBLE);
         backdropView.setAlpha(0f);
@@ -344,7 +361,7 @@ public final class ProfileTopBar {
                 backdropView.setLayoutParams(lp);
             }
         }
-        float ty = Math.max(0f, toolbar.getBottom() - totalH);
+        float ty = backdropTranslationY(toolbar.getBottom(), totalH, backdropView.getTop());
         if (Math.abs(backdropView.getTranslationY() - ty) > 0.5f) {
             backdropView.setTranslationY(ty);
         }
@@ -600,7 +617,7 @@ public final class ProfileTopBar {
             WindowInsets insets = view.getRootWindowInsets();
             if (insets != null) {
                 if (Build.VERSION.SDK_INT >= 30) {
-                    return insets.getInsets(WindowInsets.Type.statusBars()).top;
+                    return insets.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top;
                 }
                 return insets.getSystemWindowInsetTop();
             }
@@ -700,7 +717,23 @@ public final class ProfileTopBar {
             int pr = host != null ? host.getPaddingRight() : 0;
             int pt = host != null ? host.getPaddingTop() : 0;
             int pb = host != null ? host.getPaddingBottom() : 0;
-            float cx = b.left + pl + (b.width() - pl - pr) * 0.5f;
+            boolean hasCompoundIcon = false;
+            int iconWidth = 0;
+            if (host instanceof TextView) {
+                TextView tv = (TextView) host;
+                CharSequence text = tv.getText();
+                if (text == null || text.length() == 0) {
+                    Drawable[] compound = tv.getCompoundDrawables();
+                    if (compound != null && compound.length > 0 && compound[0] != null) {
+                        int w = compound[0].getBounds().width();
+                        if (w > 0) {
+                            hasCompoundIcon = true;
+                            iconWidth = w;
+                        }
+                    }
+                }
+            }
+            float cx = circleCenterX(b.left, b.width(), pl, pr, hasCompoundIcon, iconWidth);
             float cy = b.top + pt + (b.height() - pt - pb) * 0.5f;
 
             if (plateAlpha > 0.004f) {

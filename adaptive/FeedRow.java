@@ -32,7 +32,7 @@ public final class FeedRow extends LinearLayout implements AdaptiveWindow.Listen
 
     private LinearLayout header, actions, quote;
     private FrameLayout avatarBox;
-    private View headingBlock, text, quoteText, nameColumn, rightSlot, actionSpace, divider;
+    private View avatar, avatarBadge, headingBlock, text, quoteText, nameColumn, rightSlot, actionSpace, divider;
     private View actionRepost, actionComment, actionLike;
     private HomeFeed homeFeed;
     private ImageView shortcut, more;
@@ -46,7 +46,7 @@ public final class FeedRow extends LinearLayout implements AdaptiveWindow.Listen
     private int[] baseActionTopPads, baseActionBottomPads, baseActionMinHeights;
     private int lastRootW = -1, lastRootH = -1, lastDensityDpi = -1;
     private int pinnedBannerId, quoteTextId, commentsStubId;
-    private boolean compactOuter, compactApplied, draftMode, tinted;
+    private boolean compactOuter, compactApplied, card, draftMode, tinted;
     private FeedColumns.RowBounds bounds;
     private final WeakHashMap<View, Integer> baseTopMargins = new WeakHashMap<>();
     private final WeakHashMap<View, int[]> baseViewPaddings = new WeakHashMap<>();
@@ -87,7 +87,7 @@ public final class FeedRow extends LinearLayout implements AdaptiveWindow.Listen
         rightSlot = named("yr");
         actionSpace = named("abz");
         divider = named("m1");
-        View avatar = named("u9");
+        avatar = named("u9");
         int size = dp(FeedColumns.AVATAR), hit = dp(FeedColumns.AVATAR_TARGET);
         this.hit=hit;
         photoSize=size;
@@ -124,8 +124,8 @@ public final class FeedRow extends LinearLayout implements AdaptiveWindow.Listen
         box.topMargin = Math.max(0,top-photo.topMargin);
         box.setMarginEnd(column-hit);
         avatarBox.setTouchDelegate(new TouchDelegate(new Rect(0,0,hit,hit),avatar));
-        View badge = named("u_");
-        FrameLayout.LayoutParams badgeParams = (FrameLayout.LayoutParams)badge.getLayoutParams();
+        avatarBadge = named("u_");
+        FrameLayout.LayoutParams badgeParams = (FrameLayout.LayoutParams)avatarBadge.getLayoutParams();
         badgeParams.width = size;
         badgeParams.leftMargin = photo.leftMargin;
         badgeParams.topMargin = Math.max(0,badgeParams.topMargin-top+photo.topMargin);
@@ -232,7 +232,9 @@ public final class FeedRow extends LinearLayout implements AdaptiveWindow.Listen
         int rw = root != null ? root.getWidth() : 0;
         int rh = root != null ? root.getHeight() : 0;
         int dpi = getResources().getDisplayMetrics().densityDpi;
-        if (compactApplied && rw == lastRootW && rh == lastRootH && dpi == lastDensityDpi) {
+        boolean hasCard = getBackground() instanceof InsetDrawable;
+        if (compactApplied && rw == lastRootW && rh == lastRootH && dpi == lastDensityDpi
+                && hasCard == card) {
             return compactOuter;
         }
         lastRootW = rw;
@@ -245,16 +247,27 @@ public final class FeedRow extends LinearLayout implements AdaptiveWindow.Listen
 
     private void syncDensity(boolean nextCompact, boolean force) {
         if (header == null) return;
-        if (!force && compactApplied && nextCompact == compactOuter) return;
+        boolean hasCard = getBackground() instanceof InsetDrawable;
+        if (!force && compactApplied && nextCompact == compactOuter && (!nextCompact || hasCard == card)) {
+            card = hasCard;
+            return;
+        }
         compactOuter = nextCompact;
+        card = hasCard;
         compactApplied = true;
         FeedColumns.RowDensity rd = FeedColumns.rowDensity(compactOuter);
 
-        // 1. Card InsetDrawable (outer: 6dp H / 4dp V; inner: 12dp H / 6dp V; AMOLED has no InsetDrawable).
+        // 1. Card background supplies the row padding. Flat rows can be rebound from a card.
         syncCardInset(rd);
+        if (compactOuter && !card && (getPaddingLeft() != 0 || getPaddingRight() != 0)) {
+            setPadding(0, getPaddingTop(), 0, getPaddingBottom());
+        }
 
-        // 2. Inner horizontal inset (outer: 12dp; inner: 16dp) and header vertical top margins.
-        int inset = dp(rd.bodyInsetDp);
+        // 2. The outer avatar starts at the row inset, with the remaining hit area to its right.
+        int inset = dp(rd.bodyInsetDp(card));
+        int avatarOffset = FeedColumns.avatarOffset(hit, photoSize, compactOuter);
+        ((FrameLayout.LayoutParams) avatar.getLayoutParams()).leftMargin = avatarOffset;
+        ((FrameLayout.LayoutParams) avatarBadge.getLayoutParams()).leftMargin = avatarOffset;
         if (header.getPaddingStart() != inset) {
             header.setPaddingRelative(inset, header.getPaddingTop(), header.getPaddingEnd(), header.getPaddingBottom());
         }
@@ -273,6 +286,13 @@ public final class FeedRow extends LinearLayout implements AdaptiveWindow.Listen
             if (mlp.getMarginEnd() != targetEnd) {
                 mlp.setMarginEnd(targetEnd);
             }
+            if (!draftMode) {
+                // Shift the icon inside its target when the body inset is narrower than its icon padding.
+                int endPadding = Math.max(0, Math.min(iconInset, inset - header.getPaddingEnd()));
+                if (more.getPaddingRight() != endPadding) {
+                    more.setPadding(2 * iconInset - endPadding, iconInset, endPadding, iconInset);
+                }
+            }
         }
 
         // 3. Body text padding (horizontal matches inset; top trimmed on outer; lineSpacing untouched).
@@ -283,7 +303,7 @@ public final class FeedRow extends LinearLayout implements AdaptiveWindow.Listen
             }
         }
 
-        // 4. Quote block marginTop and internal padding (capped <= inset on outer, original on inner).
+        // 4. Quote block marginTop and internal padding.
         if (quote != null) {
             int quoteTop = Math.max(dp(2), baseQuoteTopMargin - dp(rd.quoteTopTrimDp));
             setTopMargin(quote, quoteTop);
@@ -450,7 +470,7 @@ public final class FeedRow extends LinearLayout implements AdaptiveWindow.Listen
         int inset = header.getPaddingStart();
         syncChildVerticalSpacing(child, inset);
         int start=bounds.start, end=contentWidth-bounds.end;
-        if (child==quote || child==text || child instanceof TextView) {
+        if ((child==quote && !compactOuter) || child==text || child instanceof TextView) {
             start-=child.getPaddingStart();
             end-=child.getPaddingEnd();
         }
@@ -530,7 +550,7 @@ public final class FeedRow extends LinearLayout implements AdaptiveWindow.Listen
             if (width!=contentWidth || inset!=rowInset || bounds==null) {
                 contentWidth=width;
                 rowInset=inset;
-                bounds=FeedColumns.rowBounds(width,inset,column,hit,photoSize);
+                bounds=FeedColumns.rowBounds(width,inset,column,FeedColumns.avatarOffset(hit,photoSize,compactOuter));
             }
             for (int i=0;i<getChildCount();i++) {
                 View child=getChildAt(i);

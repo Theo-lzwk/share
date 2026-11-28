@@ -3157,6 +3157,12 @@
 
     invoke-virtual {v0, v4}, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->setContentView(Landroid/view/View;)V
 
+    invoke-static {}, L_b;->O00O0oOO()Z
+
+    move-result v4
+
+    invoke-static {p0, v4}, Lcom/hengye/share/ui/adaptive/TopicLayout;->install(Landroid/app/Activity;Z)V
+
     invoke-static {}, LoOoo000o;->O000000o()LoOoo000o;
 
     move-result-object v0

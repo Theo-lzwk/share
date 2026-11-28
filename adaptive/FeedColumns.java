@@ -19,16 +19,17 @@ public final class FeedColumns {
 
     // R10 D1 (#62): outer-screen compact feed density (inner screen and detail pages stay unchanged).
     public static final int INNER_BODY_INSET_DP = 16;
-    public static final int OUTER_BODY_INSET_DP = 12;
+    public static final int OUTER_BODY_INSET_DP = 8;
+    public static final int OUTER_FLAT_BODY_INSET_DP = 12;
     public static final int INNER_CARD_INSET_H_DP = 12;
-    public static final int OUTER_CARD_INSET_H_DP = 6;
+    public static final int OUTER_CARD_INSET_H_DP = 4;
     public static final int INNER_CARD_INSET_V_DP = 6;
     public static final int OUTER_CARD_INSET_V_DP = 4;
     public static final int OUTER_HEADER_TOP_TRIM_DP = 3;
     public static final int OUTER_BODY_TOP_TRIM_DP = 3;
     public static final int OUTER_MEDIA_TOP_TRIM_DP = 3;
     public static final int OUTER_QUOTE_TOP_TRIM_DP = 2;
-    public static final int OUTER_QUOTE_PAD_H_DP = 10;
+    public static final int OUTER_QUOTE_PAD_H_DP = OUTER_BODY_INSET_DP;
     public static final int OUTER_QUOTE_PAD_V_TRIM_DP = 2;
     public static final int OUTER_ACTION_SPACE_TRIM_DP = 3;
     public static final int OUTER_ACTION_PAD_V_TRIM_DP = 3;
@@ -55,6 +56,10 @@ public final class FeedColumns {
             this.actionSpaceTrimDp = compactOuter ? OUTER_ACTION_SPACE_TRIM_DP : 0;
             this.actionPadVTrimDp = compactOuter ? OUTER_ACTION_PAD_V_TRIM_DP : 0;
         }
+
+        public int bodyInsetDp(boolean card) {
+            return compactOuter && !card ? OUTER_FLAT_BODY_INSET_DP : bodyInsetDp;
+        }
     }
 
     private static final RowDensity INNER_DENSITY = new RowDensity(false);
@@ -72,11 +77,15 @@ public final class FeedColumns {
         return compactOuter ? OUTER_DENSITY : INNER_DENSITY;
     }
 
-    /** Exact available text width inside a FeedRow's body column (main text and quote text). */
-    public static int feedTextWidth(int contentWidthPx, boolean compactOuter, float density) {
-        int insetPx = Math.round(rowDensity(compactOuter).bodyInsetDp * density);
+    /** Body text width after the row background padding has been deducted. */
+    public static int feedTextWidth(int contentWidthPx, boolean compactOuter, boolean card, float density) {
+        int insetPx = Math.round(rowDensity(compactOuter).bodyInsetDp(card) * density);
         int colPx = Math.round(AVATAR_COLUMN * density);
-        return Math.max(1, contentWidthPx - insetPx - colPx - insetPx);
+        return Math.max(1, bodyWidth(contentWidthPx, insetPx, colPx));
+    }
+
+    private static int bodyWidth(int contentWidth, int inset, int column) {
+        return Math.max(0, contentWidth - 2 * inset - column);
     }
 
     /**
@@ -100,7 +109,7 @@ public final class FeedColumns {
 
     /**
      * Called by Sy.O000000o(View) instead of always reusing Sy's static Rect cache.
-     * Outer-screen FeedRows get compact (6dp H, 4dp V) card insets; inner screen and non-FeedRow
+     * Outer-screen FeedRows get compact (4dp H, 4dp V) card insets; inner screen and non-FeedRow
      * views keep the original fallback Rect untouched.
      */
     public static Rect cardInsetRect(View view, Rect fallback) {
@@ -114,17 +123,15 @@ public final class FeedColumns {
     }
 
     /**
-     * Called by Sy.O00000o0(Spanned, boolean) to validate StaticLayout measurement width against
-     * the current window width and outer-screen body inset. Inner screen stays unchanged; FeedRow
-     * additionally reconciles ShareTextLayoutView layouts to exact measured bounds.width on bind
-     * and fold/unfold so detail pages stay unaffected while feed rows never clip or wrap early.
+     * Sy builds a shared StaticLayout before the destination view is known. Keep its original
+     * window-width guard. FeedRow resolves the exact destination width at measurement time.
      */
     public static int measureSyStaticLayoutWidth(int defaultWidth, int screenWidthPx, int minDimPx,
             float density, boolean retweet) {
         if (screenWidthPx <= 0 || density <= 0f) return Math.max(1, defaultWidth);
         int swDp = Math.round(minDimPx / density);
         if (!isCompactOuter(swDp)) return Math.max(1, defaultWidth);
-        int outerMax = Math.max(1, screenWidthPx - 2 * Math.round(OUTER_BODY_INSET_DP * density));
+        int outerMax = Math.max(1, screenWidthPx - 2 * Math.round(OUTER_FLAT_BODY_INSET_DP * density));
         if (defaultWidth <= 0) return outerMax;
         return Math.min(defaultWidth, outerMax);
     }
@@ -140,16 +147,19 @@ public final class FeedColumns {
 
     public static final class RowBounds {
         public final int avatar, start, end, width;
-        private RowBounds(int avatar,int start,int end) {
+        private RowBounds(int avatar,int start,int width) {
             this.avatar=avatar;
             this.start=start;
-            this.end=Math.max(start,end);
-            width=Math.max(0,end-start);
+            this.width=width;
+            this.end=start+width;
         }
     }
+    public static int avatarOffset(int hit, int photo, boolean compactOuter) {
+        return compactOuter ? 0 : (hit - photo) / 2;
+    }
     /** Coordinates within the row's padded content area, in a single unit (px on device). */
-    public static RowBounds rowBounds(int contentWidth,int inset,int column,int hit,int photo) {
-        return new RowBounds(inset+(hit-photo)/2,inset+column,contentWidth-inset);
+    public static RowBounds rowBounds(int contentWidth,int inset,int column,int avatarOffset) {
+        return new RowBounds(inset+avatarOffset,inset+column,bodyWidth(contentWidth,inset,column));
     }
     public static boolean needsMargins(int start,int end,int left,int right,int targetStart,int targetEnd) {
         return start!=targetStart || left!=targetStart || end!=targetEnd || right!=targetEnd;

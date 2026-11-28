@@ -69,9 +69,15 @@
 
     iget-object p1, p0, Lmla;->O000000o:Lnla;
 
+    iget-object v0, p1, Lnla;->O00000Oo:Landroid/widget/TextView;
+
     iget-object p1, p1, Lnla;->O00000o0:LO00o0oOo;
 
+    invoke-static {p1, v0}, Lcom/hengye/share/ui/adaptive/GlassMenuPopup;->beforeAlbumShow(Ljava/lang/Object;Landroid/view/View;)V
+
     invoke-virtual {p1}, LO00o0oOo;->O00000o0()V
+
+    invoke-static {p1, v0}, Lcom/hengye/share/ui/adaptive/GlassMenuPopup;->afterAlbumShow(Ljava/lang/Object;Landroid/view/View;)V
 
     return-void
 .end method

@@ -2,11 +2,13 @@ import com.hengye.share.ui.adaptive.AdaptiveWindow;
 import com.hengye.share.ui.adaptive.BlurPolicy;
 import com.hengye.share.ui.adaptive.BarColors;
 import com.hengye.share.ui.adaptive.ChoicePopup;
+import com.hengye.share.ui.adaptive.CommentFloorLayout;
 import com.hengye.share.ui.adaptive.Embedding;
 import com.hengye.share.ui.adaptive.EmoticonLayout;
 import com.hengye.share.ui.adaptive.EmoticonStore;
 import com.hengye.share.ui.adaptive.LoginCard;
 import com.hengye.share.ui.adaptive.SplitPreference;
+import com.hengye.share.ui.adaptive.ShareSheet;
 import com.hengye.share.ui.adaptive.MediaSizes;
 import com.hengye.share.ui.adaptive.ManualTheme;
 import com.hengye.share.ui.adaptive.GroupMenu;
@@ -26,6 +28,7 @@ import com.hengye.share.ui.adaptive.FoldVersion;
 import com.hengye.share.ui.adaptive.GlassMenuPopup;
 import com.hengye.share.ui.adaptive.ProfileLayout;
 import com.hengye.share.ui.adaptive.ProfileTopBar;
+import com.hengye.share.ui.adaptive.PublishFold;
 import com.hengye.share.ui.adaptive.PublishLayout;
 import com.hengye.share.ui.adaptive.PublishSheet;
 import com.hengye.share.ui.adaptive.RetryButton;
@@ -41,6 +44,7 @@ import com.hengye.share.ui.adaptive.SettingsSheet;
 import com.hengye.share.ui.adaptive.SettingsSearch;
 import com.hengye.share.ui.adaptive.ThemeTransition;
 import com.hengye.share.ui.adaptive.TopBar;
+import com.hengye.share.ui.adaptive.TopicLayout;
 import com.hengye.share.ui.adaptive.VideoGlass;
 
 public class FoldWindowChecks {
@@ -53,6 +57,41 @@ public class FoldWindowChecks {
     }
     private static void check(boolean condition, String caseName) {
         if (!condition) throw new AssertionError(caseName);
+    }
+
+    /** Minimal empty class file (no members) so production class-name walks can be tested against real Class objects. */
+    private static byte[] stubClassBytes(String name, String superName) {
+        try {
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            java.io.DataOutputStream out = new java.io.DataOutputStream(bytes);
+            out.writeInt(0xCAFEBABE);
+            out.writeShort(0);
+            out.writeShort(52);
+            out.writeShort(5);
+            out.writeByte(7); out.writeShort(2);
+            out.writeByte(1); out.writeUTF(name.replace('.', '/'));
+            out.writeByte(7); out.writeShort(4);
+            out.writeByte(1); out.writeUTF(superName.replace('.', '/'));
+            out.writeShort(0x0021);
+            out.writeShort(1);
+            out.writeShort(3);
+            out.writeShort(0);
+            out.writeShort(0);
+            out.writeShort(0);
+            out.writeShort(0);
+            out.flush();
+            return bytes.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static final class StubLoader extends ClassLoader {
+        StubLoader() { super(FoldWindowChecks.class.getClassLoader()); }
+        Class<?> define(String name, String superName) {
+            byte[] b = stubClassBytes(name, superName);
+            return defineClass(name, b, 0, b.length);
+        }
     }
 
     private static void media() {
@@ -223,7 +262,7 @@ public class FoldWindowChecks {
                 {475,0,0,0,20,68,459,391}, {475,0,0,12,32,80,447,367},
                 {849,52,105,0,72,120,728,608}, {849,52,105,12,84,132,716,584}}) {
             int origin=c[1]+c[3], content=c[0]-c[1]-c[2]-2*c[3];
-            FeedColumns.RowBounds row=FeedColumns.rowBounds(content,16,52,48,40);
+            FeedColumns.RowBounds row=FeedColumns.rowBounds(content,16,52,FeedColumns.avatarOffset(48,40,false));
             check(origin+row.avatar==c[4] && row.avatar-4>=0 && row.avatar+40+4<=content,
                     "avatar and touch area inside card "+c[0]+"/"+c[3]);
             check(origin+row.start==c[5] && origin+row.end==c[6] && row.width==c[7],
@@ -1128,8 +1167,8 @@ public class FoldWindowChecks {
                 && BarColors.resolveHomeMenuInk(true, 0xffffffff) == 0xffffffff
                 && BarColors.resolveHomeMenuInk(true, 0xff202124) == 0xff202124,
                 "BarColors.homeMenuInk stays unset before theme push and returns pushed ink afterwards");
-        // R10 4.1.0-rc.3 Group B: publish avatar tint guard (B1), EmoticonLayout responsive grid (B2), PublishLayout inner grid (B3).
-        check(!BarColors.shouldTintNavIconForPage("com.hengye.share.module.publish.StatusPublishActivity", false)
+        // R10 4.1.0-rc.3 Group B (updated by R11 Group C): bitmap avatar tint guard (B1/C1), EmoticonLayout (B2), unified PublishLayout (B3/C2).
+        check(BarColors.shouldTintNavIconForPage("com.hengye.share.module.publish.StatusPublishActivity", false)
                 && !BarColors.shouldTintNavIconForPage("com.hengye.share.module.publish.StatusPublishActivity", true)
                 && !BarColors.shouldTintNavIconForPage("com.hengye.share.module.base.FragmentActivity", true)
                 && BarColors.shouldTintNavIconForPage("com.hengye.share.module.setting.SettingActivity", false)
@@ -1137,7 +1176,7 @@ public class FoldWindowChecks {
                 && BarColors.shouldTintNavIconForPage(null, false)
                 && !BarColors.isBitmapDrawable(null)
                 && !BarColors.shouldTintToolbarIcon(null, null),
-                "BarColors skips tinting bitmap avatars and StatusPublishActivity nav placeholder without affecting other pages");
+                "BarColors tints vector nav arrows (including StatusPublishActivity back arrow) and skips bitmap avatars");
         // B2 EmoticonLayout: responsive columns, >=48dp touch area, 28-32dp icon, 8dp side padding, no right-edge clipping.
         check(EmoticonLayout.SIDE_PADDING_DP == 8
                 && EmoticonLayout.MIN_CELL_DP >= 48
@@ -1166,7 +1205,7 @@ public class FoldWindowChecks {
             check(tiny.columns == 1 && tiny.cellHeightPx >= Math.round(EmoticonLayout.MIN_CELL_DP * d),
                     "EmoticonLayout tiny width fallback d=" + d);
         }
-        // B3 PublishLayout: outer screen keeps 3 cols/square/original delete; inner screen uses 96-120dp rounded tiles + small circle delete.
+        // B3/C2 PublishLayout: unified inner/outer responsive grid, 8dp rounded tiles, 22dp circle delete in 36dp hit box.
         check(PublishLayout.OUTER_COLUMNS == 3
                 && PublishLayout.INNER_MIN_TILE_DP == 96
                 && PublishLayout.INNER_MAX_TILE_DP == 120
@@ -1174,36 +1213,51 @@ public class FoldWindowChecks {
                 && PublishLayout.INNER_DELETE_BADGE_DP >= 22 && PublishLayout.INNER_DELETE_BADGE_DP <= 24
                 && PublishLayout.INNER_DELETE_TOUCH_DP >= 36,
                 "PublishLayout spec constants");
-        for (float d : new float[]{1f, 2.625f}) {
-            // Outer screen (F1 475dp, grid ~465dp) and narrow split (466dp) and 300dp dialog stay outer 3-col square style.
-            for (int[] outerCase : new int[][]{{465, 475}, {456, 466}, {280, 704}}) {
-                int wPx = Math.round(outerCase[0] * d);
-                PublishLayout.GridSpec g = PublishLayout.computeGrid(wPx, outerCase[1], d);
-                check(!g.inner
-                        && g.columns == 3
-                        && g.cornerPx == 0
-                        && g.endPaddingPx == 0
-                        && g.cellWidthPx == wPx / 3
-                        && g.deleteSizePx == g.cellWidthPx / 4,
-                        "PublishLayout outer/narrow preserves 3 cols and square delete w=" + outerCase[0] + " sw=" + outerCase[1]);
-            }
-            // Inner screen (F4 694dp, F3 923dp, plus 590dp/640dp/750dp/1000dp) computes dynamic cols with 96-120dp tiles.
-            int[][] innerCases = {
-                    // {widthDp, swDp, expectedCols}
-                    {590, 600, 5}, {640, 640, 6}, {694, 704, 6}, {750, 704, 6}, {923, 704, 8}, {1000, 704, 8}
+        for (float d : new float[]{1f, 2.625f, 3f}) {
+            // Unified algorithm across outer F1 (465dp / 475dp), quick-comment real grid (240dp; f1.xml 300dp outer - 2x25dp eg - 10dp e9),
+            // narrow 280dp / 300dp references, inner F4 (694dp), inner F3 (923dp).
+            int[][] unifiedCases = {
+                    // {widthDp, swDp, expectedCols, minTileDp, maxTileDp}
+                    {240, 475, 3, 72, 74},
+                    {240, 704, 3, 72, 74},
+                    {280, 475, 3, 85, 92},
+                    {300, 475, 3, 92, 96},
+                    {300, 704, 3, 92, 96},
+                    {465, 475, 4, 108, 112},
+                    {475, 475, 4, 111, 114},
+                    {590, 600, 5, 110, 114},
+                    {640, 640, 6, 99, 103},
+                    {694, 704, 6, 108, 112},
+                    {704, 704, 6, 110, 114},
+                    {750, 704, 6, 117, 121},
+                    {923, 704, 8, 108, 112},
+                    {933, 704, 8, 109, 113},
+                    {1000, 704, 8, 117, 121}
             };
-            for (int[] ic : innerCases) {
-                int wPx = Math.round(ic[0] * d);
-                PublishLayout.GridSpec g = PublishLayout.computeGrid(wPx, ic[1], d);
+            for (int[] uc : unifiedCases) {
+                int wPx = Math.round(uc[0] * d);
+                PublishLayout.GridSpec g = PublishLayout.computeGrid(wPx, uc[1], d);
+                PublishLayout.GridSpec g2 = PublishLayout.computeGrid(wPx, d);
+                PublishLayout.GridSpec gAltSw = PublishLayout.computeGrid(wPx, uc[1] < 600 ? 704 : 475, d);
                 float tileDp = g.tileSidePx / d;
-                check(g.inner
-                        && g.columns == ic[2]
-                        && tileDp >= 95.5f && tileDp <= 120.5f
+                check(g.columns == uc[2]
+                        && tileDp >= uc[3] - 0.5f && tileDp <= uc[4] + 0.5f
+                        && g.endPaddingPx == Math.round(PublishLayout.INNER_END_PADDING_DP * d)
                         && g.cornerPx == Math.round(PublishLayout.INNER_CORNER_DP * d)
                         && g.deleteSizePx == Math.round(PublishLayout.INNER_DELETE_TOUCH_DP * d)
-                        && g.deleteBadgePx == Math.round(PublishLayout.INNER_DELETE_BADGE_DP * d),
-                        "PublishLayout inner grid w=" + ic[0] + " sw=" + ic[1] + " d=" + d + " tileDp=" + tileDp);
+                        && g.deleteBadgePx == Math.round(PublishLayout.INNER_DELETE_BADGE_DP * d)
+                        && g.columns == g2.columns && g.cellWidthPx == g2.cellWidthPx && g.tileSidePx == g2.tileSidePx
+                        && g.columns == gAltSw.columns && g.cellWidthPx == gAltSw.cellWidthPx && g.cornerPx == gAltSw.cornerPx,
+                        "PublishLayout unified grid w=" + uc[0] + " sw=" + uc[1] + " d=" + d + " cols=" + g.columns + " tileDp=" + tileDp);
             }
+            PublishLayout.GridSpec zeroSpec = PublishLayout.computeGrid(0, d);
+            check(zeroSpec.columns == 3
+                    && zeroSpec.cellWidthPx > 0
+                    && zeroSpec.tileSidePx >= Math.round(PublishLayout.INNER_MIN_TILE_DP * d)
+                    && zeroSpec.cornerPx == Math.round(PublishLayout.INNER_CORNER_DP * d)
+                    && zeroSpec.deleteSizePx == Math.round(PublishLayout.INNER_DELETE_TOUCH_DP * d)
+                    && zeroSpec.deleteBadgePx == Math.round(PublishLayout.INNER_DELETE_BADGE_DP * d),
+                    "PublishLayout zero-width fallback keeps 3 cols and unified style d=" + d);
         }
         // R10 4.1.0-rc.3 Group C: ProfileTopBar (C1/C2), GlassMenuPopup (C3), ProfileLayout filter spacing (C5).
         // C1: 4 collapse modes (glass ON + cover / no cover, glass OFF + light / dark), last-25% fade-in, white more icon when glass ON.
@@ -1283,7 +1337,8 @@ public class FoldWindowChecks {
         FeedColumns.RowDensity outerRd = FeedColumns.rowDensity(475);
         FeedColumns.RowDensity innerRd = FeedColumns.rowDensity(704);
         check(outerRd.compactOuter
-                && outerRd.cardInsetHDp == 6 && outerRd.cardInsetVDp == 4 && outerRd.bodyInsetDp == 12
+                && outerRd.cardInsetHDp == 4 && outerRd.cardInsetVDp == 4 && outerRd.bodyInsetDp == 8
+                && outerRd.bodyInsetDp(false) == 12
                 && outerRd.headerTopTrimDp >= 2 && outerRd.headerTopTrimDp <= 4
                 && outerRd.bodyTopTrimDp >= 2 && outerRd.bodyTopTrimDp <= 4
                 && outerRd.mediaTopTrimDp >= 2 && outerRd.mediaTopTrimDp <= 4
@@ -1298,13 +1353,31 @@ public class FoldWindowChecks {
                 && innerRd.mediaTopTrimDp == 0 && innerRd.quoteTopTrimDp == 0
                 && innerRd.actionSpaceTrimDp == 0 && innerRd.actionPadVTrimDp == 0,
                 "FeedColumns inner RowDensity keeps original margins unchanged");
-        // Outer card width: 475dp screen - 2*6dp card inset = 463dp contentWidth; text width = 463 - 12 - 52 - 12 = 387dp.
-        // Outer AMOLED (no card): 475dp contentWidth; text width = 475 - 12 - 52 - 12 = 399dp.
-        // Inner 640dp column: 640 - 16 - 52 - 16 = 556dp.
-        check(FeedColumns.feedTextWidth(463, true, 1f) == 387
-                && FeedColumns.feedTextWidth(475, true, 1f) == 399
-                && FeedColumns.feedTextWidth(640, false, 1f) == 556,
+        check(FeedColumns.feedTextWidth(467, true, true, 1f) == 399
+                && FeedColumns.feedTextWidth(475, true, false, 1f) == 399
+                && FeedColumns.feedTextWidth(640, false, false, 1f) == 556
+                && FeedColumns.feedTextWidth(640, false, true, 1f) == 556,
                 "FeedColumns.feedTextWidth matches exact body column width for outer card/AMOLED and inner");
+        for (float density : new float[]{1f, 2.625f}) {
+            for (boolean card : new boolean[]{true, false}) {
+                int window = Math.round(475 * density);
+                int edge = card ? Math.round(outerRd.cardInsetHDp * density) : 0;
+                int content = window - 2 * edge;
+                int inset = Math.round(outerRd.bodyInsetDp(card) * density);
+                int hit = Math.round(FeedColumns.AVATAR_TARGET * density);
+                int photo = Math.round(FeedColumns.AVATAR * density);
+                int column = Math.round(FeedColumns.AVATAR_COLUMN * density);
+                int offset = FeedColumns.avatarOffset(hit, photo, true);
+                FeedColumns.RowBounds row = FeedColumns.rowBounds(content, inset, column, offset);
+                check(offset == 0 && edge + row.avatar == Math.round(12 * density)
+                        && row.avatar + photo <= inset + hit && inset + hit <= row.start,
+                        "Outer avatar starts at 12dp and the 48dp target extends right, card=" + card);
+                check(window - (edge + row.end) == edge + row.avatar
+                        && row.width == window - 2 * (edge + inset) - column
+                        && row.width == FeedColumns.feedTextWidth(content, true, card, density),
+                        "Outer body width and right edge match its measured bounds, card=" + card);
+            }
+        }
         check(FeedColumns.measureSyStaticLayoutWidth(443, 475, 475, 1f, false) == 443
                 && FeedColumns.measureSyStaticLayoutWidth(901, 475, 475, 1f, false) == 451
                 && FeedColumns.measureSyStaticLayoutWidth(0, 475, 475, 1f, true) == 451
@@ -1395,21 +1468,24 @@ public class FoldWindowChecks {
                 && backCalls[0] == 0,
                 "PublishSheet back proxy handles Object methods without invoking back callback");
         // F3: FeedRow.childContentWidth for body text, quoteText, and inline comments (@id/yu 3dp + @style/k7 5dp each).
-        // Outer card (463dp contentWidth, 12dp inset, 52dp avatar col): bounds.width = 387dp.
-        check(FeedRow.childContentWidth(463, 52, 0, 12, 12) == 387
+        // Outer card (467dp padded content, 8dp inset, 52dp avatar column): body width = 399dp.
+        check(FeedRow.childContentWidth(467, 52, 0, 8, 8) == 399
+                && FeedRow.childContentWidth(475, 52, 0, 12, 12) == 399
                 && FeedRow.childContentWidth(640, 52, 0, 16, 16) == 556
-                && FeedRow.childContentWidth(463, 52, 0, 12, 16) == 383,
+                && FeedRow.childContentWidth(467, 52, 0, 8, 12) == 395,
                 "FeedRow.childContentWidth matches body text content width and handles padding overflow");
-        // Quote text inside quote (outer quoteAvail = 387 - 2*10 = 367): 0 padding keeps 367; 4dp pad + 2dp margin -> 355.
-        check(FeedRow.childContentWidth(367, 0, 0, 0, 0) == 367
-                && FeedRow.childContentWidth(367, 2, 2, 4, 4) == 355,
+        // Outer quote frame shares the body edges. Its text is measured after the frame's 8dp padding.
+        int outerQuoteAvail = FeedRow.childContentWidth(467, 60, 8, 8, 8);
+        check(outerQuoteAvail == 383
+                && FeedRow.childContentWidth(outerQuoteAvail, 0, 0, 0, 0) == 383
+                && FeedRow.childContentWidth(outerQuoteAvail, 2, 2, 4, 4) == 371,
                 "FeedRow.childContentWidth deducts quoteText own padding and margin");
-        // Inline comment (@id/yu padding=3dp -> commentAvail = 387 - 6 = 381; child @style/k7 padding=5dp -> 381 - 10 = 371).
-        int outerCommentAvail = FeedRow.childContentWidth(463, 64, 12, 3, 3);
+        // Inline comment (@id/yu padding=3dp -> commentAvail = 393dp, @style/k7 padding=5dp -> 383dp).
+        int outerCommentAvail = FeedRow.childContentWidth(467, 60, 8, 3, 3);
         int innerCommentAvail = FeedRow.childContentWidth(640, 68, 16, 3, 3);
-        check(outerCommentAvail == 381
-                && FeedRow.childContentWidth(outerCommentAvail, 0, 0, 5, 5) == 371
-                && FeedRow.childContentWidth(outerCommentAvail, 2, 2, 5, 5) == 367
+        check(outerCommentAvail == 393
+                && FeedRow.childContentWidth(outerCommentAvail, 0, 0, 5, 5) == 383
+                && FeedRow.childContentWidth(outerCommentAvail, 2, 2, 5, 5) == 379
                 && innerCommentAvail == 550
                 && FeedRow.childContentWidth(innerCommentAvail, 0, 0, 5, 5) == 540
                 && FeedRow.childContentWidth(8, 0, 0, 5, 5) == 1,
@@ -1420,6 +1496,337 @@ public class FoldWindowChecks {
                 && FollowingLayout.targetClipToPadding(true, 0)
                 && !FollowingLayout.targetClipToPadding(false, 0),
                 "FollowingLayout.targetClipToPadding preserves original clipToPadding when gutter is 0");
+        // R11 4.1.0-rc.4 Group A: publish fold/unfold reset state machine (A1) and EmoticonLayout density cache / grid width (A2).
+        check(PublishFold.isPublishActivityClass("com.hengye.share.module.publish.StatusPublishActivity")
+                && !PublishFold.isPublishActivityClass("com.hengye.share.module.publish.AtUserActivity")
+                && !PublishFold.isPublishActivityClass("com.hengye.share.module.status.StatusActivity")
+                && !PublishFold.isPublishActivityClass(null),
+                "PublishFold scopes strictly to StatusPublishActivity");
+        // Reset fires ONLY when AdaptiveWindow.useRail flips (inner <-> outer), never on same-screen rotation or uiMode.
+        check(!PublishFold.shouldResetForScreenSwitch(false, false, true)
+                && !PublishFold.shouldResetForScreenSwitch(false, true, false)
+                && !PublishFold.shouldResetForScreenSwitch(true, false, false)
+                && !PublishFold.shouldResetForScreenSwitch(true, true, true)
+                && PublishFold.shouldResetForScreenSwitch(true, false, true)
+                && PublishFold.shouldResetForScreenSwitch(true, true, false),
+                "PublishFold resets only on inner/outer screen switch (useRail flip)");
+        // Pre-lock original value recording: first lock wins; height and softInput clear independently; quick mode preserves own values.
+        PublishFold.LockSnapshot normalLock = new PublishFold.LockSnapshot();
+        check(normalLock.recordSoftInput(0)
+                && !normalLock.recordSoftInput(3)
+                && normalLock.softInputLocked
+                && normalLock.origSoftInputMode == 0,
+                "PublishFold records pre-lock softInputMode once and ignores subsequent mode=3 writes");
+        check(normalLock.recordHeight(0, 1.0f)
+                && !normalLock.recordHeight(980, 0f)
+                && normalLock.heightLocked
+                && normalLock.origHeight == 0
+                && normalLock.origWeight == 1.0f,
+                "PublishFold records pre-lock height/weight once and preserves original values across nested locks");
+        normalLock.clearSoftInput();
+        check(!normalLock.softInputLocked && normalLock.heightLocked && normalLock.origHeight == 0 && normalLock.origWeight == 1.0f,
+                "PublishFold clearing softInput (O000000o) keeps height lock until O0000OOo unlocks");
+        normalLock.clearHeight();
+        check(!normalLock.heightLocked && normalLock.recordHeight(-2, 1.0f) && normalLock.origHeight == -2,
+                "PublishFold accepts fresh lock snapshot after unlock");
+        PublishFold.LockSnapshot quickLock = new PublishFold.LockSnapshot();
+        check(quickLock.recordHeight(630, 0f) && quickLock.origHeight == 630 && quickLock.origWeight == 0f,
+                "PublishFold preserves quick-publish custom target LP values without hardcoding (0, 1)");
+        // Minimum height recomputation matches original EmoticonPicker formula: h - offset - h/2 and h/4.
+        check(PublishFold.computeLockMinimumHeight(1972, 0) == 986
+                && PublishFold.computeLockMinimumHeight(1848, 0) == 924
+                && PublishFold.computeLockMinimumHeight(2448, 0) == 1224
+                && PublishFold.computeLockMinimumHeight(1848, 120) == 804
+                && PublishFold.computeLockMinimumHeight(0, 0) == 0
+                && PublishFold.computePickerMinimumHeight(1848) == 462
+                && PublishFold.computePickerMinimumHeight(0) == 0,
+                "PublishFold recomputes lock and picker minimumHeight with original algorithm");
+        // Callback generation gating invalidates pre-switch 80ms/100ms callbacks and post-fold onActivityResult keyboard restore.
+        check(PublishFold.shouldRunCallback(0, 0)
+                && PublishFold.shouldRunCallback(2, 2)
+                && !PublishFold.shouldRunCallback(0, 1)
+                && !PublishFold.shouldRunCallback(1, 2)
+                && !PublishFold.shouldRunCallback(-1, 0)
+                && PublishFold.shouldScheduleResultKeyboard(-1, 0)
+                && PublishFold.shouldScheduleResultKeyboard(1, 1)
+                && !PublishFold.shouldScheduleResultKeyboard(0, 1),
+                "PublishFold generation guard drops stale callbacks after screen switch");
+
+        long firstShowUptime = 1000L + 100L;
+        long secondShowUptime = 1050L + 100L;
+        java.util.ArrayList<Long> pendingShows = new java.util.ArrayList<>();
+        pendingShows.add(firstShowUptime);
+        pendingShows.add(secondShowUptime);
+        check(!PublishFold.isPickerShowDue(firstShowUptime, firstShowUptime - 1),
+                "PublishFold keeps a picker show until its expected uptime");
+        pendingShows.removeIf(expectedUptime -> PublishFold.isPickerShowDue(expectedUptime, firstShowUptime));
+        check(pendingShows.size() == 1 && pendingShows.get(0) == secondShowUptime,
+                "PublishFold visibility at the first deadline preserves the second show for cancellation");
+        // A2 EmoticonLayout: cache compares both widthPx and density; effective column width uses actual GridView width.
+        EmoticonLayout.Metrics emoOuter = EmoticonLayout.compute(1248, 2.625f);
+        check(Math.abs(emoOuter.density - 2.625f) < 0.0001f
+                && EmoticonLayout.cacheMatches(emoOuter, 1248, 2.625f)
+                && !EmoticonLayout.cacheMatches(emoOuter, 1248, 3.0f)
+                && !EmoticonLayout.cacheMatches(emoOuter, 1680, 2.625f)
+                && !EmoticonLayout.cacheMatches(null, 1248, 2.625f),
+                "EmoticonLayout cache key matches both widthPx and density");
+        check(EmoticonLayout.effectiveColumnWidth(1248, emoOuter.sidePadPx, emoOuter.columns, emoOuter.cellWidthPx) == 150
+                && EmoticonLayout.effectiveColumnWidth(900, emoOuter.sidePadPx, emoOuter.columns, emoOuter.cellWidthPx) == (900 - 42) / 8
+                && EmoticonLayout.effectiveColumnWidth(0, emoOuter.sidePadPx, emoOuter.columns, emoOuter.cellWidthPx) == emoOuter.cellWidthPx
+                && EmoticonLayout.effectiveHorizontalPadding(150, emoOuter.iconSizePx, 2.625f) == 35
+                && EmoticonLayout.effectiveHorizontalPadding(107, emoOuter.iconSizePx, 2.625f) == 14,
+                "EmoticonLayout derives actual column width and horizontal padding from GridView width when measured");
+        // R11 4.1.0-rc.4 Group B: multi-tab SearchLayout (B1, #88), ProfileTopBar circle center (B2, #80) & backdrop status bar (B3, #81).
+        // B1: tabbed search results reserve 60dp once on AppBarLayout @id/do; child lists and refresh indicator skip the duplicate 60dp.
+        int searchZonePx = Math.round(SearchLayout.barZoneHeightDp() * 2.625f); // 60dp = 158px
+        check(SearchLayout.barZoneHeightDp() == 60
+                && SearchLayout.appBarTopPadding(0, searchZonePx) == searchZonePx
+                && SearchLayout.appBarTopPadding(12, searchZonePx) == 12 + searchZonePx
+                && SearchLayout.listTopPadding(0, searchZonePx, true) == 0
+                && SearchLayout.listTopPadding(12, searchZonePx, true) == 12
+                && SearchLayout.listTopPadding(0, searchZonePx, false) == searchZonePx
+                && SearchLayout.listTopPadding(12, searchZonePx, false) == 12 + searchZonePx
+                && SearchLayout.refreshIndicatorOffset(searchZonePx, true) == 0f
+                && SearchLayout.refreshIndicatorOffset(searchZonePx, false) == (float) searchZonePx,
+                "SearchLayout reserves barZone once on AppBarLayout and skips duplicate top offset under tabs");
+        int innerSearchGutter = SearchLayout.contentGutter(Math.round(933 * 2.625f), true,
+                Math.round(SearchLayout.COLUMN_MIN_GUTTER_DP * 2.625f),
+                Math.round(SearchLayout.COLUMN_CAP_DP * 2.625f));
+        int outerSearchGutter = SearchLayout.contentGutter(Math.round(475 * 2.625f), false,
+                Math.round(SearchLayout.COLUMN_MIN_GUTTER_DP * 2.625f),
+                Math.round(SearchLayout.COLUMN_CAP_DP * 2.625f));
+        check(innerSearchGutter > 0
+                && outerSearchGutter == 0
+                && SearchLayout.appBarHorizontalPadding(0, innerSearchGutter) == innerSearchGutter
+                && SearchLayout.appBarHorizontalPadding(8, innerSearchGutter) == 8 + innerSearchGutter
+                && SearchLayout.appBarHorizontalPadding(0, outerSearchGutter) == 0,
+                "SearchLayout centers tab AppBarLayout in 640dp inner column and stays full-width on outer screen");
+        // B2: ProfileTopBar CirclePlateDrawable centers on left compound icon for ActionMenuItemView and preserves ImageButton center.
+        check(Math.abs(ProfileTopBar.circleCenterX(0, 126, 32, 32, false, 0) - 63f) < 0.001f
+                && Math.abs(ProfileTopBar.circleCenterX(0, 144, 40, 21, true, 63) - 71.5f) < 0.001f
+                && Math.abs(ProfileTopBar.circleCenterX(10, 144, 40, 21, true, 63) - 81.5f) < 0.001f
+                && Math.abs(ProfileTopBar.circleCenterX(0, 144, 40, 21, true, 0) - 81.5f) < 0.001f
+                && Math.abs(ProfileTopBar.circleCenterX(0, 144, 40, 21, false, 0) - 81.5f) < 0.001f
+                && Math.abs(ProfileTopBar.circleCenterX(0, 144, 40, 21, false, 63) - 81.5f) < 0.001f,
+                "ProfileTopBar.circleCenterX aligns with ActionMenuItemView compound icon bounds and falls back when bounds width is 0");
+        // B3: ProfileTopBar backdrop translation in parent coordinates keeps window top == 0 when collapsed (inner & outer, even if offset).
+        // Inner (H=900, statusBar=105, barH=168 -> totalH=273): expanded vOff=0, partial vOff=-500, collapsed vOff=-627.
+        float b3ExpTy = ProfileTopBar.backdropTranslationY(273, 273, 0);
+        float b3MidTy = ProfileTopBar.backdropTranslationY(773, 273, 0);
+        float b3ColTy = ProfileTopBar.backdropTranslationY(900, 273, 0);
+        // Outer (H=800, statusBar=105, barH=147 -> totalH=252): collapsed vOff=-548.
+        float b3OuterColTy = ProfileTopBar.backdropTranslationY(800, 252, 0);
+        // Defensive non-zero backdropTop=105 (negative ty allowed without clamping to 0).
+        float b3OffsetExpTy = ProfileTopBar.backdropTranslationY(273, 273, 105);
+        float b3OffsetColTy = ProfileTopBar.backdropTranslationY(900, 273, 105);
+        check(Math.abs(b3ExpTy - 0f) < 0.001f
+                && Math.abs(ProfileTopBar.backdropWindowTop(0, 0, b3ExpTy) - 0f) < 0.001f
+                && Math.abs(b3MidTy - 500f) < 0.001f
+                && Math.abs(ProfileTopBar.backdropWindowTop(-500, 0, b3MidTy) - 0f) < 0.001f
+                && Math.abs(b3ColTy - 627f) < 0.001f
+                && Math.abs(ProfileTopBar.backdropWindowTop(-627, 0, b3ColTy) - 0f) < 0.001f
+                && Math.abs(b3OuterColTy - 548f) < 0.001f
+                && Math.abs(ProfileTopBar.backdropWindowTop(-548, 0, b3OuterColTy) - 0f) < 0.001f
+                && Math.abs(b3OffsetExpTy - (-105f)) < 0.001f
+                && Math.abs(ProfileTopBar.backdropWindowTop(0, 105, b3OffsetExpTy) - 0f) < 0.001f
+                && Math.abs(b3OffsetColTy - 522f) < 0.001f
+                && Math.abs(ProfileTopBar.backdropWindowTop(-627, 105, b3OffsetColTy) - 0f) < 0.001f
+                && ProfileTopBar.frostedAlpha(0f) == 0f
+                && ProfileTopBar.frostedAlpha(0.75f) == 0f
+                && ProfileTopBar.frostedAlpha(1f) == 1f
+                && ProfileTopBar.circleAlpha(0f) == 1f
+                && ProfileTopBar.circleAlpha(1f) == 0f,
+                "ProfileTopBar backdrop aligns top edge to window y=0 across expanded/collapsed states while keeping fade gates");
+        // R11 4.1.0-rc.4 Group C: publish toolbar back arrow + logo avatar (C1, #91) and unified publish photo grid (C2, #83).
+        // C1 scope goes through the production class-name walk (same function isPublishToolbar uses) on real Class objects.
+        StubLoader c1Loader = new StubLoader();
+        Class<?> c1Publish = c1Loader.define("com.hengye.share.module.publish.StatusPublishActivity", "java.lang.Object");
+        Class<?> c1PublishSub = c1Loader.define("com.hengye.share.module.publish.QuickStatusPublishActivity",
+                "com.hengye.share.module.publish.StatusPublishActivity");
+        Class<?> c1Lookalike = c1Loader.define("com.hengye.share.module.publish.StatusPublishActivityX", "java.lang.Object");
+        Class<?> c1Status = c1Loader.define("com.hengye.share.module.status.StatusActivity", "java.lang.Object");
+        Class<?> c1Fragment = c1Loader.define("com.hengye.share.module.util.FragmentActivity", "java.lang.Object");
+        check(TopBar.PUBLISH_AVATAR_DP >= 28 && TopBar.PUBLISH_AVATAR_DP <= 32
+                && TopBar.publishAvatarSizePx(1f) == TopBar.PUBLISH_AVATAR_DP
+                && TopBar.publishAvatarSizePx(2.625f) == Math.round(TopBar.PUBLISH_AVATAR_DP * 2.625f)
+                && TopBar.publishAvatarSizePx(0f) == TopBar.PUBLISH_AVATAR_DP
+                && c1Publish.getName().equals(TopBar.STATUS_PUBLISH_ACTIVITY_CLASS)
+                && TopBar.isPublishActivityType(c1Publish)
+                && TopBar.isPublishActivityType(c1PublishSub)
+                && !TopBar.isPublishActivityType(c1Lookalike)
+                && !TopBar.isPublishActivityType(c1Status)
+                && !TopBar.isPublishActivityType(c1Fragment)
+                && !TopBar.isPublishActivityType(FoldWindowChecks.class)
+                && !TopBar.isPublishActivityType(null)
+                && !TopBar.isPublishToolbar(null)
+                && !TopBar.isAvatarDrawable(null)
+                && TopBar.wrapPublishAvatar(null, null) == null,
+                "TopBar publish avatar scoping (StatusPublishActivity only, production class walk) and 28-32dp size spec");
+        // C1 current-request registry: account A -> account B; late A ready / A cleared are stale, only B may write or clear.
+        Object c1Toolbar = new Object();
+        Object c1OtherToolbar = new Object();
+        Object c1ReqA = new Object();
+        Object c1ReqB = new Object();
+        TopBar.recordAvatarRequest(c1Toolbar, c1ReqA);
+        boolean c1ACurrentBeforeSwitch = TopBar.isCurrentAvatarRequest(c1Toolbar, c1ReqA);
+        TopBar.recordAvatarRequest(c1Toolbar, c1ReqB);
+        check(c1ACurrentBeforeSwitch
+                && !TopBar.isCurrentAvatarRequest(c1Toolbar, c1ReqA)
+                && TopBar.isCurrentAvatarRequest(c1Toolbar, c1ReqB)
+                && !TopBar.isCurrentAvatarRequest(c1OtherToolbar, c1ReqB)
+                && !TopBar.isCurrentAvatarRequest(null, c1ReqB)
+                && !TopBar.isCurrentAvatarRequest(c1Toolbar, null)
+                && !TopBar.isCurrentPublishAvatarRequest(null, c1ReqB)
+                && !TopBar.onPublishAvatarRequest(null, c1ReqB),
+                "TopBar publish avatar callbacks only honour the toolbar's latest request (stale A ignored after switch to B)");
+        TopBar.recordAvatarRequest(c1Toolbar, c1ReqA);
+        check(TopBar.isCurrentAvatarRequest(c1Toolbar, c1ReqA) && !TopBar.isCurrentAvatarRequest(c1Toolbar, c1ReqB),
+                "TopBar publish avatar switching back to A makes B stale");
+        // C1 Portrait center-crop helper (publish logo only): non-square images fill the circle box without stretching.
+        int[] c1Wide = TopBar.centerCropBounds(0, 0, 90, 90, 200, 100);
+        int[] c1Tall = TopBar.centerCropBounds(10, 20, 90, 90, 100, 300);
+        int[] c1Square = TopBar.centerCropBounds(0, 0, 90, 90, 64, 64);
+        int[] c1Unknown = TopBar.centerCropBounds(0, 0, 90, 90, -1, -1);
+        check(c1Wide[0] == -45 && c1Wide[1] == 0 && c1Wide[2] == 135 && c1Wide[3] == 90
+                && c1Tall[0] == 10 && c1Tall[1] == -70 && c1Tall[2] == 100 && c1Tall[3] == 200
+                && c1Square[0] == 0 && c1Square[1] == 0 && c1Square[2] == 90 && c1Square[3] == 90
+                && c1Unknown[0] == 0 && c1Unknown[1] == 0 && c1Unknown[2] == 90 && c1Unknown[3] == 90,
+                "TopBar publish avatar center-crop bounds");
+        // C2 explicit width matrix: F1 outer (465dp -> 4 cols ~110dp), F4 inner portrait (694dp -> 6 cols ~110dp),
+        // F3 inner landscape (923dp -> 8 cols ~110dp), quick-comment f1.xml real grid (240dp -> 3 cols ~73dp; 96dp floor not reachable).
+        PublishLayout.GridSpec c2F1 = PublishLayout.computeGrid(Math.round(465 * 2.625f), 2.625f);
+        PublishLayout.GridSpec c2F4 = PublishLayout.computeGrid(Math.round(694 * 2.625f), 2.625f);
+        PublishLayout.GridSpec c2F3 = PublishLayout.computeGrid(Math.round(923 * 2.625f), 2.625f);
+        PublishLayout.GridSpec c2Quick = PublishLayout.computeGrid(Math.round(240 * 2.625f), 2.625f);
+        float c2QuickTileDp = c2Quick.tileSidePx / 2.625f;
+        check(c2F1.columns == 4 && c2F1.tileSidePx / 2.625f >= 96f && c2F1.tileSidePx / 2.625f <= 120f
+                && c2F4.columns == 6 && c2F4.tileSidePx / 2.625f >= 96f && c2F4.tileSidePx / 2.625f <= 120f
+                && c2F3.columns == 8 && c2F3.tileSidePx / 2.625f >= 96f && c2F3.tileSidePx / 2.625f <= 120f
+                && c2Quick.columns == 3 && c2QuickTileDp >= 72.5f && c2QuickTileDp <= 74f
+                && c2Quick.cornerPx == Math.round(8 * 2.625f)
+                && c2F1.cornerPx == Math.round(8 * 2.625f)
+                && c2F1.deleteBadgePx == Math.round(22 * 2.625f)
+                && c2F1.deleteSizePx == Math.round(36 * 2.625f),
+                "PublishLayout C2 F1/F3/F4/240dp quick-comment column counts and unified rounded tile geometry tileDp=" + c2QuickTileDp);
+        // R11 D1: normal placement, narrower space, and a long label near the right edge.
+        int albumLeft = GlassMenuPopup.albumPopupLeft(180, 146, 786, 1f);
+        check(albumLeft == 188 && GlassMenuPopup.albumPopupWidth(albumLeft, 786, 1f) == 216,
+                "Album list uses the label's right edge and fits inside the inner sheet's offset bounds");
+        int narrowAlbumLeft = GlassMenuPopup.albumPopupLeft(290, 0, 475, 1f);
+        check(narrowAlbumLeft == 298 && GlassMenuPopup.albumPopupWidth(narrowAlbumLeft, 475, 1f) == 165,
+                "Album list shrinks before moving left and leaves 12dp on the outer screen");
+        int longAlbumLeft = GlassMenuPopup.albumPopupLeft(450, 0, 475, 1f);
+        check(longAlbumLeft == 343 && GlassMenuPopup.albumPopupWidth(longAlbumLeft, 475, 1f) == 120
+                && GlassMenuPopup.albumPopupLeft(120, 20, 100, 1f) == 20
+                && GlassMenuPopup.albumPopupWidth(20, 100, 1f) == 68,
+                "Album list clamps long labels without crossing the window edges");
+        int scaledAlbumLeft = GlassMenuPopup.albumPopupLeft(390, 120, 900, 2.625f);
+        check(scaledAlbumLeft == 411 && GlassMenuPopup.albumPopupWidth(scaledAlbumLeft, 900, 2.625f) == 457,
+                "Album list scales the anchor gap and right margin with density");
+
+        // R11 D2: only a landscape inner @ sheet may exceed the R10 size cap.
+        check(PublishSheet.pickerWidthPx(1866, 1408, 2f, true, true) == 1770
+                && PublishSheet.pickerHeightPx(1866, 1408, 60, 0, 2f, true, true) == 1316
+                && PublishSheet.pickerHeightPx(1866, 1408, 60, 560, 2f, true, true) == 1316
+                && PublishSheet.pickerHeightPx(1866, 80, 60, 560, 2f, true, true) == 0,
+                "Landscape inner @ sheet keeps 24dp side margins and a status bar plus 16dp top gap with the IME");
+        check(PublishSheet.pickerWidthPx(1408, 1866, 2f, true, true) == 1280
+                && PublishSheet.pickerHeightPx(1408, 1866, 60, 0, 2f, true, true) == 1400
+                && PublishSheet.pickerHeightPx(1408, 1866, 60, 900, 2f, true, true) == 1460
+                && !PublishSheet.useExpandedAtSheet(true, true, 1408, 1408)
+                && PublishSheet.pickerWidthPx(950, 1700, 2f, false, true) == 950
+                && PublishSheet.pickerHeightPx(950, 1700, 60, 560, 2f, false, true) == 1700
+                && PublishSheet.pickerWidthPx(1700, 950, 2f, false, true) == 1700
+                && PublishSheet.pickerHeightPx(1700, 950, 60, 560, 2f, false, true) == 950,
+                "Portrait inner @ and full-screen outer @ retain the prior sizes");
+        check(PublishSheet.pickerWidthPx(1866, 1408, 2f, true, false) == 1280
+                && PublishSheet.pickerHeightPx(1866, 1408, 60, 0, 2f, true, false) == 1056
+                && PublishSheet.pickerHeightPx(1866, 1408, 60, 560, 2f, true, false) == 1120,
+                "Landscape inner Matisse and # keep the existing R10 size and IME rules");
+        // R11 F1: the reply column and list are full width outside and share a 640dp cap inside.
+        check(CommentFloorLayout.columnLeftPx(465, false, 1f) == 0
+                && CommentFloorLayout.columnRightPx(465, false, 1f) == 465
+                && CommentFloorLayout.columnLeftPx(610, true, 1f) == 0
+                && CommentFloorLayout.columnRightPx(610, true, 1f) == 610
+                && CommentFloorLayout.columnLeftPx(1391, true, 2f) == 55
+                && CommentFloorLayout.columnRightPx(1391, true, 2f) == 1335
+                && CommentFloorLayout.columnLeftPx(923, true, 1f) == 141
+                && CommentFloorLayout.columnRightPx(923, true, 1f) == 781,
+                "Comment floor centers the same column in portrait and landscape with an odd remainder");
+
+        // R11 F2: outer, margin-limited inner, and cap-limited inner share sheets.
+        check(ShareSheet.widthPx(465, false, 1f) == 465
+                && ShareSheet.widthPx(1350, false, 2f) == 1350
+                && ShareSheet.widthPx(1350, true, 2f) == 1254
+                && ShareSheet.widthPx(688, true, 1f) == 640
+                && ShareSheet.widthPx(923, true, 1f) == 640
+                && ShareSheet.widthPx(0, true, 1f) == 0,
+                "Share sheet fills the outer window and uses 24dp side margins or a 640dp cap inside");
+        // R11 G: the row and posts use the same left and right card edges.
+        checkTopicEdges(475, 475, 1f, true, 4, 4, "F1");
+        checkTopicEdges(933, 704, 1f, true, 106, 159, "F3");
+        checkTopicEdges(704, 704, 1f, true, 44, 44, "F4");
+        checkTopicEdges(2448, 704, 2.625f, true, 279, 416, "F3 device pixels");
+        checkTopicEdges(475, 475, 1f, false, 0, 0, "AMOLED F1");
+        checkTopicEdges(933, 704, 1f, false, 94, 147, "AMOLED F3");
+        checkTopicEdges(704, 704, 1f, false, 32, 32, "AMOLED F4");
+        checkTopicChildren(475, 475, true, 12, 12, "F1 card");
+        checkTopicChildren(933, 704, true, 126, 175, "F3 card");
+        checkTopicChildren(704, 704, true, 64, 60, "F4 card");
+        checkTopicChildren(475, 475, false, 12, 12, "F1 AMOLED");
+        checkTopicChildren(933, 704, false, 114, 163, "F3 AMOLED");
+        checkTopicChildren(704, 704, false, 52, 48, "F4 AMOLED");
+        int[] clampedInsets = TopicLayout.childInsets(475, 0, FeedColumns.rowDensity(475),
+                false, 1f, 16, 16);
+        check(clampedInsets[0] == 0 && clampedInsets[1] == 0,
+                "Topic child margins clamp to zero if the information row starts farther in");
+        int[] edges = TopicLayout.postEdges(900, 130, 52, 640, 0, 0, 12);
+        check(TopicLayout.infoMargin(20, edges[0]) == 110
+                && 933 - TopicLayout.infoMargin(13, edges[1]) == 778,
+                "Topic header follows actual post edges with horizontal window insets");
+        int[] paddedEdges = TopicLayout.postEdges(933, 146, 52, 640, 3, 7, 12);
+        check(paddedEdges[0] == 109 && paddedEdges[1] == 166,
+                "Topic geometry adds each original list padding to the corresponding edge");
         System.out.println("Window and split boundaries passed");
+    }
+
+    private static void checkTopicEdges(int width, int swDp, float density, boolean card,
+            int expectedLeft, int expectedRight, String screen) {
+        int gutter = FeedColumns.contentGutter(width, AdaptiveWindow.useRail(swDp), density);
+        int avatarColumn = Math.round(FeedColumns.AVATAR_COLUMN * density);
+        int columnCap = Math.round(FeedColumns.MAX_COLUMN_DP * density);
+        int cardInset = card ? Math.round(FeedColumns.rowDensity(swDp).cardInsetHDp * density) : 0;
+        FeedColumns.Geometry posts = FeedColumns.measure(width, gutter, avatarColumn, columnCap);
+        int[] edges = TopicLayout.postEdges(width, gutter, avatarColumn, columnCap, 0, 0, cardInset);
+        int infoLeft = TopicLayout.infoMargin(0, edges[0]);
+        int infoRight = TopicLayout.infoMargin(0, edges[1]);
+        check(infoLeft == expectedLeft && infoRight == expectedRight
+                && infoLeft == posts.left + cardInset
+                && width - infoRight == width - posts.right - cardInset,
+                "Topic information row matches both post edges on " + screen);
+    }
+
+    private static void checkTopicChildren(int width, int swDp, boolean card,
+            int expectedAvatarLeft, int expectedCheckInRightInset, String screen) {
+        int gutter = FeedColumns.contentGutter(width, AdaptiveWindow.useRail(swDp), 1f);
+        int column = FeedColumns.AVATAR_COLUMN;
+        int cap = FeedColumns.MAX_COLUMN_DP;
+        FeedColumns.RowDensity rd = FeedColumns.rowDensity(swDp);
+        int rowPadding = card ? rd.cardInsetHDp : 0;
+        FeedColumns.Geometry posts = FeedColumns.measure(width, gutter, column, cap);
+        int[] infoEdges = TopicLayout.postEdges(width, gutter, column, cap, 0, 0, rowPadding);
+        int postWidth = width - posts.left - posts.right;
+        int[] children = TopicLayout.childInsets(postWidth, rowPadding, rd, card, 1f,
+                infoEdges[0] - posts.left, infoEdges[1] - posts.right);
+        int avatarLeft = infoEdges[0] + children[0];
+        int checkInRight = width - infoEdges[1] - children[1];
+        int offset = FeedColumns.avatarOffset(FeedColumns.AVATAR_TARGET, FeedColumns.AVATAR, rd.compactOuter);
+        FeedColumns.RowBounds bounds = FeedColumns.rowBounds(postWidth - 2 * rowPadding,
+                rd.bodyInsetDp(card), column, offset);
+        check(avatarLeft == expectedAvatarLeft && avatarLeft == posts.left + rowPadding + bounds.avatar,
+                "Topic avatar matches the visible post avatar on " + screen);
+        check(width - checkInRight == expectedCheckInRightInset
+                && checkInRight == posts.left + rowPadding + bounds.end,
+                "Topic check-in matches the right edge of post text on " + screen);
     }
 }

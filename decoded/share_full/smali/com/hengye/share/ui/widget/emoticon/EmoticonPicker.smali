@@ -316,6 +316,10 @@
 
     invoke-virtual {v0, v1}, Landroid/view/Window;->setSoftInputMode(I)V
 
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O0000Oo0:Landroid/app/Activity;
+
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/PublishFold;->afterPickerRestoreSoftInput(Landroid/view/View;Landroid/app/Activity;)V
+
     return-void
 .end method
 
@@ -843,6 +847,10 @@
 
     iput-object p1, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O00000oO:Landroid/view/View;
 
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O0000Oo0:Landroid/app/Activity;
+
+    invoke-static {p0, v0, p1, p2}, Lcom/hengye/share/ui/adaptive/PublishFold;->onContainerLockBound(Landroid/view/View;Landroid/app/Activity;Landroid/view/View;I)V
+
     if-eqz p1, :cond_0
 
     invoke-virtual {p0}, Landroid/widget/LinearLayout;->getContext()Landroid/content/Context;
@@ -901,6 +909,10 @@
 
     iget-object v0, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O000O0Oo:Ljava/lang/Runnable;
 
+    iget-object v1, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O0000Oo0:Landroid/app/Activity;
+
+    invoke-static {p0, v1, p1, v0}, Lcom/hengye/share/ui/adaptive/PublishFold;->on200msUnlockScheduled(Landroid/view/View;Landroid/app/Activity;Landroid/view/View;Ljava/lang/Runnable;)V
+
     const-wide/16 v1, 0xc8
 
     invoke-virtual {p1, v0, v1, v2}, Landroid/widget/EditText;->postDelayed(Ljava/lang/Runnable;J)Z
@@ -918,13 +930,19 @@
 .end method
 
 .method public final O000000o(ZZ)V
-    .locals 2
+    .locals 3
 
     invoke-virtual {p0}, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O00000oo()Z
 
     move-result v0
 
     if-eqz v0, :cond_1
+
+    iget-object v1, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O0000Oo0:Landroid/app/Activity;
+
+    iget-object v2, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O00000oO:Landroid/view/View;
+
+    invoke-static {p0, v1, v2}, Lcom/hengye/share/ui/adaptive/PublishFold;->beforePickerLock(Landroid/view/View;Landroid/app/Activity;Landroid/view/View;)V
 
     iget-object v0, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O00000oO:Landroid/view/View;
 
@@ -1289,6 +1307,8 @@
 
     iget-object p1, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O0000Oo0:Landroid/app/Activity;
 
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/PublishFold;->beforePickerSoftInputLock(Landroid/view/View;Landroid/app/Activity;)V
+
     invoke-virtual {p1}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
 
     move-result-object p1
@@ -1317,6 +1337,10 @@
     new-instance v0, Ltx;
 
     invoke-direct {v0, p0}, Ltx;-><init>(Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;)V
+
+    iget-object v1, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O0000Oo0:Landroid/app/Activity;
+
+    invoke-static {p0, v1, p1, v0}, Lcom/hengye/share/ui/adaptive/PublishFold;->on100msPickerShowScheduled(Landroid/view/View;Landroid/app/Activity;Landroid/view/View;Ljava/lang/Runnable;)V
 
     const-wide/16 v1, 0x64
 
@@ -1563,6 +1587,10 @@
     invoke-virtual {v0}, Landroid/view/View;->requestLayout()V
 
     :cond_0
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O0000Oo0:Landroid/app/Activity;
+
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/PublishFold;->afterPickerUnlock(Landroid/view/View;Landroid/app/Activity;)V
+
     return-void
 .end method
 
@@ -1863,6 +1891,10 @@
 
     :cond_1
     invoke-super {p0, p1}, Landroid/widget/LinearLayout;->setVisibility(I)V
+
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O0000Oo0:Landroid/app/Activity;
+
+    invoke-static {p0, v0, p1}, Lcom/hengye/share/ui/adaptive/PublishFold;->onPickerVisibilityChanged(Landroid/view/View;Landroid/app/Activity;I)V
 
     return-void
 .end method

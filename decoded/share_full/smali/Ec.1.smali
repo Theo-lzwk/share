@@ -508,6 +508,14 @@
 
     iput-object p0, p2, LoOoO0OO0;->O0000o0O:LoOoO00Oo;
 
+    invoke-virtual {p0}, LOO0oOo;->O00OO0o()Landroid/app/Dialog;
+
+    move-result-object p2
+
+    invoke-static {p1, p2}, Lcom/hengye/share/ui/adaptive/ShareSheet;->wrap(Landroid/view/View;Landroid/app/Dialog;)Landroid/view/View;
+
+    move-result-object p1
+
     return-object p1
 .end method
 

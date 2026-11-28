@@ -134,9 +134,13 @@ public final class SettingsSheet implements BarColors.Target {
     }
 
     public static int sheetWidthPx(int windowWidthPx, float density) {
+        return sheetWidthPx(windowWidthPx, density, MAX_WIDTH_DP);
+    }
+
+    static int sheetWidthPx(int windowWidthPx, float density, int maxWidthDp) {
         if (windowWidthPx <= 0) return 0;
         int side = Math.round(SIDE_MARGIN_DP * density);
-        int max = Math.round(MAX_WIDTH_DP * density);
+        int max = Math.round(maxWidthDp * density);
         return Math.min(Math.max(0, windowWidthPx - side * 2), max);
     }
 
@@ -446,21 +450,15 @@ public final class SettingsSheet implements BarColors.Target {
                 if (mode == MODE_FULL_PAGE) {
                     outline.setRect(0, 0, w, h);
                 } else {
-                    int r = dp(CORNER_RADIUS_DP);
-                    outline.setRoundRect(0, 0, w, h + r, r);
+                    roundedSheetOutline(view, outline);
                 }
             }
         });
         sheetRoot.addView(sheetCard, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        handleZone = new FrameLayout(activity);
         handleBackground = new GradientDrawable();
-        handleBackground.setCornerRadius(dp(HANDLE_HEIGHT_DP) / 2f);
-        View handle = new View(activity);
-        handle.setBackground(handleBackground);
-        handleZone.addView(handle, new FrameLayout.LayoutParams(
-                dp(HANDLE_WIDTH_DP), dp(HANDLE_HEIGHT_DP), Gravity.CENTER));
+        handleZone = createHandleZone(activity, handleBackground);
         sheetCard.addView(handleZone, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(HANDLE_ZONE_DP)));
 
@@ -559,6 +557,22 @@ public final class SettingsSheet implements BarColors.Target {
             }
             return insets;
         });
+    }
+
+    static void roundedSheetOutline(View view, Outline outline) {
+        int radius = AdaptiveWindow.dp(view, CORNER_RADIUS_DP);
+        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + radius, radius);
+    }
+
+    static FrameLayout createHandleZone(Context context, GradientDrawable background) {
+        FrameLayout zone = new FrameLayout(context);
+        int height = AdaptiveWindow.dp(zone, HANDLE_HEIGHT_DP);
+        background.setCornerRadius(height / 2f);
+        View handle = new View(context);
+        handle.setBackground(background);
+        zone.addView(handle, new FrameLayout.LayoutParams(
+                AdaptiveWindow.dp(zone, HANDLE_WIDTH_DP), height, Gravity.CENTER));
+        return zone;
     }
 
     private LinearLayout createHeaderRow() {

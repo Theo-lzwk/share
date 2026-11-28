@@ -1,5 +1,45 @@
 # Changelog
 
+## 4.1.0-rc.4（未发布）
+
+- R11 A 组（发微博页内外屏开合复位、内屏表情弹窗防空白、外屏表情图标尺寸修复与 `ShareFold` 诊断日志：#94、#95）：
+  - A1（#94、#95）：新增 `adaptive/PublishFold.java`（`adaptive/r8.pro` 显式 `-keep`），严格限定仅对 `StatusPublishActivity` 生效（普通模式与快捷模式均按各自原值恢复，不改原版 `EmoticonPicker.O0000OOo()`，不影响私信/评论/弹幕）。在 `EmoticonPicker.smali` 的 `O000000o(View,int)`、`O00000o0(Z)`（写入 `softInputMode=3` 前）、`O000000o(ZZ)`（锁高前）、`O000000o()`、`O0000OOo()`、`O000000o(Z)` 与 `setVisibility` 接入薄调用点，记录锁定前的 `height`/`weight` 与窗口 `softInputMode`（同一次锁定只记首次，窗口模式与高度锁分别在 `O000000o()` 与 `O0000OOo()` 清除）；仅在内外屏切换（`AdaptiveWindow.useRail` 翻转，同屏转屏与 `uiMode` 变化维持原行为）时执行全量复位：立即关闭表情弹窗（不恢复键盘）、临时去父容器 `LayoutTransition` 隐藏内联面板并清 `translationX/Y` 与 `alpha`、按记录原值恢复锁高对象与 `softInputMode`、按新窗口重算 `minimumHeight`、收起键盘并 `requestApplyInsets()` + 重排，同时通过切换代次与 `removeCallbacks` 作废 80ms（`EmoticonSheet`）、100ms（`StatusPublishActivity.onActivityResult` 3 处与 `EmoticonPicker` 非锁定 `Ltx`）及 200ms（`O000O0Oo`/`Lsx`）过期回调；`EmoticonSheet.open()` 换父容器前移除原父 `LayoutTransition`、加入后清零位移与透明度（含首帧与 `dispatchDraw` 兜底）；全链路接入 `ShareFold` 日志（不打印用户内容）。
+  - A2（#94）：更新 `adaptive/EmoticonLayout.java` 与 `EmoticonPicker$O000000o.smali`，保留格子 `MATCH_PARENT` 宽度（与 `GridView` 列槽一致）并在每次 `sync` 及 `isInLayout()` 延后重排中对所有已挂接格子执行 `forceLayout()` 与 `grid.forceLayout()`/`requestLayout()`，新增 `afterBindCell` 按 `GridView` 实宽校准水平 padding 并在 `measuredWidth` 偏差时强制重测，防止合屏复用沿用旧 11 列测量值；`EmoticonLayout` 缓存键新增 `density` 比对（`cacheMatches`），图标保持 30dp 与原有列数间距规则，并新增每轮 `sync` 一组的 `ShareFold` 诊断日志（`emo_onSizeChanged`/`emo_configureGrid`/`emo_bindCell`/`emo_preDraw`）。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（827,828 字节，SHA-256 `EF5564E3…002764E6`），`FoldWindowChecks`（含 A1/A2 新增单测）通过，`dexdump` 核验全部 26 处 smali 调用签名精确匹配，6 个受保护文件与高级版校验代码未变；已更新 `scripts/test_foldable.sh`、`CONTEXT.md` 与本地交付报告 `review/R11/reports/Share-4.1.0-rc.4.report.md`（不进仓库）。
+  - A 组返工 r1：`PublishFold` 补齐 `logState` 的 `SDK_INT >= 23` 门控、通过 `Window.setAttributes` 恢复原值含 0 的 `softInputMode` 并记录 `actualSoft`、改用列表取消全部 100ms `Ltx` 回调、在 `android.R.id.content` 挂单次常驻 `OnLayoutChangeListener` 并在销毁时摘除、统一经 `AdaptiveWindow.isClassName` 判定发博页；`PublishSheet.scheduleFirstFrameLog` 与 `EmoticonLayout.armPreDrawLog` 改为从注册时的 `ViewTreeObserver` 及 `onViewDetachedFromWindow` 摘除监听且在弹窗关闭后跳过重置/日志；同步加严 `scripts/test_foldable.sh` 断言；未改 smali，重建 `classes4.dex`（830,196 字节，SHA-256 `49668FEC…40CDC3FB`），`FoldWindowChecks` 通过。
+- R11 B 组（多 Tab 搜索结果页顶距与中间列、个人主页封面「⋮」居中与收起磨砂延伸至状态栏：#88、#80、#81）：
+  - B1（#88）：`adaptive/SearchLayout.java` 按资源 id `"do"` 识别 `ew.xml` 的 `AppBarLayout`，通过 padding 顶部让出 `barZoneHeightDp()`（60dp）、底色随 `BarColors.surface()` 同步深浅色，内屏按 `contentGutter`（640dp）收进整行 Tab 栏（含「+」按钮与可选头卡）、外屏全宽，保留 `ViewPager` 的 `appbar_scrolling_view_behavior`；新增 `hasResultAppBar` 放进共用 `applyListInsets` 与 `"OOoo"` 刷新指示器处理，使带 Tab 分支整体只让一次 60dp，普通单列表搜索结果与落地页维持 60dp 顶距；`onPreDraw` 接入 `FeedColumns.shouldCancelDraw` 避免动态插入首帧闪动。
+  - B2（#80）：`adaptive/ProfileTopBar.java` 的 `CirclePlateDrawable.draw()` 新增 `circleCenterX` 分支，宿主为空文本且带左 compound drawable 的 `TextView`（`ActionMenuItemView`）时按图标实际几何中心绘制圆底与水波纹裁切，返回键 `ImageButton` 与收起淡出逻辑不变。
+  - B3（#81）：`adaptive/ProfileTopBar.java` 为 `backdropView` 设置 `fitsSystemWindows(true)` 跳过 `oO0000o.onLayout` 下推，并将 `syncBackdropGeometry()` 平移量改为同父坐标系 `backdropTranslationY(toolbar.getBottom(), totalH, backdropView.getTop())`（API 30+ 状态栏高度同步含 `displayCutout`），使内外屏收起后有/无封面磨砂层顶边严格对齐窗口 `y = 0` 覆盖状态栏；保留 75% 淡入门控、关闭玻璃退回原版与各顶栏控件位置不变。
+  - 离线验证：未改 smali 与布局 XML，重建 `decoded/share_full/classes4.dex`（831,976 字节，SHA-256 `752101CA…91C4E41`），`FoldWindowChecks`（含 B1–B3 新增纯函数单测）通过，6 个受保护文件与高级版校验代码未变；已更新 `scripts/test_foldable.sh`、`CONTEXT.md` 与本地交付报告 `review/R11/reports/Share-4.1.0-rc.4.report.md`（不进仓库）。
+  - B 组返工 r1：`SearchLayout.applyGeometry()` 改为返回 `boolean` 并交由 `onPreDraw()` 统一控制首帧取消与计数清零；`@id/do` 判定收紧为经 `AdaptiveWindow.isClass` 校验 `AppBarLayout` 且与 `@id/apl` 同级（列表须在 `@id/apl` 下）；`ProfileTopBar.CirclePlateDrawable.draw()` 仅按 `getBounds().width()` 计算图标宽（为 0 时走原算法）；同步对齐并补齐 `scripts/test_foldable.sh` 断言与 `FoldWindowChecks` 单测；未改 smali，重建 `classes4.dex`（832,332 字节，SHA-256 `4CB87FA0…C24AD715`），`FoldWindowChecks` 通过。
+- R11 C 组（发微博页顶栏恢复返回箭头与头像左置、配图样式与列数内外屏统一：#91、#83）：
+  - C1（#91）：不碰受保护文件 `Lf.1.smali`，在下游 Glide 目标 `decoded/share_full/smali_classes2/ow.2.smali` 既有的 `O000000o`（异步写头像）与 `O00000o0`（清理置 `null`）两方法插入调用点（零新增方法覆写、零反射），经 `TopBar.isPublishToolbar`（`AdaptiveWindow.isClassName`）仅对 `StatusPublishActivity` 拦截并改用 `Toolbar.setLogo(Drawable)`：最左侧保持标准返回箭头「←」（`round_arrow_back_24`，点击返回与加载前均不变），其右侧、标题左侧展示 30dp 彩色圆形头像（`TopBar.wrapPublishAvatar` + `stylePublishAvatarLogo`，6dp 右间距、不可点、切号同步刷新、清理时释放位图引用而不清空「←」）；更新 `BarColors.shouldTintNavIconForPage` 为 `!isBitmap` 并以 `TopBar.isAvatarDrawable || isBitmapDrawable` 与 `TopBar.unwrapPortrait` 保护头像免染色，使发微博页「←」在深浅色与主题切换下与其他二级页一致着色；其他页面（含 `O000oo00`）完全不受影响。
+  - C2（#83）：`adaptive/PublishLayout.java` 移除 `isInnerMode` / `AdaptiveWindow.useRail` 内外屏样式与列数分支及旧样式回退状态，内外屏统一采用 8dp 圆角缩略图、22dp 半透明深色圆形白 ×（36dp 点按热区）、8dp 圆角虚线「+」框与 `max(3, ceil((width - 5dp) / 125dp))` 列数算法（F1 外屏约 4 列 ~110dp、快捷评论实际网格约 240dp 为 3 列约 73dp、F4 6 列 / F3 8 列不变），缓存键与自绘 Drawable 同步校验 `density`，开合即刻重排，拖拽/预览/编辑/删除/加图不变。
+  - 离线验证：重建 `decoded/share_full/classes4.dex`（832,652 字节，SHA-256 `A51D6ED2…2F31D8`），`FoldWindowChecks`（含 C1 与 C2 F1/F3/F4/300dp 纯函数单测）通过，`dexdump` 核验 `ow.2.smali` 与 `TopBar`/`BarColors`/`PublishLayout` 签名匹配，6 个受保护文件与高级版校验代码未变；已更新 `adaptive/r8.pro`、`scripts/test_foldable.sh`、`CONTEXT.md` 与本地交付报告 `review/R11/reports/Share-4.1.0-rc.4.report.md`（不进仓库）。
+  - C 组返工 r1：`ow.2.smali` 构造方法在 `FA.<init>` 之后调 `TopBar.onPublishAvatarRequest` 登记当前 Glide 请求并 `setLogo(null)`，两个回调只处理当前请求（旧请求直接返回、不回落 `setNavigationIcon`），修复切号后残留上一账号头像和旧请求乱序覆盖；`Portrait` 的等比居中裁切只给发微博头像用（抽屉等头像不变）；`test_foldable.sh` 改按分支检查跳转方向、`setLogo(null)` 实参和调用顺序，`FoldWindowChecks` 改走生产类名判断并补 240dp 快捷评论网格、请求切换顺序用例。重建 dex 833,380 字节，SHA-256 `1CF47C23…08F05E66`。
+
+- R11 D 组（#92、#93）
+  - 选图页「全部 ▾」的文件夹下拉复用全局菜单的圆角玻璃或实色表面。点按与拖拽打开时均按当前相册名定位，优先放在右侧，靠近边缘时收窄或向内夹紧。
+  - @ 选人页把「在网络上搜索」移到输入框右侧，输入非空时显示，点击沿用原有搜索。内屏横屏的 @ 弹窗左右各留 24dp，顶部留出状态栏和 16dp，键盘避让沿用原逻辑。
+  - D 组返工 r1 在按下相册标题时准备定位并安排样式检查。长按本身不打开下拉，原地松手后同点按，拖出仍走转发。@ 搜索栏安装失败时回退到原有整行搜索入口。
+- R11 E 组（#82、#90、#84、#86）
+  - 外屏信息流卡片左右各留 4dp，卡片内各留 8dp，纯黑无卡片模式各留 12dp。40dp 头像贴齐 48dp 点按区域的左侧，正文、配图、转发框、底部操作栏和内联评论共用同一组边界。
+  - 个人主页「微博」Tab 的「全部 ▾」行底部加一条随主题切换的 1dp 细线。外屏横跨筛选行，内屏沿中间列对齐。
+  - 抽屉下箭头换成带 32dp 圆底的双人按钮。按钮沿用用户名的点击行为，展开时圆底加深。内外屏从抽屉打开设置后，返回首页时抽屉仍然展开。
+- R11 F 组（#85、#89）
+  - 独立评论回复页把右上角「回复评论」移到底部磨砂胶囊，滚动时自动显隐并避开手势条。内屏列表与胶囊对齐到最宽 640dp 的中间列，多选时隐藏胶囊。点按仍回复楼层主评论，并打开带背景磨砂的快捷回复浮层。
+  - 全应用共用的分享面板采用设置页样式，顶部 28dp 圆角，带拖动把手和暗遮罩。内屏居中，宽度上限为 640dp，左右至少各留 24dp。外屏全宽，开合时重新计算尺寸。
+  - F 组返工 r1 为评论回复页和多选模式的预绘制取消设定上限，防止开合、旋转或键盘动画中布局数据持续变化时页面停止绘制。
+- R11 G 组（#87）
+  - 超话主页信息行的外框对齐帖子卡片外缘，封面保持满宽。内屏横屏沿用头像列挂在正文列左侧的版式。
+  - 在装入适配器前写入帖子列表原有的列边距。开合和转屏时在绘制前校准布局，连续取消最多两帧。
+- R11 预检返工 r1（#88、#87、#94）
+  - 搜索结果的「微博」Tab 由 `FeedColumns` 统一设置列表两侧 padding，避免内屏横屏滚动时反复重排。
+  - 超话主页信息行的头像左边与帖子可见头像对齐，签到右边与帖子正文文字区右边对齐，覆盖卡片和纯黑主题。
+  - 发微博页表情面板可见时只清理已经到点的 100ms 回调登记。内外屏切换仍会撤销尚在登记的回调。
+
+
 ## 4.1.0-rc.3（未发布）
 
 - R10 A 组（个人主页「关于」页列宽修复、夜间模式漂移与过渡动画、外屏搜索图标颜色、左侧栏按钮间距：#74、#76、#77、#75）：

@@ -8,10 +8,119 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.view.*;
 import android.widget.*;
+import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
 
 /** Keeps the existing title view, popup anchor, menu presenter and drawer avatar loader. */
 public final class TopBar {
+    public static final String STATUS_PUBLISH_ACTIVITY_CLASS = "com.hengye.share.module.publish.StatusPublishActivity";
+    public static final int PUBLISH_AVATAR_DP = 30;
+    public static final int PUBLISH_AVATAR_END_GAP_DP = 6;
     private static final String[] AVATAR_PLACEHOLDERS = {"if", "ig", "ih"};
+
+    /** Latest Glide avatar target per publish toolbar; stale targets must not write or clear the logo. */
+    private static final WeakHashMap<Object, WeakReference<Object>> PUBLISH_AVATAR_REQUESTS = new WeakHashMap<>();
+
+    /** Same class-name walk used by {@link #isPublishToolbar(View)} (no string-only shortcut). */
+    public static boolean isPublishActivityType(Class<?> type) {
+        return AdaptiveWindow.isClassName(type, STATUS_PUBLISH_ACTIVITY_CLASS);
+    }
+
+    public static int publishAvatarSizePx(float density) {
+        float d = density > 0f ? density : 1f;
+        return Math.max(1, Math.round(PUBLISH_AVATAR_DP * d));
+    }
+
+    public static boolean isPublishToolbar(View toolbar) {
+        if (toolbar == null) return false;
+        Activity a = BarColors.owner(toolbar);
+        return a != null && isPublishActivityType(a.getClass());
+    }
+
+    /**
+     * Called from {@code ow.2} constructor after {@code FA.<init>}: each account switch in
+     * {@code Lf.1} creates a new target. Returns true only on the publish page, after recording
+     * the target as current; the caller then clears the previous account's logo with setLogo(null).
+     */
+    public static boolean onPublishAvatarRequest(View toolbar, Object target) {
+        if (toolbar == null || target == null || !isPublishToolbar(toolbar)) return false;
+        recordAvatarRequest(toolbar, target);
+        return true;
+    }
+
+    /** Glide callbacks write/clear the logo only when they belong to the toolbar's current request. */
+    public static boolean isCurrentPublishAvatarRequest(View toolbar, Object target) {
+        return isCurrentAvatarRequest(toolbar, target);
+    }
+
+    public static void recordAvatarRequest(Object toolbar, Object target) {
+        if (toolbar == null || target == null) return;
+        PUBLISH_AVATAR_REQUESTS.put(toolbar, new WeakReference<>(target));
+    }
+
+    public static boolean isCurrentAvatarRequest(Object toolbar, Object target) {
+        if (toolbar == null || target == null) return false;
+        WeakReference<Object> ref = PUBLISH_AVATAR_REQUESTS.get(toolbar);
+        return ref != null && ref.get() == target;
+    }
+
+    /** Center-crop rect for a non-square avatar inside a square box: {left, top, right, bottom}. */
+    public static int[] centerCropBounds(int left, int top, int width, int height, int intrinsicW, int intrinsicH) {
+        if (intrinsicW <= 0 || intrinsicH <= 0 || width <= 0 || height <= 0) {
+            return new int[]{left, top, left + width, top + height};
+        }
+        float scale = Math.max(width / (float) intrinsicW, height / (float) intrinsicH);
+        int dw = Math.round(intrinsicW * scale);
+        int dh = Math.round(intrinsicH * scale);
+        int l = left + (width - dw) / 2;
+        int t = top + (height - dh) / 2;
+        return new int[]{l, t, l + dw, t + dh};
+    }
+
+    public static boolean isAvatarDrawable(Drawable drawable) {
+        return drawable instanceof Portrait;
+    }
+
+    static Drawable unwrapPortrait(Drawable drawable) {
+        return drawable instanceof Portrait ? ((Portrait) drawable).image : null;
+    }
+
+    public static Drawable wrapPublishAvatar(View toolbar, Drawable drawable) {
+        if (toolbar == null || drawable == null) return null;
+        BarColors.clearDrawableTint(drawable, 0);
+        int size = publishAvatarSizePx(toolbar.getResources().getDisplayMetrics().density);
+        return new Portrait(size, drawable, true);
+    }
+
+    public static void stylePublishAvatarLogo(View toolbar) {
+        if (!(toolbar instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) toolbar;
+        float d = toolbar.getResources().getDisplayMetrics().density;
+        int sizePx = publishAvatarSizePx(d);
+        int endGapPx = Math.round(PUBLISH_AVATAR_END_GAP_DP * (d > 0f ? d : 1f));
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof ImageView && !(child instanceof ImageButton)
+                    && ((ImageView) child).getDrawable() instanceof Portrait) {
+                ImageView logo = (ImageView) child;
+                logo.setClickable(false);
+                logo.setFocusable(false);
+                logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                ViewGroup.LayoutParams lp = logo.getLayoutParams();
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                    if (mlp.width != sizePx || mlp.height != sizePx || mlp.getMarginEnd() != endGapPx) {
+                        mlp.width = sizePx;
+                        mlp.height = sizePx;
+                        mlp.setMarginEnd(endGapPx);
+                        logo.setLayoutParams(mlp);
+                    }
+                }
+                break;
+            }
+        }
+    }
 
     private static Drawable unwrapAvatar(Drawable drawable) {
         int depth = 0;
@@ -227,7 +336,11 @@ public final class TopBar {
         private final Drawable image;
         private final Path circle = new Path();
         private final Rect original = new Rect();
-        Portrait(int size,Drawable image) { this.size=size; this.image=image; }
+        /** Only publish-page logo avatars (wrapPublishAvatar) center-crop; other avatars keep the original stretch path. */
+        private final boolean centerCrop;
+        Portrait(int size,Drawable image) { this(size, image, false); }
+        Portrait(int size,Drawable image,boolean centerCrop) { this.size=size; this.image=image; this.centerCrop=centerCrop; }
+        public Drawable getDrawable() { return image; }
         @Override public int getIntrinsicWidth() { return size; }
         @Override public int getIntrinsicHeight() { return size; }
         @Override protected void onBoundsChange(Rect b) {
@@ -239,10 +352,19 @@ public final class TopBar {
             c.clipPath(circle);
             original.set(image.getBounds());
             // Transform the canvas so the drawable keeps its original callback and bounds.
-            if (original.isEmpty()) image.setBounds(getBounds());
-            else {
-                float scale=Math.max(getBounds().width()/(float)original.width(),getBounds().height()/(float)original.height());
-                c.translate(getBounds().exactCenterX(),getBounds().exactCenterY());
+            Rect b = getBounds();
+            if (original.isEmpty()) {
+                int iw = image.getIntrinsicWidth();
+                int ih = image.getIntrinsicHeight();
+                if (centerCrop && iw > 0 && ih > 0 && !b.isEmpty()) {
+                    int[] r = centerCropBounds(b.left, b.top, b.width(), b.height(), iw, ih);
+                    image.setBounds(r[0], r[1], r[2], r[3]);
+                } else {
+                    image.setBounds(b);
+                }
+            } else {
+                float scale=Math.max(b.width()/(float)original.width(),b.height()/(float)original.height());
+                c.translate(b.exactCenterX(),b.exactCenterY());
                 c.scale(scale,scale);
                 c.translate(-original.exactCenterX(),-original.exactCenterY());
             }

@@ -1571,7 +1571,13 @@
 
     iget-object v0, v0, Lnla;->O00000o0:LO00o0oOo;
 
+    move-object v4, v0
+
     invoke-virtual {v0, v1}, LO00o0oOo;->O000000o(Landroid/view/View;)Landroid/view/View$OnTouchListener;
+
+    move-result-object v0
+
+    invoke-static {v4, v0}, Lcom/hengye/share/ui/adaptive/GlassMenuPopup;->wrapAlbumDrag(Ljava/lang/Object;Landroid/view/View$OnTouchListener;)Landroid/view/View$OnTouchListener;
 
     move-result-object v0
 

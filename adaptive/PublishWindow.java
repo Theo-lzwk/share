@@ -10,9 +10,10 @@ public final class PublishWindow {
     private static java.lang.ref.WeakReference<Activity> previous = new java.lang.ref.WeakReference<>(null);
 
     static void rememberPrevious(Activity activity) {
-        String name = activity.getClass().getName();
-        boolean detail = name.equals("com.hengye.share.module.statusdetail.StatusDetailActivity")
-                || name.equals("com.hengye.share.module.statusdetail.StatusDetail2Activity");
+        Class<?> type = activity.getClass();
+        boolean detail = AdaptiveWindow.isClassName(type, "com.hengye.share.module.statusdetail.StatusDetailActivity")
+                || AdaptiveWindow.isClassName(type, "com.hengye.share.module.statusdetail.StatusDetail2Activity")
+                || AdaptiveWindow.isClassName(type, CommentFloorLayout.ACTIVITY_CLASS);
         previous = new java.lang.ref.WeakReference<>(detail ? activity : null);
     }
 

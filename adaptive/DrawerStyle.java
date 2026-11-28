@@ -1,15 +1,26 @@
 package com.hengye.share.ui.adaptive;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.graphics.*;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
+import android.util.StateSet;
 import android.view.*;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 /** Own only the home drawer's profile block. The presenter keeps its original header and menu adapter. */
-final class DrawerStyle {
+public final class DrawerStyle {
+    private static final int ACCOUNT_TARGET_DP = 40;
+    private static final int ACCOUNT_PLATE_DP = 32;
+    private static final int ACCOUNT_ICON_DP = 18;
+    private static final int ACCOUNT_GROUP_ICON = 0x7f0802e7; // @drawable/rn
     private final Activity activity;
     private FrameLayout navigation;
     private ViewGroup profile;
@@ -32,6 +43,43 @@ final class DrawerStyle {
     private final Canvas sample = new Canvas(pixel);
 
     DrawerStyle(Activity activity) { this.activity = activity; }
+
+    public static void styleAccountButton(ImageView button, TextView username, int color) {
+        int target = AdaptiveWindow.dp(button, ACCOUNT_TARGET_DP);
+        ViewGroup.LayoutParams params = button.getLayoutParams();
+        if (params.width != target || params.height != target) {
+            params.width = params.height = target;
+            button.setLayoutParams(params);
+        }
+        int nameEnd = target + AdaptiveWindow.dp(button, 4);
+        username.setPaddingRelative(username.getPaddingStart(), username.getPaddingTop(),
+                nameEnd, username.getPaddingBottom());
+        // The full target follows the username's existing click, including the area above its row.
+        button.setOnClickListener(view -> username.callOnClick());
+
+        int plate = AdaptiveWindow.dp(button, ACCOUNT_PLATE_DP);
+        StateListDrawable background = new StateListDrawable();
+        background.addState(new int[]{android.R.attr.state_selected}, accountPlate(target, plate, color, 0x42));
+        background.addState(StateSet.WILD_CARD, accountPlate(target, plate, color, 0x24));
+        button.setBackground(background);
+
+        int iconSpace = target - AdaptiveWindow.dp(button, ACCOUNT_ICON_DP);
+        int before = iconSpace / 2;
+        int after = iconSpace - before;
+        button.setPadding(before, before, after, after);
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        button.setImageResource(ACCOUNT_GROUP_ICON);
+        button.setImageTintList(ColorStateList.valueOf(color));
+    }
+
+    private static Drawable accountPlate(int target, int size, int color, int alpha) {
+        GradientDrawable plate = new GradientDrawable();
+        plate.setShape(GradientDrawable.OVAL);
+        plate.setColor((color & 0x00ffffff) | (alpha << 24));
+        int before = (target - size) / 2;
+        int after = target - size - before;
+        return new InsetDrawable(plate, before, before, after, after);
+    }
 
     private boolean bind() {
         View root = activity.getWindow().getDecorView();

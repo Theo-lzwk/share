@@ -1,6 +1,7 @@
 package com.hengye.share.ui.adaptive;
 
 import android.app.Activity;
+import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -90,6 +91,30 @@ public final class ProfileLayout {
             return 0;
         }
         return currentTopPx;
+    }
+
+    /** The personal-profile Weibo fragment calls this on its own copy of the filter row. */
+    public static void installWeiboFilterDivider(View row) {
+        if (row.getId() != AdaptiveWindow.id(row, "px")) return;
+        WeiboFilterDivider divider = new WeiboFilterDivider();
+        divider.refreshBarPalette();
+        BarColors.watch(divider);
+        row.getOverlay().add(divider);
+        row.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int width = right - left;
+            int height = bottom - top;
+            boolean wide = AdaptiveWindow.useRail(FeedColumns.resolveViewSwDp(view));
+            // FeedColumns can extend the list 52dp past the left edge for the avatar column.
+            int start = wide ? Math.max(0, width - AdaptiveWindow.dp(view, FeedColumns.MAX_COLUMN_DP)) : 0;
+            int thickness = AdaptiveWindow.dp(view, 1);
+            divider.setBounds(start, Math.max(0, height - thickness), width, height);
+        });
+    }
+
+    private static final class WeiboFilterDivider extends ColorDrawable implements BarColors.Target {
+        @Override public void refreshBarPalette() {
+            setColor(MediaFrame.dividerColor(!BarColors.light(BarColors.surface())));
+        }
     }
 
     public static int contentGutter(int availablePx, boolean wide, float density) {

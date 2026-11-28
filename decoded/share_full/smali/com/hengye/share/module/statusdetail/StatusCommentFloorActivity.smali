@@ -357,16 +357,7 @@
 .method public O000OooO()I
     .locals 1
 
-    iget-boolean v0, p0, Lcom/hengye/share/module/statusdetail/StatusCommentFloorActivity;->O000O0o:Z
-
-    if-eqz v0, :cond_0
-
     const/4 v0, 0x0
-
-    return v0
-
-    :cond_0
-    const v0, 0x7f0e0014
 
     return v0
 .end method
@@ -375,6 +366,10 @@
     .locals 3
 
     invoke-super {p0, p1}, LooO00000;->onCreate(Landroid/os/Bundle;)V
+
+    iget-boolean v0, p0, Lcom/hengye/share/module/statusdetail/StatusCommentFloorActivity;->O000O0o:Z
+
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/CommentFloorLayout;->install(Landroid/app/Activity;Z)V
 
     invoke-virtual {p0}, LOO0OOO;->O00oOooo()LOO0o0;
 

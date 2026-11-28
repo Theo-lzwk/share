@@ -768,6 +768,8 @@
 
     invoke-virtual {p1, p2}, Landroidx/recyclerview/widget/RecyclerView;->setClipToPadding(Z)V
 
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/TopicLayout;->installPosts(Landroid/view/ViewGroup;)V
+
     const p1, 0x7f0a0382
 
     invoke-virtual {p0, p1}, LoOo0Oo0;->O0000Ooo(I)Landroid/view/View;

@@ -15,7 +15,7 @@ import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import java.util.WeakHashMap;
 
-/** Responsive inner-screen grid, rounded tiles, and compact delete badge for GridGalleryEditorView. */
+/** Unified responsive grid, rounded tiles, and compact delete badge for GridGalleryEditorView on inner and outer screens. */
 public final class PublishLayout {
     public static final int OUTER_COLUMNS = 3;
     public static final int INNER_MIN_TILE_DP = 96;
@@ -26,17 +26,13 @@ public final class PublishLayout {
     public static final int INNER_DELETE_BADGE_DP = 22;
     public static final int INNER_DELETE_TOUCH_DP = 36;
     public static final int INNER_DELETE_INSET_DP = 5;
-    public static final int MIN_INNER_WIDTH_DP = 360;
 
     private static final WeakHashMap<View, GridSpec> CACHED = new WeakHashMap<>();
     private static final WeakHashMap<View, int[]> BASE_PADDING = new WeakHashMap<>();
-    private static final WeakHashMap<View, OriginalDeleteState> ORIGINAL_DELETE = new WeakHashMap<>();
-    private static final WeakHashMap<View, Drawable> ORIGINAL_ADD_BG = new WeakHashMap<>();
 
     public static final class GridSpec {
         public final int widthPx;
-        public final int swDp;
-        public final boolean inner;
+        public final float density;
         public final int columns;
         public final int cellWidthPx;
         public final int tileSidePx;
@@ -45,11 +41,10 @@ public final class PublishLayout {
         public final int deleteSizePx;
         public final int deleteBadgePx;
 
-        GridSpec(int widthPx, int swDp, boolean inner, int columns, int cellWidthPx, int tileSidePx,
+        GridSpec(int widthPx, float density, int columns, int cellWidthPx, int tileSidePx,
                  int endPaddingPx, int cornerPx, int deleteSizePx, int deleteBadgePx) {
             this.widthPx = widthPx;
-            this.swDp = swDp;
-            this.inner = inner;
+            this.density = density;
             this.columns = columns;
             this.cellWidthPx = cellWidthPx;
             this.tileSidePx = tileSidePx;
@@ -60,52 +55,28 @@ public final class PublishLayout {
         }
     }
 
-    private static final class OriginalDeleteState {
-        final Drawable background;
-        final Drawable image;
-        final ImageView.ScaleType scaleType;
-        final int padLeft, padTop, padRight, padBottom;
-        final CharSequence contentDescription;
-
-        OriginalDeleteState(ImageView view) {
-            this.background = view.getBackground();
-            this.image = view.getDrawable();
-            this.scaleType = view.getScaleType();
-            this.padLeft = view.getPaddingLeft();
-            this.padTop = view.getPaddingTop();
-            this.padRight = view.getPaddingRight();
-            this.padBottom = view.getPaddingBottom();
-            this.contentDescription = view.getContentDescription();
-        }
-    }
-
-    public static boolean isInnerMode(int widthPx, int swDp, float density) {
-        float d = density > 0f ? density : 1f;
-        int widthDp = Math.round(widthPx / d);
-        return AdaptiveWindow.useRail(swDp) && widthDp >= MIN_INNER_WIDTH_DP;
-    }
-
     public static GridSpec computeGrid(int widthPx, int swDp, float density) {
+        return computeGrid(widthPx, density);
+    }
+
+    public static GridSpec computeGrid(int widthPx, float density) {
         float d = density > 0f ? density : 1f;
         int gapPx = Math.round(TILE_GAP_DP * d);
-        boolean inner = isInnerMode(widthPx, swDp, d);
-        if (!inner) {
-            int cellWidthPx = widthPx > 0 ? Math.max(1, widthPx / OUTER_COLUMNS) : Math.round(120 * d);
-            int tileSidePx = Math.max(1, cellWidthPx - gapPx);
-            int deleteSizePx = Math.max(1, cellWidthPx / 4);
-            return new GridSpec(widthPx, swDp, false, OUTER_COLUMNS, cellWidthPx, tileSidePx,
-                    0, 0, deleteSizePx, deleteSizePx);
-        }
         int endPaddingPx = Math.round(INNER_END_PADDING_DP * d);
-        int effectivePx = Math.max(1, widthPx - endPaddingPx);
-        int maxCellPx = Math.max(1, Math.round((INNER_MAX_TILE_DP + TILE_GAP_DP) * d));
-        int columns = Math.max(OUTER_COLUMNS, (effectivePx + maxCellPx - 1) / maxCellPx);
-        int cellWidthPx = Math.max(1, effectivePx / columns);
-        int tileSidePx = Math.max(1, cellWidthPx - gapPx);
         int cornerPx = Math.round(INNER_CORNER_DP * d);
         int deleteSizePx = Math.round(INNER_DELETE_TOUCH_DP * d);
         int deleteBadgePx = Math.round(INNER_DELETE_BADGE_DP * d);
-        return new GridSpec(widthPx, swDp, true, columns, cellWidthPx, tileSidePx,
+        int maxCellPx = Math.max(1, Math.round((INNER_MAX_TILE_DP + TILE_GAP_DP) * d));
+        if (widthPx <= 0) {
+            int tileSidePx = Math.max(1, maxCellPx - gapPx);
+            return new GridSpec(widthPx, d, OUTER_COLUMNS, maxCellPx, tileSidePx,
+                    endPaddingPx, cornerPx, deleteSizePx, deleteBadgePx);
+        }
+        int effectivePx = Math.max(1, widthPx - endPaddingPx);
+        int columns = Math.max(OUTER_COLUMNS, (effectivePx + maxCellPx - 1) / maxCellPx);
+        int cellWidthPx = Math.max(1, effectivePx / columns);
+        int tileSidePx = Math.max(1, cellWidthPx - gapPx);
+        return new GridSpec(widthPx, d, columns, cellWidthPx, tileSidePx,
                 endPaddingPx, cornerPx, deleteSizePx, deleteBadgePx);
     }
 
@@ -127,23 +98,16 @@ public final class PublishLayout {
         return basePx;
     }
 
-    private static int resolveSwDp(View grid) {
-        if (grid == null) return 0;
-        int[] win = AdaptiveWindow.window(grid);
-        if (win[2] > 0) return win[2];
-        android.util.DisplayMetrics dm = grid.getResources().getDisplayMetrics();
-        float d = dm.density > 0f ? dm.density : 1f;
-        return Math.round(Math.min(dm.widthPixels, dm.heightPixels) / d);
-    }
-
     private static GridSpec specFor(View grid, int explicitWidthPx) {
-        if (grid == null) return computeGrid(explicitWidthPx, 0, 1f);
+        if (grid == null) return computeGrid(explicitWidthPx, 1f);
         float d = grid.getResources().getDisplayMetrics().density;
         int widthPx = resolveWidthPx(grid, explicitWidthPx);
-        int swDp = resolveSwDp(grid);
         GridSpec cached = CACHED.get(grid);
-        if (cached != null && cached.widthPx == widthPx && cached.swDp == swDp) return cached;
-        GridSpec next = computeGrid(widthPx, swDp, d);
+        if (cached != null && cached.widthPx == widthPx
+                && Float.floatToIntBits(cached.density) == Float.floatToIntBits(d)) {
+            return cached;
+        }
+        GridSpec next = computeGrid(widthPx, d);
         CACHED.put(grid, next);
         return next;
     }
@@ -201,7 +165,7 @@ public final class PublishLayout {
     private static void applyPhotoItem(View imageView, View deleteBtn, GridSpec spec, boolean previewMode) {
         if (imageView != null && imageView.getParent() instanceof View) {
             View container = (View) imageView.getParent();
-            applyRoundedContainer(container, spec.inner ? spec.cornerPx : 0);
+            applyRoundedContainer(container, spec.cornerPx);
         }
         if (deleteBtn instanceof ImageView && !previewMode) {
             applyDeleteButton((ImageView) deleteBtn, spec);
@@ -229,11 +193,6 @@ public final class PublishLayout {
     }
 
     private static void applyDeleteButton(ImageView deleteBtn, GridSpec spec) {
-        OriginalDeleteState original = ORIGINAL_DELETE.get(deleteBtn);
-        if (original == null) {
-            original = new OriginalDeleteState(deleteBtn);
-            ORIGINAL_DELETE.put(deleteBtn, original);
-        }
         ViewGroup.LayoutParams lp = deleteBtn.getLayoutParams();
         if (lp != null && (lp.width != spec.deleteSizePx || lp.height != spec.deleteSizePx)) {
             lp.width = spec.deleteSizePx;
@@ -241,38 +200,24 @@ public final class PublishLayout {
             deleteBtn.setLayoutParams(lp);
         }
         float d = deleteBtn.getResources().getDisplayMetrics().density;
-        if (spec.inner) {
-            if (deleteBtn.getBackground() != null) {
-                deleteBtn.setBackground(null);
-            }
-            if (deleteBtn.getPaddingLeft() != 0 || deleteBtn.getPaddingTop() != 0
-                    || deleteBtn.getPaddingRight() != 0 || deleteBtn.getPaddingBottom() != 0) {
-                deleteBtn.setPadding(0, 0, 0, 0);
-            }
-            if (deleteBtn.getScaleType() != ImageView.ScaleType.FIT_XY) {
-                deleteBtn.setScaleType(ImageView.ScaleType.FIT_XY);
-            }
-            if (!(deleteBtn.getDrawable() instanceof CloseBadgeDrawable)) {
-                deleteBtn.setImageDrawable(new CloseBadgeDrawable(d));
-            }
-            if (deleteBtn.getContentDescription() == null) {
-                deleteBtn.setContentDescription("删除图片");
-            }
-        } else {
-            if (deleteBtn.getBackground() != original.background) {
-                deleteBtn.setBackground(original.background);
-            }
-            if (deleteBtn.getDrawable() != original.image) {
-                deleteBtn.setImageDrawable(original.image);
-            }
-            if (deleteBtn.getScaleType() != original.scaleType) {
-                deleteBtn.setScaleType(original.scaleType);
-            }
-            if (deleteBtn.getPaddingLeft() != original.padLeft || deleteBtn.getPaddingTop() != original.padTop
-                    || deleteBtn.getPaddingRight() != original.padRight || deleteBtn.getPaddingBottom() != original.padBottom) {
-                deleteBtn.setPadding(original.padLeft, original.padTop, original.padRight, original.padBottom);
-            }
-            deleteBtn.setContentDescription(original.contentDescription);
+        float safeD = d > 0f ? d : 1f;
+        if (deleteBtn.getBackground() != null) {
+            deleteBtn.setBackground(null);
+        }
+        if (deleteBtn.getPaddingLeft() != 0 || deleteBtn.getPaddingTop() != 0
+                || deleteBtn.getPaddingRight() != 0 || deleteBtn.getPaddingBottom() != 0) {
+            deleteBtn.setPadding(0, 0, 0, 0);
+        }
+        if (deleteBtn.getScaleType() != ImageView.ScaleType.FIT_XY) {
+            deleteBtn.setScaleType(ImageView.ScaleType.FIT_XY);
+        }
+        Drawable current = deleteBtn.getDrawable();
+        if (!(current instanceof CloseBadgeDrawable)
+                || Float.floatToIntBits(((CloseBadgeDrawable) current).density) != Float.floatToIntBits(safeD)) {
+            deleteBtn.setImageDrawable(new CloseBadgeDrawable(safeD));
+        }
+        if (deleteBtn.getContentDescription() == null) {
+            deleteBtn.setContentDescription("删除图片");
         }
     }
 
@@ -281,19 +226,12 @@ public final class PublishLayout {
         ViewGroup group = (ViewGroup) addFooter;
         if (group.getChildCount() == 0) return;
         View innerBox = group.getChildAt(0);
-        if (!ORIGINAL_ADD_BG.containsKey(innerBox)) {
-            ORIGINAL_ADD_BG.put(innerBox, innerBox.getBackground());
-        }
-        if (spec.inner) {
-            if (!(innerBox.getBackground() instanceof AddTileDrawable)) {
-                float d = innerBox.getResources().getDisplayMetrics().density;
-                innerBox.setBackground(new AddTileDrawable(d));
-            }
-        } else {
-            Drawable orig = ORIGINAL_ADD_BG.get(innerBox);
-            if (innerBox.getBackground() != orig) {
-                innerBox.setBackground(orig);
-            }
+        float d = innerBox.getResources().getDisplayMetrics().density;
+        float safeD = d > 0f ? d : 1f;
+        Drawable bg = innerBox.getBackground();
+        if (!(bg instanceof AddTileDrawable)
+                || Float.floatToIntBits(((AddTileDrawable) bg).density) != Float.floatToIntBits(safeD)) {
+            innerBox.setBackground(new AddTileDrawable(safeD));
         }
     }
 

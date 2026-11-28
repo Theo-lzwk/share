@@ -271,6 +271,10 @@ public final class BarColors {
     private static boolean containsBitmapDrawable(Drawable drawable, int depth) {
         if (drawable == null || depth > 8) return false;
         if (drawable instanceof BitmapDrawable) return true;
+        Drawable portraitInner = TopBar.unwrapPortrait(drawable);
+        if (portraitInner != null && portraitInner != drawable && containsBitmapDrawable(portraitInner, depth + 1)) {
+            return true;
+        }
         if (Build.VERSION.SDK_INT >= 23 && drawable instanceof DrawableWrapper) {
             Drawable inner = ((DrawableWrapper) drawable).getDrawable();
             if (inner != null && inner != drawable && containsBitmapDrawable(inner, depth + 1)) return true;
@@ -306,10 +310,12 @@ public final class BarColors {
         return null;
     }
 
-    private static void clearDrawableTint(Drawable drawable, int depth) {
+    static void clearDrawableTint(Drawable drawable, int depth) {
         if (drawable == null || depth > 8) return;
         drawable.setTintList(null);
         drawable.clearColorFilter();
+        Drawable portraitInner = TopBar.unwrapPortrait(drawable);
+        if (portraitInner != null && portraitInner != drawable) clearDrawableTint(portraitInner, depth + 1);
         if (Build.VERSION.SDK_INT >= 23 && drawable instanceof DrawableWrapper) {
             Drawable inner = ((DrawableWrapper) drawable).getDrawable();
             if (inner != null && inner != drawable) clearDrawableTint(inner, depth + 1);
@@ -330,14 +336,12 @@ public final class BarColors {
     }
 
     public static boolean shouldTintNavIconForPage(String page, boolean isBitmap) {
-        if (isBitmap) return false;
-        if (page != null && page.endsWith(".StatusPublishActivity")) return false;
-        return true;
+        return !isBitmap;
     }
 
     public static boolean shouldTintToolbarIcon(View bar, Drawable drawable) {
         if (drawable == null) return false;
-        if (isBitmapDrawable(drawable)) {
+        if (TopBar.isAvatarDrawable(drawable) || isBitmapDrawable(drawable)) {
             clearDrawableTint(drawable, 0);
             return false;
         }

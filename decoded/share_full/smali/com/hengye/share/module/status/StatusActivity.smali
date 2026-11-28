@@ -1287,8 +1287,6 @@
 
     invoke-virtual {p0, p1}, LoOo0OOoO;->O000000o(Ljava/lang/Class;)V
 
-    invoke-virtual {p0, v0}, Lcom/hengye/share/module/status/StatusActivity;->O0000Oo0(Z)V
-
     goto :goto_0
 
     :cond_5
@@ -2289,13 +2287,9 @@
 
     iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o0OO:Landroid/widget/ImageView;
 
-    const v1, 0x7f0801f3
+    iget-object v1, p0, Lcom/hengye/share/module/status/StatusActivity;->O000OOo0:Landroid/widget/TextView;
 
-    invoke-static {v1, p1}, Lo0o0OoO;->O00000o(II)Landroid/graphics/drawable/Drawable;
-
-    move-result-object p1
-
-    invoke-virtual {v0, p1}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
+    invoke-static {v0, v1, p1}, Lcom/hengye/share/ui/adaptive/DrawerStyle;->styleAccountButton(Landroid/widget/ImageView;Landroid/widget/TextView;I)V
 
     iget-object p1, p0, Lcom/hengye/share/module/status/StatusActivity;->O000OoOo:LoOoOO00o;
 
@@ -3438,8 +3432,6 @@
 
     const v1, 0x7f0a04a8
 
-    const-wide/16 v2, 0xde
-
     const/4 v4, 0x0
 
     const/16 v5, 0x8
@@ -3448,21 +3440,9 @@
 
     iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o0OO:Landroid/widget/ImageView;
 
-    invoke-virtual {v0}, Landroid/widget/ImageView;->animate()Landroid/view/ViewPropertyAnimator;
+    const/4 v2, 0x1
 
-    move-result-object v0
-
-    const/high16 v6, 0x43340000    # 180.0f
-
-    invoke-virtual {v0, v6}, Landroid/view/ViewPropertyAnimator;->rotation(F)Landroid/view/ViewPropertyAnimator;
-
-    move-result-object v0
-
-    invoke-virtual {v0, v2, v3}, Landroid/view/ViewPropertyAnimator;->setDuration(J)Landroid/view/ViewPropertyAnimator;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Landroid/view/ViewPropertyAnimator;->start()V
+    invoke-virtual {v0, v2}, Landroid/widget/ImageView;->setSelected(Z)V
 
     iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o0O0:Landroidx/recyclerview/widget/RecyclerView;
 
@@ -3485,21 +3465,7 @@
     :cond_0
     iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o0OO:Landroid/widget/ImageView;
 
-    invoke-virtual {v0}, Landroid/widget/ImageView;->animate()Landroid/view/ViewPropertyAnimator;
-
-    move-result-object v0
-
-    const/4 v6, 0x0
-
-    invoke-virtual {v0, v6}, Landroid/view/ViewPropertyAnimator;->rotation(F)Landroid/view/ViewPropertyAnimator;
-
-    move-result-object v0
-
-    invoke-virtual {v0, v2, v3}, Landroid/view/ViewPropertyAnimator;->setDuration(J)Landroid/view/ViewPropertyAnimator;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Landroid/view/ViewPropertyAnimator;->start()V
+    invoke-virtual {v0, v4}, Landroid/widget/ImageView;->setSelected(Z)V
 
     iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000o0O0:Landroidx/recyclerview/widget/RecyclerView;
 

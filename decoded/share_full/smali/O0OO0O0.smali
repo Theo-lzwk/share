@@ -173,6 +173,8 @@
 
     move-result-object p1
 
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/ProfileLayout;->installWeiboFilterDivider(Landroid/view/View;)V
+
     iget-object v0, p0, LJd;->O000oO:LQe;
 
     invoke-virtual {v0, p1, p2}, LoOoO0OOO;->O000000o(Landroid/view/View;Z)V

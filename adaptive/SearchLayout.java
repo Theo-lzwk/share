@@ -3,6 +3,8 @@ package com.hengye.share.ui.adaptive;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,6 +29,7 @@ public final class SearchLayout {
     public static final int COLUMN_CAP_DP = 640;
 
     private static final String SEARCH_ACTIVITY = ".search.SearchActivity";
+    private static final String APP_BAR_CLASS = "com.google.android.material.appbar.AppBarLayout";
     private static final String ACTION_BAR_CLASS = "com.hengye.share.ui.widget.third.FloatingStatusActionBar";
     private static final WeakHashMap<Activity, SearchLayout> instances = new WeakHashMap<>();
 
@@ -48,6 +51,22 @@ public final class SearchLayout {
 
     public static int discussionBarMargin(int available, boolean wide, int outerMargin, int minGutter, int cap) {
         return wide ? FeedColumns.gutter(available, true, minGutter, cap) : outerMargin;
+    }
+
+    public static int listTopPadding(int baseTop, int barZonePx, boolean underAppBar) {
+        return underAppBar ? baseTop : baseTop + Math.max(0, barZonePx);
+    }
+
+    public static float refreshIndicatorOffset(int barZonePx, boolean underAppBar) {
+        return underAppBar ? 0f : Math.max(0, barZonePx);
+    }
+
+    public static int appBarTopPadding(int baseTop, int barZonePx) {
+        return baseTop + Math.max(0, barZonePx);
+    }
+
+    public static int appBarHorizontalPadding(int baseSide, int gutterPx) {
+        return baseSide + Math.max(0, gutterPx);
     }
 
     public static void install(Activity activity) {
@@ -97,6 +116,8 @@ public final class SearchLayout {
     private View clearButton;
     private ViewGroup landingContainer;
     private ViewGroup resultContainer;
+    private int appBarId;
+    private int pagerId;
     private CapsuleShadow backShadow;
     private CapsuleShadow pillShadow;
     private final Set<View> lists = Collections.newSetFromMap(new WeakHashMap<>());
@@ -107,6 +128,7 @@ public final class SearchLayout {
     private boolean glass = true;
     private boolean geometryPending;
     private boolean attached;
+    private int consecutiveCancels;
 
     private final Runnable applyGeometryTask = () -> {
         geometryPending = false;
@@ -151,6 +173,8 @@ public final class SearchLayout {
                 || landingContainer == null || resultContainer == null) {
             return false;
         }
+        appBarId = AdaptiveWindow.id(resultContainer, "do");
+        pagerId = AdaptiveWindow.id(resultContainer, "apl");
         ViewParent hostParent = searchHost.getParent();
         if (!(hostParent instanceof ViewGroup)) return false;
         ViewGroup innerRoot = (ViewGroup) hostParent;
@@ -293,6 +317,7 @@ public final class SearchLayout {
             @Override public void onViewAttachedToWindow(View v) {
                 if (!attached) {
                     attached = true;
+                    consecutiveCancels = 0;
                     SplitPreference.prefs(activity).registerOnSharedPreferenceChangeListener(prefsListener);
                     rootOverlay.getViewTreeObserver().addOnPreDrawListener(preDrawListener);
                 }
@@ -300,6 +325,7 @@ public final class SearchLayout {
             @Override public void onViewDetachedFromWindow(View v) {
                 if (attached) {
                     attached = false;
+                    consecutiveCancels = 0;
                     rootOverlay.removeCallbacks(applyGeometryTask);
                     rootOverlay.getViewTreeObserver().removeOnPreDrawListener(preDrawListener);
                     SplitPreference.prefs(activity).unregisterOnSharedPreferenceChangeListener(prefsListener);
@@ -362,9 +388,9 @@ public final class SearchLayout {
         }
     }
 
-    private void applyGeometry() {
+    private boolean applyGeometry() {
         int width = currentAvailableWidth();
-        if (width <= 0) return;
+        if (width <= 0) return false;
         boolean wide = currentWide();
         lastWidth = width;
         lastWide = wide;
@@ -377,11 +403,13 @@ public final class SearchLayout {
 
         int barMarginH = barHorizontalMargin(width, wide, outerMargin, minGutter, cap);
         int pillWidth = capsuleWidth(width, barMarginH, barHeight, gap);
+        boolean changed = false;
 
         FrameLayout.LayoutParams backLp = (FrameLayout.LayoutParams) backContainer.getLayoutParams();
         if (backLp.leftMargin != barMarginH) {
             backLp.leftMargin = barMarginH;
             backContainer.setLayoutParams(backLp);
+            changed = true;
         }
 
         FrameLayout.LayoutParams cardLp = (FrameLayout.LayoutParams) cardView.getLayoutParams();
@@ -391,6 +419,7 @@ public final class SearchLayout {
             cardLp.width = pillWidth;
             cardLp.height = barHeight;
             cardView.setLayoutParams(cardLp);
+            changed = true;
         }
 
         ViewGroup.LayoutParams shadowLp = pillShadow.getLayoutParams();
@@ -400,49 +429,129 @@ public final class SearchLayout {
             shadowLp.width = targetShadowW;
             shadowLp.height = targetShadowH;
             pillShadow.setLayoutParams(shadowLp);
+            changed = true;
         }
 
         for (View list : lists) {
-            applyListInsets(list, width, wide);
+            changed |= applyListInsets(list, width, wide);
         }
-        syncResultViews(width, wide);
+        changed |= syncResultViews(width, wide);
+        return changed;
     }
 
-    private void applyListInsets(View list, int width, boolean wide) {
-        if (list == null) return;
-        int[] base = FeedColumns.originalPadding(list);
+    private boolean isResultAppBar(View view) {
+        if (view == null || appBarId == 0 || pagerId == 0) return false;
+        if (view.getId() != appBarId || view.getVisibility() == View.GONE) return false;
+        if (!AdaptiveWindow.isClass(view, APP_BAR_CLASS)) return false;
+        ViewParent parent = view.getParent();
+        if (!(parent instanceof ViewGroup)) return false;
+        ViewGroup group = (ViewGroup) parent;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View sibling = group.getChildAt(i);
+            if (sibling != view && sibling.getId() == pagerId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasResultAppBar(View target) {
+        if (target == null || resultContainer == null || appBarId == 0 || pagerId == 0) return false;
+        View child = target;
+        ViewParent parent = target.getParent();
+        while (parent instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) parent;
+            if (child.getId() == pagerId) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View sibling = group.getChildAt(i);
+                    if (sibling != child
+                            && sibling.getId() == appBarId
+                            && sibling.getVisibility() != View.GONE
+                            && AdaptiveWindow.isClass(sibling, APP_BAR_CLASS)) {
+                        return true;
+                    }
+                }
+            }
+            if (group == resultContainer || group == rootOverlay) break;
+            child = group;
+            parent = group.getParent();
+        }
+        return false;
+    }
+
+    private boolean applyAppBarLayout(View appBar, int width, boolean wide) {
+        if (appBar == null) return false;
+        int[] base = FeedColumns.originalPadding(appBar);
         int gutter = width > 0
                 ? contentGutter(width, wide, dp(COLUMN_MIN_GUTTER_DP), dp(COLUMN_CAP_DP))
                 : 0;
-        int top = base[1] + dp(barZoneHeightDp());
-        int left = base[0] + gutter;
-        int right = base[2] + gutter;
+        int left = appBarHorizontalPadding(base[0], gutter);
+        int top = appBarTopPadding(base[1], dp(barZoneHeightDp()));
+        int right = appBarHorizontalPadding(base[2], gutter);
+        boolean changed = false;
+        if (appBar.getPaddingLeft() != left || appBar.getPaddingTop() != top || appBar.getPaddingRight() != right) {
+            appBar.setPadding(left, top, right, appBar.getPaddingBottom());
+            changed = true;
+        }
+        applyAppBarSurface(appBar);
+        return changed;
+    }
+
+    private static void applyAppBarSurface(View appBar) {
+        if (appBar == null) return;
+        int surface = BarColors.surface();
+        Drawable bg = appBar.getBackground();
+        if (!(bg instanceof ColorDrawable) || ((ColorDrawable) bg).getColor() != surface) {
+            appBar.setBackgroundColor(surface);
+        }
+    }
+
+    private boolean applyListInsets(View list, int width, boolean wide) {
+        if (list == null) return false;
+        int[] base = FeedColumns.originalPadding(list);
+        int left = list.getPaddingLeft();
+        int right = list.getPaddingRight();
+        // An adapter can install FeedColumns after this list has already been scanned.
+        if (!FeedColumns.contains(list)) {
+            int gutter = width > 0
+                    ? contentGutter(width, wide, dp(COLUMN_MIN_GUTTER_DP), dp(COLUMN_CAP_DP))
+                    : 0;
+            left = base[0] + gutter;
+            right = base[2] + gutter;
+        }
+        boolean underAppBar = hasResultAppBar(list);
+        int top = listTopPadding(base[1], dp(barZoneHeightDp()), underAppBar);
+        boolean changed = false;
         if (list.getPaddingLeft() != left || list.getPaddingTop() != top || list.getPaddingRight() != right) {
             list.setPadding(left, top, right, list.getPaddingBottom());
+            changed = true;
         }
         if (list instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) list;
             if (group.getClipToPadding()) group.setClipToPadding(false);
         }
+        return changed;
     }
 
-    private void syncResultViews(int width, boolean wide) {
-        if (resultContainer == null || resultContainer.getVisibility() != View.VISIBLE) return;
-        scanResultTree(resultContainer, width, wide);
+    private boolean syncResultViews(int width, boolean wide) {
+        if (resultContainer == null || resultContainer.getVisibility() != View.VISIBLE) return false;
+        return scanResultTree(resultContainer, width, wide);
     }
 
-    private void scanResultTree(View view, int width, boolean wide) {
-        if (view == null) return;
+    private boolean scanResultTree(View view, int width, boolean wide) {
+        if (view == null) return false;
+        if (isResultAppBar(view)) {
+            return applyAppBarLayout(view, width, wide);
+        }
         String className = view.getClass().getName();
         if (HomeFeed.isRecycler(view)) {
             lists.add(view);
-            applyListInsets(view, width, wide);
-            return;
+            return applyListInsets(view, width, wide);
         }
         if ("OOoo".equals(className)) {
-            float offset = dp(barZoneHeightDp());
+            float offset = refreshIndicatorOffset(dp(barZoneHeightDp()), hasResultAppBar(view));
             if (view.getTranslationY() != offset) view.setTranslationY(offset);
-            return;
+            return false;
         }
         if (ACTION_BAR_CLASS.equals(className)) {
             if (width > 0 && view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
@@ -453,15 +562,27 @@ public final class SearchLayout {
                     mlp.leftMargin = margin;
                     mlp.rightMargin = margin;
                     view.setLayoutParams(mlp);
+                    return true;
                 }
             }
-            return;
+            return false;
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
+            boolean changed = false;
             for (int i = 0; i < group.getChildCount(); i++) {
-                scanResultTree(group.getChildAt(i), width, wide);
+                changed |= scanResultTree(group.getChildAt(i), width, wide);
             }
+            return changed;
+        }
+        return false;
+    }
+
+    private void syncResultAppBarPalette() {
+        if (resultContainer == null || appBarId == 0) return;
+        View appBar = resultContainer.findViewById(appBarId);
+        if (isResultAppBar(appBar)) {
+            applyAppBarSurface(appBar);
         }
     }
 
@@ -471,6 +592,7 @@ public final class SearchLayout {
         clearCardViewSurface(cardView);
         SearchColors.row(backContainer);
         SearchColors.row(pillRow);
+        syncResultAppBarPalette();
         boolean dark = !BarColors.light(BarColors.surface());
         GlassCapsule.apply(backContainer, dark);
         ((GlassCapsule) backContainer.getBackground()).configureSearch(backContainer, glass, dark);
@@ -484,11 +606,17 @@ public final class SearchLayout {
         syncContainerMode();
         int width = currentAvailableWidth();
         boolean wide = currentWide();
+        boolean layoutChanged = false;
         if (width > 0 && (width != lastWidth || wide != lastWide)) {
-            applyGeometry();
+            layoutChanged = applyGeometry();
         } else if (width > 0) {
-            syncResultViews(width, wide);
+            layoutChanged = syncResultViews(width, wide);
         }
+        if (FeedColumns.shouldCancelDraw(layoutChanged, consecutiveCancels, FeedColumns.MAX_CONSECUTIVE_CANCELS)) {
+            consecutiveCancels++;
+            return false;
+        }
+        consecutiveCancels = 0;
 
         boolean dark = !BarColors.light(BarColors.surface());
         backShadow.follow(backContainer, true, dark);

@@ -657,6 +657,18 @@
 
     invoke-virtual {p0}, Lan;->O00OoOO0()V
 
+    iget-object p2, p0, LSm;->O000oo0o:Landroid/widget/LinearLayout;
+
+    new-instance v0, LPm;
+
+    invoke-direct {v0, p0}, LPm;-><init>(LSm;)V
+
+    invoke-static {p2, v0}, Lcom/hengye/share/ui/adaptive/AtUserSearch;->install(Landroid/view/View;Landroid/view/View$OnClickListener;)Landroid/view/View;
+
+    move-result-object v0
+
+    iput-object v0, p0, LSm;->O000oo0O:Landroid/view/View;
+
     iget-object p2, p0, LSm;->O00O00oo:LPc;
 
     const/4 v0, 0x0

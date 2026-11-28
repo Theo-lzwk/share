@@ -30,6 +30,10 @@
 
     iput-object v0, p0, Lnla;->O00000o0:LO00o0oOo;
 
+    iget-object v2, v0, LO00o0oOo;->O000O0oO:Landroid/widget/PopupWindow;
+
+    invoke-static {v2, p1}, Lcom/hengye/share/ui/adaptive/GlassMenuPopup;->styleAlbumPopup(Landroid/widget/PopupWindow;Landroid/content/Context;)V
+
     iget-object v0, p0, Lnla;->O00000o0:LO00o0oOo;
 
     const/4 v1, 0x1

@@ -2,7 +2,7 @@
 
 ## 先读什么
 
-1. `review/` 里编号最大的轮次文件夹中的修改指示（当前是 `review/R10/R10_fold-fixes.md`，调查依据是同一文件夹的 `R10_diagnosis.md`），这是本轮任务。同一文件夹里的 `R{NN}_summary.md` 是本轮总结，`R{NN}_{日期}_debug.md` 是真机反馈或需求原文。`review/BACKLOG.md` 是用户的备忘录（标记过但不参与修改的内容），不是任务，不要按它改代码。
+1. `review/` 里编号最大的轮次文件夹中的修改指示（当前是 `review/R11/R11_fold-fixes.md`，调查依据是同一文件夹的 `R11_diagnosis.md`，Codex 的交叉核对在 `review/R11/codex/R11-xcheck_last-message.md`），这是本轮任务。同一文件夹里的 `R{NN}_summary.md` 是本轮总结，`R{NN}_{日期}_debug.md` 是真机反馈或需求原文。`review/BACKLOG.md` 是用户的备忘录（标记过但不参与修改的内容），不是任务，不要按它改代码。
 2. `CONTEXT.md`：已验证的行为和关键补丁位置，不允许回退。
 3. `docs/VERSIONING.md`：版本号、APK 命名、交付物放在哪里。
 4. 需要设计依据时再读 `docs/FOLDABLE_ADAPTATION.md`。它和修改指示冲突时，以修改指示为准。

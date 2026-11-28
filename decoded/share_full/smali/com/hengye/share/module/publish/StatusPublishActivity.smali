@@ -4278,6 +4278,8 @@
 
     invoke-super {p0, p1, p2, p3}, LoOo0OOoO;->onActivityResult(IILandroid/content/Intent;)V
 
+    invoke-static {p0, p1, p2}, Lcom/hengye/share/ui/adaptive/PublishFold;->onActivityResult(Landroid/app/Activity;II)V
+
     const/4 v0, -0x1
 
     const/16 v1, 0xb
@@ -4356,7 +4358,7 @@
 
     iget-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000o0o0:Lcom/hengye/share/ui/widget/StatusEditText;
 
-    invoke-static {p1}, LoOoo0OOo;->O00000o(Landroid/view/View;)V
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/PublishFold;->scheduleResultKeyboard(Landroid/app/Activity;Landroid/view/View;)V
 
     goto/16 :goto_1
 
@@ -4455,7 +4457,7 @@
     :goto_0
     iget-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000o0o0:Lcom/hengye/share/ui/widget/StatusEditText;
 
-    invoke-static {p1}, LoOoo0OOo;->O00000o(Landroid/view/View;)V
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/PublishFold;->scheduleResultKeyboard(Landroid/app/Activity;Landroid/view/View;)V
 
     goto/16 :goto_1
 
@@ -4502,7 +4504,7 @@
 
     iget-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000o0o0:Lcom/hengye/share/ui/widget/StatusEditText;
 
-    invoke-static {p1}, LoOoo0OOo;->O00000o(Landroid/view/View;)V
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/PublishFold;->scheduleResultKeyboard(Landroid/app/Activity;Landroid/view/View;)V
 
     goto :goto_1
 
