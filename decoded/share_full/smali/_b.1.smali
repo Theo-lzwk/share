@@ -1650,27 +1650,10 @@
 .end method
 
 .method public static O000OOo0()I
-    .locals 2
+    .locals 1
 
-    const-string v0, "navigation_position"
+    const/4 v0, 0x2
 
-    const-string v1, "2"
-
-    invoke-static {v0, v1}, LoOoOO000;->O000000o(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v0
-
-    invoke-static {v0}, Ljz;->O0000O0o(Ljava/lang/String;)I
-
-    move-result v0
-
-    const/4 v1, 0x2
-
-    if-ge v0, v1, :cond_0
-
-    return v1
-
-    :cond_0
     return v0
 .end method
 
@@ -2668,15 +2651,9 @@
 .end method
 
 .method public static O000oo0()Z
-    .locals 2
+    .locals 1
 
     const/4 v0, 0x0
-
-    const-string v1, "hide_hot_tab"
-
-    invoke-static {v0, v1}, Lo00OOO;->O000000o(ZLjava/lang/String;)Z
-
-    move-result v0
 
     return v0
 .end method
@@ -2752,15 +2729,9 @@
 .end method
 
 .method public static O000ooOo()Z
-    .locals 2
+    .locals 1
 
     const/4 v0, 0x0
-
-    const-string v1, "navigation_anim"
-
-    invoke-static {v0, v1}, Lo00OOO;->O000000o(ZLjava/lang/String;)Z
-
-    move-result v0
 
     return v0
 .end method
@@ -2797,15 +2768,9 @@
 .end method
 
 .method public static O000ooo0()Z
-    .locals 2
+    .locals 1
 
     const/4 v0, 0x1
-
-    const-string v1, "navigation_hide_on_scroll"
-
-    invoke-static {v0, v1}, Lo00OOO;->O000000o(ZLjava/lang/String;)Z
-
-    move-result v0
 
     return v0
 .end method
@@ -3305,7 +3270,7 @@
 .end method
 
 .method public static O00O0oOO()Z
-    .locals 3
+    .locals 2
 
     sget-object v0, LRy;->O000o0:LRy;
 
@@ -3313,25 +3278,16 @@
 
     const v1, 0x7f130180
 
-    const/4 v2, 0x1
-
     if-eq v0, v1, :cond_0
 
-    const-string v0, "show_status_card"
+    const/4 v0, 0x1
 
-    invoke-static {v2, v0}, Lo00OOO;->O000000o(ZLjava/lang/String;)Z
-
-    move-result v0
-
-    if-eqz v0, :cond_0
-
-    goto :goto_0
+    return v0
 
     :cond_0
-    const/4 v2, 0x0
+    const/4 v0, 0x0
 
-    :goto_0
-    return v2
+    return v0
 .end method
 
 .method public static O00O0oOo()Z
@@ -3363,15 +3319,9 @@
 .end method
 
 .method public static O00O0oo0()Z
-    .locals 2
+    .locals 1
 
     const/4 v0, 0x0
-
-    const-string v1, "show_status_card_divider"
-
-    invoke-static {v0, v1}, Lo00OOO;->O000000o(ZLjava/lang/String;)Z
-
-    move-result v0
 
     return v0
 .end method
@@ -3522,15 +3472,9 @@
 .end method
 
 .method public static O00OOo0()Z
-    .locals 2
+    .locals 1
 
     const/4 v0, 0x0
-
-    const-string v1, "show_status_space"
-
-    invoke-static {v0, v1}, Lo00OOO;->O000000o(ZLjava/lang/String;)Z
-
-    move-result v0
 
     return v0
 .end method

@@ -1088,35 +1088,10 @@
     goto :goto_7
 
     :cond_e
-    invoke-static {}, LoOoOO000;->O0000oo0()Z
-
-    move-result p1
+    const/4 p1, 0x0
 
     iput-boolean p1, p0, LoOoOooO;->O0000ooO:Z
 
-    iget-boolean p1, p0, LoOoOooO;->O0000ooO:Z
-
-    if-eqz p1, :cond_f
-
-    iget p1, p0, LoOoOooO;->O0000o0o:I
-
-    iput p1, p0, LoOoOooO;->O0000oOO:I
-
-    iget p1, p0, LoOoOooO;->O00oOooO:I
-
-    iput p1, p0, LoOoOooO;->O0000oo0:I
-
-    iget p1, p0, LoOoOooO;->O0000oo0:I
-
-    invoke-static {p1, v0}, Lo0o0OoO;->O000000o(IF)I
-
-    move-result p1
-
-    iput p1, p0, LoOoOooO;->O0000oo:I
-
-    goto :goto_7
-
-    :cond_f
     const-string p1, "#FFFFFF"
 
     invoke-static {p1}, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
@@ -1332,6 +1307,13 @@
     invoke-static {v0, v3}, Lcom/hengye/share/ui/adaptive/BarColors;->tabPalette(II)V
     iget v0, p0, LoOoOooO;->O0000o:I
     invoke-static {v0}, Lcom/hengye/share/ui/adaptive/BarColors;->accent(I)V
+    invoke-static {}, LoOoOO000;->O0000oo0()Z
+    move-result v0
+    invoke-virtual {p0}, LoOoOooO;->O0000o0o()Z
+    move-result v1
+    iget v2, p0, LoOoOooO;->O0000o0o:I
+    iget p1, p0, LoOoOooO;->O0000oo0:I
+    invoke-static {v0, v1, v2, p1}, Lcom/hengye/share/ui/adaptive/BarColors;->titleTheme(ZZII)V
     iget v0, p0, LoOoOooO;->O00000oo:I
     iget v1, p0, LoOoOooO;->O000O0OO:I
     iget v2, p0, LoOoOooO;->O000OOo:I

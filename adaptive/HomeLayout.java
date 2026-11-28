@@ -2,8 +2,12 @@ package com.hengye.share.ui.adaptive;
 
 import android.app.Activity;
 import android.content.*;
+import android.content.res.ColorStateList;
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.OvalShape;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.view.*;
@@ -20,6 +24,24 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
     public static final int RAIL_AVATAR_BOTTOM_MARGIN_DP = 16;
     public static final int RAIL_AVATAR_GAP_DP = 8;
     public static final int RAIL_ITEMS_HEIGHT_DP = 4 * 48 + 3 * 16;
+    public static final int RAIL_ACTION_SIZE_DP = 48;
+    public static final int RAIL_ACTION_ICON_DP = 22;
+    public static final int RAIL_ACTION_GAP_DP = 8;
+    public static final int RAIL_BOTTOM_GROUP_HEIGHT_DP =
+            RAIL_ACTION_SIZE_DP * 2 + RAIL_ACTION_GAP_DP * 2 + RAIL_AVATAR_HEIGHT_DP;
+
+    public static final class RailBottomLayout {
+        public final int settingsTop, nightTop, avatarTop, gap;
+        public final boolean actionsInScroll;
+
+        private RailBottomLayout(int settingsTop, int nightTop, int avatarTop, int gap, boolean actionsInScroll) {
+            this.settingsTop = settingsTop;
+            this.nightTop = nightTop;
+            this.avatarTop = avatarTop;
+            this.gap = gap;
+            this.actionsInScroll = actionsInScroll;
+        }
+    }
 
     public static int railItemsBottom(int railHeight, int scrollPadTop, int scrollPadBottom, int itemsHeight) {
         int viewport = railHeight - scrollPadTop - scrollPadBottom;
@@ -50,12 +72,45 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
                 RAIL_AVATAR_HEIGHT_DP, RAIL_AVATAR_BOTTOM_MARGIN_DP, RAIL_AVATAR_GAP_DP);
     }
 
+    public static RailBottomLayout railBottomLayout(int railHeight, int topInset, int bottomInset,
+            int itemsBottom, int actionSize, int actionGap,
+            int avatarHeight, int bottomMargin, int minGap) {
+        int avatarTop = railAvatarTop(railHeight, topInset, bottomInset, itemsBottom,
+                avatarHeight, bottomMargin, minGap);
+        int available = avatarTop - itemsBottom;
+        int actionsHeight = actionSize * 2;
+        if (avatarTop >= itemsBottom + minGap && available >= actionsHeight + actionGap * 2 + minGap) {
+            int nightTop = avatarTop - actionGap - actionSize;
+            int settingsTop = nightTop - actionGap - actionSize;
+            return new RailBottomLayout(settingsTop, nightTop, avatarTop, actionGap, false);
+        }
+        if (avatarTop >= itemsBottom + minGap && available >= actionsHeight) {
+            int gap = Math.min(actionGap, (available - actionsHeight) / 3);
+            int nightTop = avatarTop - gap - actionSize;
+            int settingsTop = nightTop - gap - actionSize;
+            return new RailBottomLayout(settingsTop, nightTop, avatarTop, gap, false);
+        }
+        return new RailBottomLayout(-1, -1, avatarTop, actionGap, true);
+    }
+
+    public static RailBottomLayout railBottomLayout(int railHeight, int topInset, int bottomInset) {
+        int itemsBottom = railItemsBottom(railHeight,
+                topInset + RAIL_AVATAR_GAP_DP,
+                bottomInset + RAIL_AVATAR_GAP_DP,
+                RAIL_ITEMS_HEIGHT_DP);
+        return railBottomLayout(railHeight, topInset, bottomInset, itemsBottom,
+                RAIL_ACTION_SIZE_DP, RAIL_ACTION_GAP_DP,
+                RAIL_AVATAR_HEIGHT_DP, RAIL_AVATAR_BOTTOM_MARGIN_DP, RAIL_AVATAR_GAP_DP);
+    }
+
     private LinearLayout bar, rail;
     private NavigationRow row;
     private CapsuleShadow shadow;
     private ScrollView railScroll;
     private View content, feed, status, panel, divider;
     private ImageButton fab;
+    private RailActionButton railSettings, railNight;
+    private boolean actionsInScroll;
     ImageButton railAvatar;
     private View toolbar, appBar;
     private DrawerStyle drawerStyle;
@@ -125,6 +180,14 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
         }
         divider = new View(getContext());
         addView(divider,new LayoutParams(Math.max(1,Math.round(.5f*getResources().getDisplayMetrics().density)),-1));
+        railSettings = new RailActionButton(getContext(), RailActionButton.KIND_SETTINGS, "设置");
+        tabs.installTooltip(railSettings);
+        railSettings.setOnClickListener(v -> tabs.openSettings());
+        addView(railSettings,new LayoutParams(dp(RAIL_ACTION_SIZE_DP),dp(RAIL_ACTION_SIZE_DP)));
+        railNight = new RailActionButton(getContext(), RailActionButton.KIND_NIGHT, "夜间模式");
+        tabs.installTooltip(railNight);
+        railNight.setOnClickListener(v -> tabs.toggleNightMode());
+        addView(railNight,new LayoutParams(dp(RAIL_ACTION_SIZE_DP),dp(RAIL_ACTION_SIZE_DP)));
         railAvatar = new ImageButton(getContext());
         railAvatar.setBackgroundColor(Color.TRANSPARENT);
         railAvatar.setPadding(0,0,0,0);
@@ -282,6 +345,30 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
         avatar.leftMargin = start + dp(12);
         avatar.topMargin = wide ? railAvatarTop(railHeight, inset, bottom, itemsBottom,
                 dp(RAIL_AVATAR_HEIGHT_DP), dp(RAIL_AVATAR_BOTTOM_MARGIN_DP), dp(RAIL_AVATAR_GAP_DP)) : inset;
+        RailBottomLayout bottomLayout = railBottomLayout(railHeight, inset, bottom, itemsBottom,
+                dp(RAIL_ACTION_SIZE_DP), dp(RAIL_ACTION_GAP_DP),
+                dp(RAIL_AVATAR_HEIGHT_DP), dp(RAIL_AVATAR_BOTTOM_MARGIN_DP), dp(RAIL_AVATAR_GAP_DP));
+        boolean moveToScroll = wide && bottomLayout.actionsInScroll;
+        if (moveToScroll != actionsInScroll) {
+            reparentRailActions(moveToScroll);
+            actionsInScroll = moveToScroll;
+        }
+        railSettings.setVisibility(wide ? VISIBLE : GONE);
+        railNight.setVisibility(wide ? VISIBLE : GONE);
+        if (wide) {
+            if (!actionsInScroll) {
+                LayoutParams sp = (LayoutParams)railSettings.getLayoutParams();
+                sp.leftMargin = start + dp(12);
+                sp.topMargin = bottomLayout.settingsTop;
+                LayoutParams np = (LayoutParams)railNight.getLayoutParams();
+                np.leftMargin = start + dp(12);
+                np.topMargin = bottomLayout.nightTop;
+            } else if (bottomLayout.avatarTop > inset) {
+                scrollPadBottom = Math.max(scrollPadBottom, railHeight - bottomLayout.avatarTop + dp(RAIL_AVATAR_GAP_DP));
+            } else {
+                scrollPadTop = Math.max(scrollPadTop, inset + dp(RAIL_AVATAR_HEIGHT_DP + RAIL_AVATAR_GAP_DP));
+            }
+        }
         status.getLayoutParams().height = inset + (toolbar.getVisibility() == GONE ? 0 : dp(56));
         ((LayoutParams)railScroll.getLayoutParams()).leftMargin = start;
         ((LayoutParams)divider.getLayoutParams()).leftMargin = reserved-divider.getLayoutParams().width;
@@ -336,7 +423,7 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
             post(startTracking);
         }
         int surface = tabs.surfaceColor(), accent = tabs.accentColor();
-        boolean dark = Color.red(surface)*299+Color.green(surface)*587+Color.blue(surface)*114 < 128000;
+        boolean dark = isDarkSurface(surface);
         int current = tabs.getCurrentTabPosition();
         shadow.follow(bar,!wide && capsule,dark);
         row.select(current,capsule,dark);
@@ -345,6 +432,9 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
             railItems[i].update(i==current,false,dark,accent,unread);
             if (i<3) bottomItems[i].update(i==current,capsule,dark,accent,unread);
         }
+        boolean night = tabs.isNightMode();
+        railSettings.update(dark, false);
+        railNight.update(dark, night);
         if (lastSurface != surface || lastStatusHeight < 0) {
             lastSurface = surface;
             railScroll.setBackgroundColor(surface);
@@ -383,10 +473,7 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
         status.setTranslationY(-hidden);
         barClip.set(0,hidden,appBar.getWidth(),appBar.getHeight());
         appBar.setClipBounds(barClip);
-        GlassCapsule.apply(status,dark);
-        GlassCapsule headerGlass = (GlassCapsule)status.getBackground();
-        headerGlass.configureTop(status,glass && !degraded,surface);
-        headerGlass.capture(feed,status,getDrawingTime());
+        updateTopBarGlass(status, feed, glass && !degraded, surface, dark, getDrawingTime());
         if (!wide) {
             GlassCapsule.apply(bar,dark);
             GlassCapsule background = (GlassCapsule)bar.getBackground();
@@ -395,7 +482,18 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
         }
         return true;
     }
-    private static void clearToolbarSurface(View v) {
+    static boolean isDarkSurface(int surface) {
+        return Color.red(surface)*299+Color.green(surface)*587+Color.blue(surface)*114 < 128000;
+    }
+    static void updateTopBarGlass(View backdrop, View source, boolean blurEnabled, int surface, boolean dark, long frameTime) {
+        if (backdrop == null) return;
+        GlassCapsule.apply(backdrop, dark);
+        GlassCapsule headerGlass = (GlassCapsule)backdrop.getBackground();
+        headerGlass.configureTop(backdrop, blurEnabled, surface);
+        if (source != null) headerGlass.capture(source, backdrop, frameTime);
+    }
+    static void clearToolbarSurface(View v) {
+        if (v == null) return;
         if (v.getStateListAnimator() != null) v.setStateListAnimator(null);
         if (v.getElevation() != 0) v.setElevation(0);
         if (v.getBackground() != null) v.setBackground(null);
@@ -411,6 +509,135 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
         }
         return super.dispatchTouchEvent(event);
     }
+    private void reparentRailActions(boolean inScroll) {
+        if (railSettings.getParent() instanceof ViewGroup) ((ViewGroup)railSettings.getParent()).removeView(railSettings);
+        if (railNight.getParent() instanceof ViewGroup) ((ViewGroup)railNight.getParent()).removeView(railNight);
+        int size = dp(RAIL_ACTION_SIZE_DP);
+        if (inScroll) {
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(size, size);
+            sp.topMargin = dp(16);
+            rail.addView(railSettings, sp);
+            LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(size, size);
+            np.topMargin = dp(RAIL_ACTION_GAP_DP);
+            rail.addView(railNight, np);
+        } else {
+            int insertAt = indexOfChild(railAvatar);
+            if (insertAt < 0) insertAt = getChildCount();
+            addView(railSettings, insertAt, new LayoutParams(size, size));
+            addView(railNight, insertAt + 1, new LayoutParams(size, size));
+        }
+    }
+
+    private static final class RailActionButton extends View {
+        static final int KIND_SETTINGS = 0;
+        static final int KIND_NIGHT = 1;
+
+        private final int kind;
+        private final float density;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final RectF oval = new RectF();
+        private boolean dark, night, initialized;
+        private int pathWidth = -1, pathHeight = -1;
+        private boolean pathNight;
+
+        RailActionButton(Context c, int kind, String description) {
+            super(c);
+            this.kind = kind;
+            this.density = getResources().getDisplayMetrics().density;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            setClickable(true);
+            setFocusable(true);
+            setContentDescription(description);
+        }
+
+        void update(boolean dark, boolean night) {
+            if (initialized && this.dark == dark && this.night == night) return;
+            boolean rippleChanged = !initialized || this.dark != dark;
+            initialized = true;
+            this.dark = dark;
+            this.night = night;
+            paint.setColor(dark ? Color.WHITE : Color.BLACK);
+            if (rippleChanged) {
+                ShapeDrawable mask = new ShapeDrawable(new OvalShape());
+                setBackground(new RippleDrawable(
+                        ColorStateList.valueOf(dark ? 0x33ffffff : 0x1f000000), null, mask));
+            }
+            invalidate();
+        }
+
+        private void rebuildPath(int w, int h) {
+            pathWidth = w;
+            pathHeight = h;
+            pathNight = night;
+            path.reset();
+            float iconPx = RAIL_ACTION_ICON_DP * density;
+            float scale = iconPx / 24f;
+            float cx = w / 2f;
+            float cy = h / 2f;
+            paint.setStrokeWidth(1.85f * scale);
+            if (kind == KIND_SETTINGS) {
+                float rOuter = 9.4f * scale;
+                float rInner = 6.8f * scale;
+                for (int k = 0; k < 6; k++) {
+                    double base = Math.toRadians(k * 60.0 - 90.0);
+                    double a0 = base - Math.toRadians(18.0);
+                    double a1 = base - Math.toRadians(9.0);
+                    double a2 = base + Math.toRadians(9.0);
+                    double a3 = base + Math.toRadians(18.0);
+                    double aMid = base + Math.toRadians(30.0);
+                    float x0 = cx + (float)(rInner * Math.cos(a0));
+                    float y0 = cy + (float)(rInner * Math.sin(a0));
+                    if (k == 0) path.moveTo(x0, y0);
+                    else path.lineTo(x0, y0);
+                    path.lineTo(cx + (float)(rOuter * Math.cos(a1)), cy + (float)(rOuter * Math.sin(a1)));
+                    path.lineTo(cx + (float)(rOuter * Math.cos(a2)), cy + (float)(rOuter * Math.sin(a2)));
+                    path.lineTo(cx + (float)(rInner * Math.cos(a3)), cy + (float)(rInner * Math.sin(a3)));
+                    path.lineTo(cx + (float)(rInner * Math.cos(aMid)), cy + (float)(rInner * Math.sin(aMid)));
+                }
+                path.close();
+                path.addCircle(cx, cy, 3.0f * scale, Path.Direction.CW);
+            } else if (!night) {
+                // Crescent moon in day mode (tap to enter night mode).
+                float r1 = 8.0f * scale;
+                float dx = 4.5f * scale;
+                float dy = -3.5f * scale;
+                float r2 = 6.2f * scale;
+                double d = Math.hypot(dx, dy);
+                double theta = Math.toDegrees(Math.atan2(dy, dx));
+                double a1 = Math.toDegrees(Math.acos((r1 * r1 + d * d - r2 * r2) / (2.0 * r1 * d)));
+                double a2 = Math.toDegrees(Math.acos((r2 * r2 + d * d - r1 * r1) / (2.0 * r2 * d)));
+                oval.set(cx - r1, cy - r1, cx + r1, cy + r1);
+                path.arcTo(oval, (float)(theta + a1), (float)(360.0 - 2.0 * a1), true);
+                oval.set(cx + dx - r2, cy + dy - r2, cx + dx + r2, cy + dy + r2);
+                path.arcTo(oval, (float)(theta + 180.0 + a2), (float)(-2.0 * a2), false);
+                path.close();
+            } else {
+                // Sun in night mode (tap to return to day mode).
+                path.addCircle(cx, cy, 4.2f * scale, Path.Direction.CW);
+                float rStart = 7.0f * scale;
+                float rEnd = 9.3f * scale;
+                for (int k = 0; k < 8; k++) {
+                    double rad = Math.toRadians(k * 45.0);
+                    float cos = (float)Math.cos(rad);
+                    float sin = (float)Math.sin(rad);
+                    path.moveTo(cx + rStart * cos, cy + rStart * sin);
+                    path.lineTo(cx + rEnd * cos, cy + rEnd * sin);
+                }
+            }
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            if (!initialized || getWidth() <= 0 || getHeight() <= 0) return;
+            if (pathWidth != getWidth() || pathHeight != getHeight() || pathNight != night) {
+                rebuildPath(getWidth(), getHeight());
+            }
+            c.drawPath(path, paint);
+        }
+    }
+
     private static final class BlurMonitor implements Window.OnFrameMetricsAvailableListener {
         final Window window;
         final HomeLayout home;

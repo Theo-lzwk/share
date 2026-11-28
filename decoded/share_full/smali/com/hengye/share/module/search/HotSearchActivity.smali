@@ -425,6 +425,8 @@
 
     invoke-direct {p0}, Lcom/hengye/share/module/search/HotSearchActivity;->applyTransparentNavigationBar()V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/HotSearchLayout;->install(Landroid/app/Activity;)V
+
     return-void
 .end method
 
@@ -434,6 +436,8 @@
     invoke-super {p0, p1}, LooO00000;->onConfigurationChanged(Landroid/content/res/Configuration;)V
 
     invoke-direct {p0}, Lcom/hengye/share/module/search/HotSearchActivity;->applyTransparentNavigationBar()V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/HotSearchLayout;->onConfigurationChanged(Landroid/app/Activity;)V
 
     return-void
 .end method

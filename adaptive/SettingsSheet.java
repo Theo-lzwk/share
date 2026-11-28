@@ -199,6 +199,17 @@ public final class SettingsSheet implements BarColors.Target {
         return false;
     }
 
+    public static int dialogCornerPx(boolean sheetActive, int defaultPx, float density) {
+        return sheetActive ? Math.round(CORNER_RADIUS_DP * density) : defaultPx;
+    }
+
+    public static int dialogCornerPx(Context context, int defaultPx) {
+        if (context == null) return defaultPx;
+        Activity activity = AdaptiveWindow.owner(context);
+        if (activity == null || !isSheetActive(activity)) return defaultPx;
+        return dialogCornerPx(true, defaultPx, activity.getResources().getDisplayMetrics().density);
+    }
+
     public static boolean isTwoPane(Activity activity) {
         if (activity == null) return false;
         SettingsSheet sheet = INSTANCES.get(activity);

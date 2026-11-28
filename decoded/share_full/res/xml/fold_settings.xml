@@ -2,6 +2,6 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
     <Preference android:title="分栏比例" android:key="fold_split_mode" />
     <Preference android:title="底栏样式" android:key="nav_style" />
-    <Preference android:title="玻璃效果" android:key="glass_effect" />
-    <Preference android:title="播放器磨砂效果" android:key="player_glass_effect" />
+    <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="玻璃效果" android:key="glass_effect" android:defaultValue="true" />
+    <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="播放器磨砂效果" android:key="player_glass_effect" android:defaultValue="true" />
 </PreferenceScreen>

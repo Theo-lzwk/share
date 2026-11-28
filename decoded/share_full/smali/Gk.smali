@@ -17,14 +17,14 @@
 
 
 # instance fields
-.field public final synthetic O000000o:Lcom/hengye/appbase/ui/widget/theme/widget/CustomThemeCheckBox;
+.field public final synthetic O000000o:Landroidx/appcompat/widget/SwitchCompat;
 
 
 # direct methods
-.method public constructor <init>(LKk;Lcom/hengye/appbase/ui/widget/theme/widget/CustomThemeCheckBox;)V
+.method public constructor <init>(LKk;Landroidx/appcompat/widget/SwitchCompat;)V
     .locals 0
 
-    iput-object p2, p0, LGk;->O000000o:Lcom/hengye/appbase/ui/widget/theme/widget/CustomThemeCheckBox;
+    iput-object p2, p0, LGk;->O000000o:Landroidx/appcompat/widget/SwitchCompat;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -36,9 +36,9 @@
 .method public onClick(Landroid/view/View;)V
     .locals 0
 
-    iget-object p1, p0, LGk;->O000000o:Lcom/hengye/appbase/ui/widget/theme/widget/CustomThemeCheckBox;
+    iget-object p1, p0, LGk;->O000000o:Landroidx/appcompat/widget/SwitchCompat;
 
-    invoke-virtual {p1}, Landroid/widget/CheckBox;->toggle()V
+    invoke-virtual {p1}, Landroid/widget/CompoundButton;->toggle()V
 
     return-void
 .end method

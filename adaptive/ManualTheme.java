@@ -8,6 +8,19 @@ import android.widget.Toast;
 
 public final class ManualTheme {
     private static final String FOLLOW_SYSTEM = "auto_night_mode_follow_system";
+    public static final String DEFAULT_THEME = "elegant_purple";
+
+    public static boolean isRemovedTheme(String key) {
+        return "white".equals(key) || "white_blue".equals(key) || "custom".equals(key);
+    }
+
+    public static String migrateTheme(String key) {
+        return isRemovedTheme(key) ? DEFAULT_THEME : key;
+    }
+
+    public static int resolveCustomAccent(String themeKey, int storedColor) {
+        return 0;
+    }
 
     public static boolean shouldDisable(boolean followsSystem, boolean manualModeChange) {
         return followsSystem && manualModeChange;

@@ -8,6 +8,6 @@
     </com.hengye.appbase.ui.widget.theme.preference.CustomPreferenceCategory>
     <com.hengye.appbase.ui.widget.theme.preference.CustomPreferenceCategory android:title="@string/axs" android:key="vibration_group">
         <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="@string/axv" android:key="vibration_on" android:defaultValue="true" />
-        <com.hengye.appbase.ui.widget.theme.preference.CustomCheckBoxPreference android:title="@string/axt" android:key="vibration_feedback" android:summary="@string/axu" android:defaultValue="true" />
+        <com.hengye.appbase.ui.widget.theme.preference.CustomSwitchPreference android:title="@string/axt" android:key="vibration_feedback" android:summary="@string/axu" android:defaultValue="true" />
     </com.hengye.appbase.ui.widget.theme.preference.CustomPreferenceCategory>
 </PreferenceScreen>

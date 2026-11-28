@@ -461,6 +461,59 @@
 
     invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O000000o(Landroidx/preference/Preference$O00000o0;)V
 
+    const/4 p2, 0x0
+
+    const-string p1, "navigation_position"
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_hide_nav_pos
+
+    invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_hide_nav_pos
+    iget-object p1, p0, Lgc;->O000o00o:Landroidx/preference/Preference;
+
+    if-eqz p1, :cond_hide_nav_scroll
+
+    invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_hide_nav_scroll
+    const-string p1, "flat_status_bar"
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_hide_flat_sb
+
+    invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_hide_flat_sb
+    const-string p1, "navigation_theme_color"
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_hide_nav_color
+
+    invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_hide_nav_color
+    const-string p1, "hide_hot_tab"
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_hide_hot_tab
+
+    invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_hide_hot_tab
     return-void
 .end method
 

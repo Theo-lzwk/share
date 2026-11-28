@@ -611,7 +611,13 @@
 
     invoke-virtual {v2, v3}, LoO0OOOO0;->O00000Oo(F)V
 
-    sget v3, LooOOOo0O;->O000000o:I
+    iget-object v3, v1, LoOoOo000$O000000o;->O000000o:Landroid/content/Context;
+
+    sget v4, LooOOOo0O;->O000000o:I
+
+    invoke-static {v3, v4}, Lcom/hengye/share/ui/adaptive/SettingsSheet;->dialogCornerPx(Landroid/content/Context;I)I
+
+    move-result v3
 
     int-to-float v3, v3
 

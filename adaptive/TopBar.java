@@ -68,7 +68,38 @@ public final class TopBar {
             private Drawable previous;
             private int previousInk;
             private ImageButton active;
+            private int previousTitleColor;
+            private boolean titleColorApplied;
+            private Drawable previousTitleArrow;
+            private final BarColors.Target paletteTarget = new BarColors.Target() {
+                @Override public void refreshBarPalette() {
+                    syncTitleColor();
+                }
+            };
+            {
+                BarColors.watch(paletteTarget);
+            }
+            private void syncTitleColor() {
+                if (title == null) return;
+                boolean activeTheme = BarColors.isTitleThemeActive();
+                if (!activeTheme && !titleColorApplied) return;
+                int base = BarColors.toolbarInk();
+                if (base == 0) base = title.getCurrentTextColor();
+                int target = BarColors.titleColor(base);
+                Drawable[] compounds = title.getCompoundDrawablesRelative();
+                Drawable arrow = compounds != null && compounds.length > 2 ? compounds[2] : null;
+                if (!titleColorApplied || previousTitleColor != target || previousTitleArrow != arrow) {
+                    title.setTextColor(target);
+                    if (arrow != null) {
+                        arrow.mutate().setTint(target);
+                    }
+                    previousTitleColor = target;
+                    previousTitleArrow = arrow;
+                    titleColorApplied = activeTheme;
+                }
+            }
             public boolean onPreDraw() {
+                syncTitleColor();
                 Drawable src = avatar == null ? null : unwrapAvatar(avatar.getDrawable());
                 if (isPlaceholder(src, placeholders)) src = null;
                 if (drawer == null) {

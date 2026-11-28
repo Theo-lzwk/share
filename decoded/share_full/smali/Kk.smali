@@ -572,34 +572,6 @@
 
     invoke-interface {v0, v1}, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
-    new-instance v1, LAk;
-
-    invoke-static {}, LoOoOO000;->O00000o0()I
-
-    move-result v3
-
-    const-string v4, "custom"
-
-    const-string v5, "\u81ea\u5b9a\u4e49"
-
-    invoke-direct {v1, v4, v3, v5}, LAk;-><init>(Ljava/lang/String;ILjava/lang/String;)V
-
-    iput-object v1, p0, LKk;->O000o:LAk;
-
-    iget-object v1, p0, LKk;->O000o:LAk;
-
-    iput-boolean v2, v1, LAk;->O00000oo:Z
-
-    invoke-static {}, LoOoOO000;->O00000Oo()I
-
-    move-result v3
-
-    iput v3, v1, LAk;->O00000o0:I
-
-    iget-object v1, p0, LKk;->O000o:LAk;
-
-    invoke-interface {v0, v1}, Ljava/util/List;->add(Ljava/lang/Object;)Z
-
     const v1, 0x7f0601f6
 
     const-string v3, "elegant_purple"
@@ -659,28 +631,6 @@
     iput-boolean v2, v3, LAk;->O0000O0o:Z
 
     invoke-interface {v0, v3}, Ljava/util/List;->add(Ljava/lang/Object;)Z
-
-    const v3, 0x7f060225
-
-    const-string v4, "white"
-
-    const-string v5, "\u4eca\u591c\u767d"
-
-    invoke-virtual {p0, v4, v3, v5}, LKk;->O000000o(Ljava/lang/String;ILjava/lang/String;)LAk;
-
-    move-result-object v4
-
-    iput-boolean v2, v4, LAk;->O0000OOo:Z
-
-    const v5, 0x7f06021e
-
-    invoke-static {v5}, Lo0o0OoO;->O00000o(I)I
-
-    move-result v5
-
-    iput v5, v4, LAk;->O00000o0:I
-
-    invoke-interface {v0, v4}, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
     const v4, 0x7f060201
 
@@ -836,26 +786,6 @@
 
     invoke-interface {v0, v1}, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
-    const-string v1, "white_blue"
-
-    const-string v4, "\u5fae\u535a\u84dd"
-
-    invoke-virtual {p0, v1, v3, v4}, LKk;->O000000o(Ljava/lang/String;ILjava/lang/String;)LAk;
-
-    move-result-object v1
-
-    iput-boolean v2, v1, LAk;->O0000OOo:Z
-
-    const v3, 0x7f060220
-
-    invoke-static {v3}, Lo0o0OoO;->O00000o(I)I
-
-    move-result v3
-
-    iput v3, v1, LAk;->O00000o0:I
-
-    invoke-interface {v0, v1}, Ljava/util/List;->add(Ljava/lang/Object;)Z
-
     invoke-direct {p1, p2, v0}, LCk;-><init>(Landroid/content/Context;Ljava/util/List;)V
 
     iput-object p1, p0, LKk;->O000o0o:LCk;
@@ -960,17 +890,21 @@
 
     if-eqz p2, :cond_0
 
-    new-instance p1, Lcom/hengye/appbase/ui/widget/theme/widget/CustomThemeCheckBox;
+    new-instance p1, Landroidx/appcompat/widget/SwitchCompat;
 
     invoke-virtual {p0}, LoOo00;->O000OoOo()Landroid/content/Context;
 
     move-result-object p2
 
-    invoke-direct {p1, p2}, Lcom/hengye/appbase/ui/widget/theme/widget/CustomThemeCheckBox;-><init>(Landroid/content/Context;)V
+    invoke-direct {p1, p2}, Landroidx/appcompat/widget/SwitchCompat;-><init>(Landroid/content/Context;)V
 
-    invoke-virtual {p1, v1}, Landroid/widget/CheckBox;->setClickable(Z)V
+    const/4 p2, 0x0
 
-    invoke-virtual {p1, v1}, Landroid/widget/CheckBox;->setEnabled(Z)V
+    invoke-virtual {p1, p2}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+
+    invoke-virtual {p1, v1}, Landroid/view/View;->setClickable(Z)V
+
+    invoke-virtual {p1, v1}, Landroid/view/View;->setFocusable(Z)V
 
     new-instance p2, Landroid/view/ViewGroup$LayoutParams;
 
@@ -978,13 +912,15 @@
 
     invoke-virtual {v0, p1, p2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    invoke-virtual {p1, p3}, Landroid/widget/CheckBox;->setChecked(Z)V
+    invoke-virtual {p1, p3}, Landroidx/appcompat/widget/SwitchCompat;->setChecked(Z)V
 
-    invoke-virtual {p1, p6}, Landroid/widget/CheckBox;->setOnCheckedChangeListener(Landroid/widget/CompoundButton$OnCheckedChangeListener;)V
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/BarColors;->tintSwitch(Landroid/view/View;)V
+
+    invoke-virtual {p1, p6}, Landroid/widget/CompoundButton;->setOnCheckedChangeListener(Landroid/widget/CompoundButton$OnCheckedChangeListener;)V
 
     new-instance p2, LGk;
 
-    invoke-direct {p2, p0, p1}, LGk;-><init>(LKk;Lcom/hengye/appbase/ui/widget/theme/widget/CustomThemeCheckBox;)V
+    invoke-direct {p2, p0, p1}, LGk;-><init>(LKk;Landroidx/appcompat/widget/SwitchCompat;)V
 
     invoke-virtual {v0, p2}, Landroid/widget/LinearLayout;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
@@ -1228,27 +1164,13 @@
 
     move-result v3
 
+    const/4 v4, 0x1
+
     new-instance v6, LEk;
 
     invoke-direct {v6, p0}, LEk;-><init>(LKk;)V
 
     const-string v1, "\u666e\u901a\u4e3b\u9898\u6807\u9898\u680f\u989c\u8272\u8ddf\u968f\u4e3b\u9898"
-
-    invoke-virtual/range {v0 .. v6}, LKk;->O000000o(Ljava/lang/String;ZZZLandroid/view/View$OnClickListener;Landroid/widget/CompoundButton$OnCheckedChangeListener;)V
-
-    const/4 v2, 0x0
-
-    const/4 v3, 0x0
-
-    const/4 v4, 0x1
-
-    new-instance v5, LFk;
-
-    invoke-direct {v5, p0}, LFk;-><init>(LKk;)V
-
-    const/4 v6, 0x0
-
-    const-string v1, "\u591c\u95f4\u4e3b\u9898\u8be6\u7ec6\u8bbe\u7f6e"
 
     invoke-virtual/range {v0 .. v6}, LKk;->O000000o(Ljava/lang/String;ZZZLandroid/view/View$OnClickListener;Landroid/widget/CompoundButton$OnCheckedChangeListener;)V
 

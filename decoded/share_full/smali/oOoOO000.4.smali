@@ -658,8 +658,17 @@
 
     invoke-static {v0, v1}, LoOoOO000;->O000000o(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
+    move-result-object v1
+
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/ManualTheme;->migrateTheme(Ljava/lang/String;)Ljava/lang/String;
+
     move-result-object v0
 
+    if-eq v0, v1, :cond_0
+
+    invoke-static {v0}, LoOoOO000;->O00000oo(Ljava/lang/String;)V
+
+    :cond_0
     return-object v0
 .end method
 
@@ -1179,13 +1188,13 @@
 .end method
 
 .method public static O00000o0(Ljava/lang/String;)I
-    .locals 1
+    .locals 2
 
     const-string v0, "theme_custom_accent_night_color"
 
     invoke-static {v0, p0}, Lo00OOO;->O000000o(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
-    move-result-object p0
+    move-result-object v1
 
     const/4 v0, 0x0
 
@@ -1193,15 +1202,19 @@
 
     move-result-object v0
 
-    invoke-static {p0, v0}, LoOoOO000;->O000000o(Ljava/lang/String;Ljava/lang/Integer;)Ljava/lang/Integer;
+    invoke-static {v1, v0}, LoOoOO000;->O000000o(Ljava/lang/String;Ljava/lang/Integer;)Ljava/lang/Integer;
 
-    move-result-object p0
+    move-result-object v0
 
-    invoke-virtual {p0}, Ljava/lang/Integer;->intValue()I
+    invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
 
-    move-result p0
+    move-result v0
 
-    return p0
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/ManualTheme;->resolveCustomAccent(Ljava/lang/String;I)I
+
+    move-result v0
+
+    return v0
 .end method
 
 .method public static O00000o0(I)V
@@ -1219,14 +1232,23 @@
 .end method
 
 .method public static O00000oO()Ljava/lang/String;
-    .locals 1
+    .locals 2
 
     const-string v0, "last_theme_app"
 
     invoke-static {v0}, LoOoOO000;->O00000o(Ljava/lang/String;)Ljava/lang/String;
 
+    move-result-object v1
+
+    invoke-static {v1}, Lcom/hengye/share/ui/adaptive/ManualTheme;->migrateTheme(Ljava/lang/String;)Ljava/lang/String;
+
     move-result-object v0
 
+    if-eq v0, v1, :cond_0
+
+    invoke-static {v0}, LoOoOO000;->O0000O0o(Ljava/lang/String;)V
+
+    :cond_0
     return-object v0
 .end method
 
@@ -1857,29 +1879,17 @@
 .end method
 
 .method public static O0000oO()Z
-    .locals 2
+    .locals 1
 
     const/4 v0, 0x1
-
-    const-string v1, "navigation_theme_color"
-
-    invoke-static {v0, v1}, Lo00OOO;->O000000o(ZLjava/lang/String;)Z
-
-    move-result v0
 
     return v0
 .end method
 
 .method public static O0000oO0()Z
-    .locals 2
+    .locals 1
 
     const/4 v0, 0x1
-
-    const-string v1, "flat_status_bar"
-
-    invoke-static {v0, v1}, Lo00OOO;->O000000o(ZLjava/lang/String;)Z
-
-    move-result v0
 
     return v0
 .end method

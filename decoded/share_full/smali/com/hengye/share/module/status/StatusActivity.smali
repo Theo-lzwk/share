@@ -7345,3 +7345,32 @@
     :done
     return v0
 .end method
+
+.method public openSettingsFromRail()V
+    .locals 1
+
+    const-class v0, Lcom/hengye/share/module/setting/SettingActivity;
+
+    invoke-virtual {p0, v0}, LoOo0OOoO;->O000000o(Ljava/lang/Class;)V
+
+    return-void
+.end method
+
+.method public toggleNightModeFromRail()V
+    .locals 2
+
+    iget-object v0, p0, Lcom/hengye/share/module/status/StatusActivity;->O000Oo00:Lcom/hengye/appbase/ui/widget/CustomSwitch;
+
+    if-eqz v0, :done
+
+    invoke-virtual {v0}, Landroid/widget/CompoundButton;->isEnabled()Z
+
+    move-result v1
+
+    if-eqz v1, :done
+
+    invoke-virtual {v0}, Lcom/hengye/appbase/ui/widget/CustomSwitch;->toggle()V
+
+    :done
+    return-void
+.end method

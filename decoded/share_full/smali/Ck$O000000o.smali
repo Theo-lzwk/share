@@ -211,39 +211,9 @@
 
     invoke-virtual {p1, p2}, Landroid/widget/ImageView;->setVisibility(I)V
 
-    sget-object p1, LRy;->O000o0:LRy;
-
-    iget p1, p1, LoOoOooO;->O0000o:I
-
-    iget-object p3, p0, LCk$O000000o;->O00oOooo:Landroid/widget/TextView;
-
-    invoke-static {}, LoOoo00;->O000000o()LoOoo00;
-
-    move-result-object v0
-
-    const/high16 v1, 0x3f800000    # 1.0f
-
-    invoke-static {v1}, LoOoo0OOo;->O000000o(F)I
-
-    move-result v1
-
-    const/high16 v2, 0x40a00000    # 5.0f
-
-    invoke-static {v2}, LoOoo0OOo;->O00000Oo(F)F
-
-    move-result v2
-
-    invoke-virtual {v0, p2, v1, p1, v2}, LoOoo00;->O000000o(IIIF)Landroid/graphics/drawable/Drawable;
-
-    move-result-object v0
-
-    invoke-virtual {p3, v0}, Landroid/widget/TextView;->setBackground(Landroid/graphics/drawable/Drawable;)V
-
-    iget-object p3, p0, LCk$O000000o;->O00oOooo:Landroid/widget/TextView;
-
-    invoke-virtual {p3, p1}, Landroid/widget/TextView;->setTextColor(I)V
-
     iget-object p1, p0, LCk$O000000o;->O00oOooo:Landroid/widget/TextView;
+
+    const/16 p2, 0x8
 
     invoke-virtual {p1, p2}, Landroid/widget/TextView;->setVisibility(I)V
 

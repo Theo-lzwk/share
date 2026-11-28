@@ -12,12 +12,14 @@ import com.hengye.share.ui.adaptive.GroupMenu;
 import com.hengye.share.ui.adaptive.HomeFeed;
 import com.hengye.share.ui.adaptive.HomeLayout;
 import com.hengye.share.ui.adaptive.HotCategories;
+import com.hengye.share.ui.adaptive.HotSearchLayout;
 import com.hengye.share.ui.adaptive.GalleryLayout;
 import com.hengye.share.ui.adaptive.FeedColumns;
 import com.hengye.share.ui.adaptive.FeedMedia;
 import com.hengye.share.ui.adaptive.DetailLayout;
 import com.hengye.share.ui.adaptive.DetailTabStyle;
 import com.hengye.share.ui.adaptive.FoldVersion;
+import com.hengye.share.ui.adaptive.ProfileLayout;
 import com.hengye.share.ui.adaptive.RetryButton;
 
 import com.hengye.share.ui.adaptive.Orientation;
@@ -753,7 +755,7 @@ public class FoldWindowChecks {
         } catch (java.io.IOException e) {
             throw new AssertionError("EmoticonStore temp dir test failed", e);
         }
-        check(SettingsSearch.HIDDEN_RULE_SOURCES == 13
+        check(SettingsSearch.HIDDEN_RULE_SOURCES == 22
                 && SettingsSearch.matches("使用CustomTabs", "  tOmTa  ")
                 && SettingsSearch.matches("开启振动", "振动")
                 && !SettingsSearch.matches("通知", "   ") && !SettingsSearch.matches("通知", "")
@@ -771,10 +773,24 @@ public class FoldWindowChecks {
         check(!SettingsSearch.isVisible("g", "Share_Advanced", 26, false)
                 && !SettingsSearch.isVisible("g", "@string/as3", 26, false)
                 && !SettingsSearch.isVisible("h", "download_update_auto", 26, false)
+                && !SettingsSearch.isVisible("h", "check_update", 26, false)
+                && !SettingsSearch.isVisible("k", "navigation_position", 26, false)
+                && !SettingsSearch.isVisible("k", "navigation_hide_on_scroll", 26, false)
+                && !SettingsSearch.isVisible("k", "flat_status_bar", 26, false)
+                && !SettingsSearch.isVisible("k", "navigation_theme_color", 26, false)
+                && !SettingsSearch.isVisible("k", "hide_hot_tab", 26, false)
+                && !SettingsSearch.isVisible("l", "remind_by_lights", 26, false)
+                && !SettingsSearch.isVisible("o", "navigation_anim", 26, false)
                 && !SettingsSearch.isVisible("q", "show_status_card", 26, false)
                 && !SettingsSearch.isVisible("q", "show_status_card_divider", 26, false)
+                && !SettingsSearch.isVisible("q", "show_status_space", 26, false)
                 && !SettingsSearch.isVisible("m", "recently_visit", 26, true)
-                && SettingsSearch.isVisible("m", "recently_visit", 26, false), "Settings hidden keys");
+                && SettingsSearch.isVisible("m", "recently_visit", 26, false)
+                && SettingsSearch.isVisible("k", "hide_hot_search", 26, false)
+                && SettingsSearch.isVisible("o", "http_dns", 26, false)
+                && SettingsSearch.isVisible("o", "video_dns", 26, false)
+                && SettingsSearch.isVisible("o", "status_translation", 26, false)
+                && SettingsSearch.isVisible("i", "swipe_back", 26, false), "Settings hidden and kept keys");
         check("通知设置".equals(SettingsSearch.location("通知设置", ""))
                 && "通知设置 · 提醒设置".equals(SettingsSearch.location("通知设置", "提醒设置"))
                 && "其他".equals(SettingsSearch.location("", "其他")), "Settings search location");
@@ -853,6 +869,214 @@ public class FoldWindowChecks {
                 && SettingsSheet.dragScrimAlpha(450f, 400) == 0f
                 && SettingsSheet.dragScrimAlpha(100f, 0) == 1f,
                 "SettingsSheet scrim fades linearly and clamps to the alpha range");
+        // R09 4.1.0-rc.2 Group A: FeedColumns first-frame width/relayout guards, SettingsSheet dialog corner radius, and rail bottom action layout.
+        check(FeedColumns.MAX_CONSECUTIVE_CANCELS == 2
+                && FeedColumns.resolveWidth(800, 900, 1000, 1200) == 800
+                && FeedColumns.resolveWidth(0, 900, 1000, 1200) == 900
+                && FeedColumns.resolveWidth(0, 0, 1000, 1200) == 1000
+                && FeedColumns.resolveWidth(0, 0, 0, 1200) == 1200
+                && FeedColumns.resolveWidth(0, 0, 0, -10) == 0,
+                "FeedColumns width fallback precedence");
+        check(FeedColumns.needsPadding(0, 0, 52, 105)
+                && FeedColumns.needsPadding(52, 0, 52, 105)
+                && FeedColumns.needsPadding(0, 105, 52, 105)
+                && !FeedColumns.needsPadding(52, 105, 52, 105),
+                "FeedColumns padding change deduplication");
+        check(FeedColumns.shouldCancelDraw(true, 0, FeedColumns.MAX_CONSECUTIVE_CANCELS)
+                && FeedColumns.shouldCancelDraw(true, 1, FeedColumns.MAX_CONSECUTIVE_CANCELS)
+                && !FeedColumns.shouldCancelDraw(true, 2, FeedColumns.MAX_CONSECUTIVE_CANCELS)
+                && !FeedColumns.shouldCancelDraw(false, 0, FeedColumns.MAX_CONSECUTIVE_CANCELS),
+                "FeedColumns pre-draw cancel guard prevents infinite relayout loops");
+        check(SettingsSheet.dialogCornerPx(true, 21, 2.625f) == Math.round(28 * 2.625f)
+                && SettingsSheet.dialogCornerPx(true, 16, 2f) == 56
+                && SettingsSheet.dialogCornerPx(false, 21, 2.625f) == 21
+                && SettingsSheet.dialogCornerPx((android.content.Context) null, 21) == 21,
+                "SettingsSheet dialog corner radius applies 28dp only when sheet is active");
+        check(HomeLayout.RAIL_ACTION_SIZE_DP == 48
+                && HomeLayout.RAIL_ACTION_ICON_DP == 22
+                && HomeLayout.RAIL_ACTION_GAP_DP == 8
+                && HomeLayout.RAIL_BOTTOM_GROUP_HEIGHT_DP == 168,
+                "HomeLayout rail bottom action constants");
+        // Fold 8 F4 (933dp), F3 (704dp), and F3 + taskbar (704dp, bottom=48dp): full spacing above avatar without overlap.
+        for (int[] cfg : new int[][]{{933, 24, 24}, {704, 24, 24}, {704, 24, 48}, {704, 0, 24}}) {
+            int railH = cfg[0], topI = cfg[1], botI = cfg[2];
+            int itemsB = HomeLayout.railItemsBottom(railH, topI + 8, botI + 8, HomeLayout.RAIL_ITEMS_HEIGHT_DP);
+            HomeLayout.RailBottomLayout bl = HomeLayout.railBottomLayout(railH, topI, botI);
+            check(!bl.actionsInScroll
+                    && bl.gap == HomeLayout.RAIL_ACTION_GAP_DP
+                    && bl.avatarTop == HomeLayout.railAvatarTop(railH, topI, botI)
+                    && bl.nightTop + HomeLayout.RAIL_ACTION_SIZE_DP + bl.gap == bl.avatarTop
+                    && bl.settingsTop + HomeLayout.RAIL_ACTION_SIZE_DP + bl.gap == bl.nightTop
+                    && bl.settingsTop >= itemsB + HomeLayout.RAIL_AVATAR_GAP_DP,
+                    "rail bottom normal spacing " + railH + "/" + topI + "/" + botI);
+        }
+        // Tight window (640dp, top=24, bottom=24): shrinks gap before moving actions into scroll.
+        int tightItemsB = HomeLayout.railItemsBottom(640, 24 + 8, 24 + 8, HomeLayout.RAIL_ITEMS_HEIGHT_DP);
+        HomeLayout.RailBottomLayout tight = HomeLayout.railBottomLayout(640, 24, 24);
+        check(!tight.actionsInScroll
+                && tight.gap < HomeLayout.RAIL_ACTION_GAP_DP && tight.gap >= 0
+                && tight.settingsTop >= tightItemsB
+                && tight.settingsTop + HomeLayout.RAIL_ACTION_SIZE_DP <= tight.nightTop
+                && tight.nightTop + HomeLayout.RAIL_ACTION_SIZE_DP <= tight.avatarTop,
+                "rail bottom shrinks gap without overlap in tight window");
+        // Short split/tiny windows (560dp, 480dp, 400dp, 360dp): moves settings & night into railScroll.
+        for (int[] cfg : new int[][]{{560, 24, 24}, {480, 24, 24}, {400, 24, 24}, {360, 24, 48}}) {
+            HomeLayout.RailBottomLayout shortLayout = HomeLayout.railBottomLayout(cfg[0], cfg[1], cfg[2]);
+            check(shortLayout.actionsInScroll
+                    && shortLayout.avatarTop == HomeLayout.railAvatarTop(cfg[0], cfg[1], cfg[2]),
+                    "rail bottom moves actions into scroll for short window " + cfg[0]);
+        }
+        // R09 4.1.0-rc.2 Group B: theme migration, custom accent suppression, title-only theme color, and profile exclusion.
+        for (String removed : new String[]{"white", "white_blue", "custom"}) {
+            check(ManualTheme.isRemovedTheme(removed)
+                    && ManualTheme.DEFAULT_THEME.equals(ManualTheme.migrateTheme(removed)),
+                    "removed theme migrates to Share blue: " + removed);
+        }
+        for (String kept : new String[]{null, "elegant_purple", "transparent", "pink", "green", "night", "night_blue", "amoled"}) {
+            check(!ManualTheme.isRemovedTheme(kept) && ManualTheme.migrateTheme(kept) == kept,
+                    "kept theme stays unchanged by reference: " + kept);
+        }
+        check(ManualTheme.resolveCustomAccent("night_blue", 0xffff4081) == 0
+                && ManualTheme.resolveCustomAccent("pink", 0xff123456) == 0
+                && ManualTheme.resolveCustomAccent(null, 0) == 0,
+                "custom per-theme accent overrides always resolve to 0");
+        // Title-only theme color: active only when switch is ON, ordinary light theme, and light surface.
+        check(BarColors.resolveTitleColor(false, true, 0xffffffff, 0xff1b92e2, 0xff202124) == 0xff202124
+                && BarColors.resolveTitleColor(true, false, 0xffffffff, 0xff1b92e2, 0xffe5e7e8) == 0xffe5e7e8
+                && BarColors.resolveTitleColor(true, true, 0xff1b1b1b, 0xff1b92e2, 0xffe5e7e8) == 0xffe5e7e8
+                && BarColors.resolveTitleColor(true, true, 0xffffffff, 0xff1b92e2, 0xff202124) == 0xff1b92e2,
+                "BarColors.resolveTitleColor gate for switch/ordinaryLight/surface");
+        // Verify contrast adjustment across all 14 light presets on white.
+        int[] unchangedPresets = new int[]{
+                0xff1b92e2, 0xff638ccc, 0xff607d8b, 0xffbe3144, 0xff2196f3,
+                0xff009688, 0xffdb4437, 0xff3f51b5, 0xff673ab7, 0xff9c6d5c, 0xff000000
+        };
+        for (int c : unchangedPresets) {
+            check(BarColors.readableTitle(0xffffffff, c) == c,
+                    "sufficient-contrast preset keeps exact color " + Integer.toHexString(c));
+        }
+        int pinkOut = BarColors.readableTitle(0xffffffff, 0xfffb7299);
+        int greenOut = BarColors.readableTitle(0xffffffff, 0xff50bba7);
+        int orangeOut = BarColors.readableTitle(0xffffffff, 0xffff9800);
+        check(pinkOut == 0xffe96a8e && greenOut == 0xff46a391 && orangeOut == 0xffd68000,
+                "light presets darken along hue to >=3.0 contrast on white");
+        // Page filter: PersonalHomepageActivity never tinted; TopicHomePageActivity only when collapsed; StatusActivity and ordinary pages tinted.
+        check(!BarColors.shouldTintTitleForPage("com.hengye.share.module.profile.PersonalHomepageActivity", false)
+                && !BarColors.shouldTintTitleForPage("com.hengye.share.module.profile.PersonalHomepageActivity", true),
+                "PersonalHomepageActivity stays original in expanded and collapsed states");
+        check(!BarColors.shouldTintTitleForPage("com.hengye.share.module.topic.TopicHomePageActivity", false)
+                && BarColors.shouldTintTitleForPage("com.hengye.share.module.topic.TopicHomePageActivity", true),
+                "TopicHomePageActivity tints only when collapsed");
+        check(BarColors.shouldTintTitleForPage("com.hengye.share.module.status.StatusActivity", false)
+                && BarColors.shouldTintTitleForPage("com.hengye.share.module.statusdetail.StatusDetail2Activity", false)
+                && BarColors.shouldTintTitleForPage("com.hengye.share.module.theme.ThemeListActivity", false)
+                && BarColors.shouldTintTitleForPage("com.hengye.share.module.setting.SettingActivity", false)
+                && !BarColors.shouldTintTitleForPage("com.hengye.share.module.util.image.GalleryActivity", false)
+                && !BarColors.shouldTintTitleForPage("com.hengye.share.module.sso.WeiboWebAuthorizeActivity", false)
+                && !BarColors.shouldTintTitleForPage("com.hengye.share.module.accountmanage.AccountManageActivity", false)
+                && !BarColors.shouldTintTitleForPage("com.yalantis.ucrop.UCropActivity", false),
+                "BarColors title page filter matches specification");
+        // R09 4.1.0-rc.2 Group C: theme switch tint colors and grouped SettingsSearch rows.
+        int[] lightSw = BarColors.switchColors(0xfffb7299, false);
+        check(lightSw[0] == 0xfffb7299
+                && lightSw[1] == BarColors.SWITCH_THUMB_OFF_LIGHT
+                && lightSw[2] == 0x4dfb7299
+                && lightSw[3] == BarColors.SWITCH_TRACK_OFF_LIGHT,
+                "BarColors switch colors in light mode");
+        int[] darkSw = BarColors.switchColors(0xff1b92e2, true);
+        check(darkSw[0] == 0xff1b92e2
+                && darkSw[1] == BarColors.SWITCH_THUMB_OFF_DARK
+                && darkSw[2] == 0x4d1b92e2
+                && darkSw[3] == BarColors.SWITCH_TRACK_OFF_DARK,
+                "BarColors switch colors in dark mode");
+        int[] zeroSw = BarColors.switchColors(0, false);
+        check(zeroSw[0] == BarColors.DEFAULT_ACCENT && zeroSw[2] == 0x4d1b92e2,
+                "BarColors switch colors fallback to DEFAULT_ACCENT");
+        java.util.List<String> order = java.util.Arrays.asList(
+                "常规", "基本设置", "流量控制", "音效管理", "通知设置", "隐私设置",
+                "样式", "阅读习惯", "微博样式", "布局样式", "折叠屏与大屏", "其他", "Share实验室", "关于");
+        check(SettingsSearch.groupRows(java.util.Collections.<SettingsSearch.Row>emptyList(), order).isEmpty()
+                && SettingsSearch.groupRows(null, order).isEmpty(),
+                "SettingsSearch.groupRows empty input yields empty rows");
+        java.util.List<SettingsSearch.Row> sampleMatches = java.util.Arrays.asList(
+                SettingsSearch.Row.item("关于", "版本号", ""),
+                SettingsSearch.Row.item("通知设置", "通知设置", ""),
+                SettingsSearch.Row.item("其他", "其他", ""),
+                SettingsSearch.Row.item("音效管理", "调整通知的振动和铃声", "铃声设置"),
+                SettingsSearch.Row.item("通知设置", "开启应用常驻后台", ""),
+                SettingsSearch.Row.item("通知设置", "特别关注微博提醒", "提醒设置"));
+        java.util.List<SettingsSearch.Row> grouped = SettingsSearch.groupRows(sampleMatches, order);
+        // Expected order: 音效管理 (1 item), 通知设置 (3 items incl. home item), 其他 (home category, 1 item), 关于 (1 item).
+        // Empty groups (基本设置, 流量控制, 隐私设置, etc.) and "设置首页" must NOT appear.
+        check(grouped.size() == 10
+                && grouped.get(0).header && "音效管理".equals(grouped.get(0).title)
+                && !grouped.get(1).header && "调整通知的振动和铃声".equals(grouped.get(1).title) && "铃声设置".equals(grouped.get(1).subtitle)
+                && grouped.get(2).header && "通知设置".equals(grouped.get(2).title)
+                && !grouped.get(3).header && "通知设置".equals(grouped.get(3).title) && "".equals(grouped.get(3).subtitle)
+                && !grouped.get(4).header && "开启应用常驻后台".equals(grouped.get(4).title) && "".equals(grouped.get(4).subtitle)
+                && !grouped.get(5).header && "特别关注微博提醒".equals(grouped.get(5).title) && "提醒设置".equals(grouped.get(5).subtitle)
+                && grouped.get(6).header && "其他".equals(grouped.get(6).title)
+                && !grouped.get(7).header && "其他".equals(grouped.get(7).title) && "".equals(grouped.get(7).subtitle)
+                && grouped.get(8).header && "关于".equals(grouped.get(8).title)
+                && !grouped.get(9).header && "版本号".equals(grouped.get(9).title) && "".equals(grouped.get(9).subtitle),
+                "SettingsSearch.groupRows orders by home page, skips empty groups, and merges home items into own groups");
+        for (SettingsSearch.Row r : grouped) {
+            check(!"设置首页".equals(r.group) && !"设置首页".equals(r.title),
+                    "SettingsSearch.groupRows never emits a synthetic home group");
+        }
+        // R09 4.1.0-rc.2 Group D: shared FeedColumns gutter helper, ProfileLayout (D1), and HotSearchLayout (D2).
+        check(FeedColumns.MIN_GUTTER_DP == 24 && FeedColumns.MAX_COLUMN_DP == 640
+                && FeedColumns.contentGutter(933, true, 1f) == 146
+                && FeedColumns.contentGutter(704, true, 1f) == 32
+                && FeedColumns.contentGutter(650, true, 1f) == 24
+                && FeedColumns.contentGutter(475, false, 1f) == 0
+                && FeedColumns.contentGutter(933 * 2, true, 2f) == 293
+                && FeedColumns.contentGutter(475 * 2, false, 2f) == 0,
+                "FeedColumns.contentGutter shared 24dp-min / 640dp-cap helper");
+        // D1 ProfileLayout: reuses shared FeedColumns gutter, shifts expanded & collapsed avatar X, avoids FeedColumns double-padding, and triggers header height recalc.
+        for (int[] sample : new int[][]{{933, 1}, {704, 1}, {650, 1}, {475, 0}}) {
+            int w = sample[0];
+            boolean wide = sample[1] == 1;
+            int expected = FeedColumns.contentGutter(w, wide, 2.625f);
+            check(ProfileLayout.contentGutter(w, wide, 2.625f) == expected
+                    && HotSearchLayout.contentGutter(w, wide, 2.625f) == expected,
+                    "ProfileLayout and HotSearchLayout share exact FeedColumns gutter for w=" + w);
+        }
+        check(ProfileLayout.avatarTranslationX(16f, 146) == 162f
+                && ProfileLayout.avatarTranslationX(-12f, 146) == 134f
+                && ProfileLayout.avatarTranslationX(-12f, 0) == -12f
+                && ProfileLayout.avatarTranslationX(null, -12f) == -12f,
+                "ProfileLayout shifts both expanded and collapsed avatar X by inner-screen gutter");
+        check(!ProfileLayout.shouldApplyTabHorizontalPadding(true)
+                && ProfileLayout.shouldApplyTabHorizontalPadding(false),
+                "ProfileLayout skips horizontal padding on FeedColumns-managed tabs to avoid double-padding");
+        check(!ProfileLayout.shouldRecalculateHeaderHeight(0, 146, 40, 60, 0, 0, 30, 30, 0)
+                && ProfileLayout.shouldRecalculateHeaderHeight(0, 146, 40, 40, 0, 0, 30, 30, 180)
+                && ProfileLayout.shouldRecalculateHeaderHeight(146, 146, 40, 60, 0, 0, 30, 30, 180)
+                && ProfileLayout.shouldRecalculateHeaderHeight(146, 146, 60, 60, 0, 36, 30, 30, 180)
+                && ProfileLayout.shouldRecalculateHeaderHeight(146, 146, 60, 60, 36, 36, 30, 48, 180)
+                && !ProfileLayout.shouldRecalculateHeaderHeight(146, 146, 60, 60, 36, 36, 48, 48, 180),
+                "ProfileLayout recalculates header height on gutter, bio, tags, or nickname height change");
+        // D2 HotSearchLayout: top bar clearance, spinner offset, bottom nav inset, and glass-effect fallback.
+        check(HotSearchLayout.resolveTopBarHeight(280, 260, 208) == 280
+                && HotSearchLayout.resolveTopBarHeight(0, 260, 208) == 260
+                && HotSearchLayout.resolveTopBarHeight(0, 0, 208) == 208
+                && HotSearchLayout.resolveTopBarHeight(0, 0, -10) == 0,
+                "HotSearchLayout top bar height fallback precedence");
+        check(HotSearchLayout.listTopPadding(0, 260) == 260
+                && HotSearchLayout.listTopPadding(16, 260) == 276
+                && HotSearchLayout.listTopPadding(16, -5) == 16
+                && HotSearchLayout.listBottomPadding(52, 63) == 115
+                && HotSearchLayout.listBottomPadding(52, 0) == 52
+                && HotSearchLayout.spinnerOffset(260) == 260f
+                && HotSearchLayout.spinnerOffset(-10) == 0f,
+                "HotSearchLayout list top/bottom insets and pull-to-refresh spinner offset");
+        check(HotSearchLayout.useBlur(true, 31, true)
+                && HotSearchLayout.useBlur(true, 35, true)
+                && !HotSearchLayout.useBlur(false, 35, true)
+                && !HotSearchLayout.useBlur(true, 30, true)
+                && !HotSearchLayout.useBlur(true, 35, false),
+                "HotSearchLayout respects glass_effect switch, API 31 floor, and hardware acceleration");
         System.out.println("Window and split boundaries passed");
     }
 }

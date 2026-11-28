@@ -5760,6 +5760,8 @@
     invoke-virtual {p1, v0}, Landroid/widget/FrameLayout;->post(Ljava/lang/Runnable;)Z
 
     :cond_0
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/ProfileLayout;->onConfigurationChanged(Landroid/app/Activity;)V
+
     return-void
 .end method
 
@@ -6493,6 +6495,8 @@
     iput v0, p1, Lld;->O00000o:I
 
     invoke-virtual {p0}, Lcom/hengye/share/module/profile/PersonalHomepageActivity;->O000ooo0()V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/ProfileLayout;->install(Landroid/app/Activity;)V
 
     :goto_1
     return-void

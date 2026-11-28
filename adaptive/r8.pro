@@ -2,6 +2,8 @@
 -keep class com.hengye.share.ui.adaptive.EmoticonStore { *; }
 -keep class com.hengye.share.ui.adaptive.SettingsSheet { *; }
 -keep interface com.hengye.share.ui.adaptive.SettingsSheet$Host { *; }
+-keep class com.hengye.share.ui.adaptive.ProfileLayout { *; }
+-keep class com.hengye.share.ui.adaptive.HotSearchLayout { *; }
 -keep class androidx.window.extensions.core.** { *; }
 -repackageclasses com.hengye.share.ui.adaptive.internal
 -dontoptimize

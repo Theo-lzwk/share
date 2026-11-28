@@ -269,7 +269,7 @@
 .end method
 
 .method public O00000o0(I)V
-    .locals 1
+    .locals 2
 
     invoke-virtual {p0}, Landroidx/appcompat/widget/Toolbar;->getNavigationIcon()Landroid/graphics/drawable/Drawable;
 
@@ -284,11 +284,15 @@
     invoke-static {v0, p1}, Lo0o0OoO;->O000000o(Landroid/graphics/drawable/Drawable;I)Landroid/graphics/drawable/Drawable;
 
     :cond_0
-    invoke-virtual {p0, p1}, Landroidx/appcompat/widget/Toolbar;->setTitleTextColor(I)V
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/BarColors;->titleColor(Landroid/view/View;I)I
+
+    move-result v1
+
+    invoke-virtual {p0, v1}, Landroidx/appcompat/widget/Toolbar;->setTitleTextColor(I)V
 
     const v0, 0x3f19999a    # 0.6f
 
-    invoke-static {p1, v0}, Lo0o0OoO;->O000000o(IF)I
+    invoke-static {v1, v0}, Lo0o0OoO;->O000000o(IF)I
 
     move-result v0
 

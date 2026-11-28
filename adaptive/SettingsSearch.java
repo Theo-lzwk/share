@@ -11,6 +11,7 @@ import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -68,10 +69,10 @@ public final class SettingsSearch {
         }
     }
 
-    public static final int HIDDEN_RULE_SOURCES = 13;
+    public static final int HIDDEN_RULE_SOURCES = 22;
     private enum Visibility { NEVER, ALWAYS, BEFORE_O, FROM_O, FROM_Q, RECENT_VISITS }
 
-    // All seven source methods are O000000o(Bundle,String). Rules are scoped to their XML.
+    // All eight source methods are O000000o(Bundle,String). Rules are scoped to their XML.
     private static Visibility visibility(String xml, String key) {
         switch (xml + "/" + key) {
             // Xb.1.smali
@@ -79,9 +80,21 @@ public final class SettingsSearch {
             case "g/@string/as3":
             // Mb.1.smali
             case "h/download_update_auto":
+            case "h/check_update":
+            // gc.3.smali
+            case "k/navigation_position":
+            case "k/navigation_hide_on_scroll":
+            case "k/flat_status_bar":
+            case "k/navigation_theme_color":
+            case "k/hide_hot_tab":
+            // mc.3.smali
+            case "l/remind_by_lights":
+            // tc.1.smali
+            case "o/navigation_anim":
             // zc.smali
             case "q/show_status_card":
-            case "q/show_status_card_divider": return Visibility.NEVER;
+            case "q/show_status_card_divider":
+            case "q/show_status_space": return Visibility.NEVER;
             // nc.3.smali: _b.O000oOoO() reads hide_often_visit (default false).
             case "m/recently_visit": return Visibility.RECENT_VISITS;
             // mc.3.smali
@@ -121,23 +134,86 @@ public final class SettingsSearch {
     }
 
     static final class Entry {
-        final String xml, key, title, location, fragment, pageTitle;
+        final String xml, key, title, location, category, fragment, pageTitle;
         final boolean home;
 
-        Entry(String xml, String key, String title, String location, Page page, String pageTitle) {
+        Entry(String xml, String key, String title, String location, String category, Page page, String pageTitle) {
             this.xml = xml;
             this.key = key;
             this.title = title;
             this.location = location;
+            this.category = category == null ? "" : category;
             this.fragment = page == null ? null : page.fragment;
             this.pageTitle = pageTitle;
             this.home = "g".equals(xml);
         }
     }
 
+    public static final class Row {
+        public final boolean header;
+        public final String group;
+        public final String title;
+        public final String subtitle;
+        final Entry entry;
+
+        private Row(boolean header, String group, String title, String subtitle, Entry entry) {
+            this.header = header;
+            this.group = group == null ? "" : group;
+            this.title = title == null ? "" : title;
+            this.subtitle = subtitle == null ? "" : subtitle;
+            this.entry = entry;
+        }
+
+        public static Row header(String group) {
+            return new Row(true, group, group, "", null);
+        }
+
+        public static Row item(String group, String title, String subtitle) {
+            return new Row(false, group, title, subtitle, null);
+        }
+
+        static Row of(Entry entry) {
+            return new Row(false, entry.pageTitle, entry.title, entry.category, entry);
+        }
+    }
+
+    public static List<Row> groupRows(List<Row> matches, List<String> groupOrder) {
+        List<Row> result = new ArrayList<>();
+        if (matches == null || matches.isEmpty()) return result;
+        HashMap<String, List<Row>> buckets = new HashMap<>();
+        List<String> extras = new ArrayList<>();
+        for (Row item : matches) {
+            if (item == null || item.header) continue;
+            String group = item.group;
+            List<Row> bucket = buckets.get(group);
+            if (bucket == null) {
+                bucket = new ArrayList<>();
+                buckets.put(group, bucket);
+                if (groupOrder == null || !groupOrder.contains(group)) extras.add(group);
+            }
+            bucket.add(item);
+        }
+        if (groupOrder != null) {
+            for (String group : groupOrder) {
+                List<Row> bucket = buckets.remove(group);
+                if (bucket == null || bucket.isEmpty()) continue;
+                result.add(Row.header(group));
+                result.addAll(bucket);
+            }
+        }
+        for (String group : extras) {
+            List<Row> bucket = buckets.remove(group);
+            if (bucket == null || bucket.isEmpty()) continue;
+            result.add(Row.header(group));
+            result.addAll(bucket);
+        }
+        return result;
+    }
+
     // Only immutable XML metadata is shared. Re-evaluate mutable visibility for each result set.
     private static String cachedLanguage;
     private static List<Entry> cachedEntries;
+    private static List<String> cachedGroupOrder;
 
     private static List<Entry> index(Activity activity) {
         Resources res = activity.getResources();
@@ -153,14 +229,16 @@ public final class SettingsSearch {
         int homeTitleId = res.getIdentifier("as2", "string", activity.getPackageName());
         String homeTitle = homeTitleId != 0 ? res.getString(homeTitleId) : "设置";
         List<Entry> entries = new ArrayList<>();
+        List<String> groupOrder = new ArrayList<>();
         HashMap<Page, String> names = new HashMap<>();
-        readPage(activity, null, homeTitle, entries, names);
+        readPage(activity, null, homeTitle, entries, names, groupOrder);
         for (Page page : Page.values()) {
             String name = names.get(page);
-            if (name != null) readPage(activity, page, name, entries, names);
+            if (name != null) readPage(activity, page, name, entries, names, groupOrder);
             else Log.w(TAG, "Missing home route for " + page.xml);
         }
         cachedEntries = entries;
+        cachedGroupOrder = groupOrder;
         cachedLanguage = language;
         Log.i(TAG, "Indexed " + entries.size() + " settings in " + (SystemClock.uptimeMillis() - start) + " ms");
         return entries;
@@ -174,7 +252,7 @@ public final class SettingsSearch {
     }
 
     private static void readPage(Activity activity, Page page, String pageTitle, List<Entry> entries,
-                                 HashMap<Page, String> names) {
+                                 HashMap<Page, String> names, List<String> groupOrder) {
         String xmlName = page == null ? "g" : page.xml;
         Resources res = activity.getResources();
         int id = res.getIdentifier(xmlName, "xml", activity.getPackageName());
@@ -195,9 +273,12 @@ public final class SettingsSearch {
                 Page destination = page == null ? Page.fromHomeKey(key) : page;
                 if (page == null && destination != null) names.put(destination, title);
                 if (!isVisible(xmlName, key, Build.VERSION.SDK_INT, false)) continue;
+                if (page == null && !groupOrder.contains(title)) groupOrder.add(title);
                 String path = page == null ? (heading ? pageTitle : location("", category))
                         : location(pageTitle, category);
-                entries.add(new Entry(xmlName, key, title, path, destination, page == null ? title : pageTitle));
+                String subCategory = page == null ? "" : category;
+                entries.add(new Entry(xmlName, key, title, path, subCategory, destination,
+                        page == null ? title : pageTitle));
                 if (heading) {
                     category = title;
                     categoryDepth = xml.getDepth();
@@ -218,7 +299,7 @@ public final class SettingsSearch {
     private final TextView empty;
     private final GradientDrawable background = new GradientDrawable();
     private final SettingsSheet.HeaderIconDrawable magnifier, cross;
-    private final List<Entry> found = new ArrayList<>();
+    private final List<Row> displayRows = new ArrayList<>();
     private final Rows rows = new Rows();
     private SharedPreferences preferences;
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener = (prefs, key) -> {
@@ -291,9 +372,10 @@ public final class SettingsSearch {
         results.addView(empty, new FrameLayout.LayoutParams(MATCH, MATCH));
         list.setEmptyView(empty);
         list.setOnItemClickListener((parent, row, position, id) -> {
-            Entry entry = found.get(position);
+            Row item = rows.getItem(position);
+            if (item == null || item.header || item.entry == null) return;
             hideKeyboard();
-            sheet.openSearchResult(entry);
+            sheet.openSearchResult(item.entry);
         });
         results.setVisibility(View.GONE);
         input.addTextChangedListener(new TextWatcher() {
@@ -335,13 +417,15 @@ public final class SettingsSearch {
 
     private void filter() {
         String query = text();
-        found.clear();
+        displayRows.clear();
         if (!query.trim().isEmpty()) {
             boolean hideVisits = isHideOftenVisit();
+            List<Row> matched = new ArrayList<>();
             for (Entry entry : index(activity)) {
                 if (matches(entry.title, query) && isVisible(entry.xml, entry.key, Build.VERSION.SDK_INT, hideVisits))
-                    found.add(entry);
+                    matched.add(Row.of(entry));
             }
+            displayRows.addAll(groupRows(matched, cachedGroupOrder));
         }
         clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
         rows.notifyDataSetChanged();
@@ -375,29 +459,58 @@ public final class SettingsSearch {
     }
 
     private final class Rows extends BaseAdapter {
-        public int getCount() { return found.size(); }
-        public Entry getItem(int position) { return found.get(position); }
-        public long getItemId(int position) { return position; }
-        public View getView(int position, View reusable, ViewGroup parent) {
-            LinearLayout row = (LinearLayout) reusable;
+        private static final int TYPE_HEADER = 0;
+        private static final int TYPE_ITEM = 1;
+
+        @Override public int getCount() { return displayRows.size(); }
+        @Override public Row getItem(int position) {
+            return position >= 0 && position < displayRows.size() ? displayRows.get(position) : null;
+        }
+        @Override public long getItemId(int position) { return position; }
+        @Override public int getViewTypeCount() { return 2; }
+        @Override public int getItemViewType(int position) {
+            return displayRows.get(position).header ? TYPE_HEADER : TYPE_ITEM;
+        }
+        @Override public boolean areAllItemsEnabled() { return false; }
+        @Override public boolean isEnabled(int position) {
+            return position >= 0 && position < displayRows.size() && !displayRows.get(position).header;
+        }
+        @Override public View getView(int position, View reusable, ViewGroup parent) {
+            Row item = displayRows.get(position);
+            if (item.header) {
+                TextView header = reusable instanceof TextView ? (TextView) reusable : new TextView(activity);
+                header.setText(item.title);
+                header.setTextColor(BarColors.accent());
+                header.setTextSize(13);
+                header.setTypeface(Typeface.DEFAULT_BOLD);
+                header.setPadding(dp(16), dp(position == 0 ? 12 : 20), dp(16), dp(4));
+                header.setClickable(false);
+                header.setFocusable(false);
+                return header;
+            }
+            LinearLayout row = reusable instanceof LinearLayout ? (LinearLayout) reusable : null;
             if (row == null) {
                 row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.VERTICAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setMinimumHeight(dp(60));
-                row.setPadding(dp(16), dp(8), dp(16), dp(8));
+                row.setMinimumHeight(dp(56));
+                row.setPadding(dp(16), dp(10), dp(16), dp(10));
                 row.addView(new TextView(activity), MATCH, WRAP);
                 row.addView(new TextView(activity), MATCH, WRAP);
             }
             TextView title = (TextView) row.getChildAt(0);
             TextView path = (TextView) row.getChildAt(1);
-            Entry entry = getItem(position);
-            title.setText(entry.title);
+            title.setText(item.title);
             title.setTextColor(BarColors.foreground());
             title.setTextSize(16);
-            path.setText(entry.location);
-            path.setTextColor(BarColors.secondary());
-            path.setTextSize(13);
+            if (item.subtitle.isEmpty()) {
+                path.setVisibility(View.GONE);
+            } else {
+                path.setText(item.subtitle);
+                path.setTextColor(BarColors.secondary());
+                path.setTextSize(13);
+                path.setVisibility(View.VISIBLE);
+            }
             return row;
         }
     }

@@ -154,7 +154,7 @@ public final class GalleryLayout extends FrameLayout implements AdaptiveWindow.L
     private HorizontalScrollView scroll;
     private int selected = -1, lastViewport, lastContentWidth;
     private TextView toggle;
-    private boolean open, showThumbs = true, controlsVisible = true;
+    private boolean open, showThumbs = false, controlsVisible = true;
     private int bottom, safeLeft, safeRight, safeTop;
     public GalleryLayout(Context c, AttributeSet attrs) { super(c, attrs); settings = SplitPreference.prefs(c); }
     private int dp(int n) { return AdaptiveWindow.dp(this,n); }

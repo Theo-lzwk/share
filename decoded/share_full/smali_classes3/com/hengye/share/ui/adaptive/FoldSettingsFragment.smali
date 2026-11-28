@@ -10,6 +10,13 @@
 
 .method public O000000o(Landroid/os/Bundle;Ljava/lang/String;)V
     .locals 4
+    iget-object v0, p0, LooOOo00;->O000OoOo:LOOOo0oO;
+    if-eqz v0, :no_mgr
+    const-string v1, "adaptive_window"
+    iput-object v1, v0, LOOOo0oO;->O00000oo:Ljava/lang/String;
+    const/4 v1, 0x0
+    iput-object v1, v0, LOOOo0oO;->O00000o0:Landroid/content/SharedPreferences;
+    :no_mgr
     invoke-virtual {p0}, LoOo00;->O000Oo0()LOO0OOO;
     move-result-object v0
     invoke-virtual {v0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
@@ -32,6 +39,11 @@
 
 .method public O00000o0(Landroidx/preference/Preference;)Z
     .locals 2
+    instance-of v0, p1, Landroidx/preference/TwoStatePreference;
+    if-eqz v0, :dialog
+    const/4 v0, 0x0
+    return v0
+    :dialog
     invoke-virtual {p1}, Landroidx/preference/Preference;->O0000OOo()Ljava/lang/String;
     move-result-object v0
     invoke-virtual {p0}, LoOo00;->O000Oo0()LOO0OOO;

@@ -7,7 +7,7 @@
 
 .field public O000o00o:Landroidx/preference/Preference;
 
-.field public O000o0O:Lcom/hengye/appbase/ui/widget/theme/preference/CustomCheckBoxPreference;
+.field public O000o0O:Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;
 
 .field public O000o0O0:Landroidx/preference/Preference;
 
@@ -37,10 +37,10 @@
     return-void
 .end method
 
-.method public static synthetic O000000o(Lmc;)Lcom/hengye/appbase/ui/widget/theme/preference/CustomCheckBoxPreference;
+.method public static synthetic O000000o(Lmc;)Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;
     .locals 0
 
-    iget-object p0, p0, Lmc;->O000o0O:Lcom/hengye/appbase/ui/widget/theme/preference/CustomCheckBoxPreference;
+    iget-object p0, p0, Lmc;->O000o0O:Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;
 
     return-object p0
 .end method
@@ -74,6 +74,13 @@
 
     invoke-interface {p1, v0}, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
+    if-eqz v0, :cond_lights_done
+
+    const/4 p1, 0x0
+
+    invoke-virtual {v0, p1}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_lights_done
     invoke-static {}, L_b;->O00oOOoo()Z
 
     move-result p1
@@ -164,9 +171,9 @@
 
     move-result-object p1
 
-    check-cast p1, Lcom/hengye/appbase/ui/widget/theme/preference/CustomCheckBoxPreference;
+    check-cast p1, Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;
 
-    iput-object p1, p0, Lmc;->O000o0O:Lcom/hengye/appbase/ui/widget/theme/preference/CustomCheckBoxPreference;
+    iput-object p1, p0, Lmc;->O000o0O:Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;
 
     invoke-virtual {p0}, Lmc;->O00Oo00o()V
 
@@ -178,20 +185,20 @@
 
     if-nez p1, :cond_1
 
-    iget-object p1, p0, Lmc;->O000o0O:Lcom/hengye/appbase/ui/widget/theme/preference/CustomCheckBoxPreference;
+    iget-object p1, p0, Lmc;->O000o0O:Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;
 
     const/4 p2, 0x0
 
     invoke-virtual {p1, p2}, Landroidx/preference/TwoStatePreference;->O0000O0o(Z)V
 
     :cond_1
-    iget-object p1, p0, Lmc;->O000o0O:Lcom/hengye/appbase/ui/widget/theme/preference/CustomCheckBoxPreference;
+    iget-object p1, p0, Lmc;->O000o0O:Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;
 
     new-instance p2, Lkc;
 
     invoke-direct {p2, p0}, Lkc;-><init>(Lmc;)V
 
-    invoke-virtual {p1, p2}, Lcom/hengye/appbase/ui/widget/theme/preference/CustomCheckBoxPreference;->O000000o(Landroid/view/View$OnClickListener;)V
+    invoke-virtual {p1, p2}, Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;->O000000o(Landroid/view/View$OnClickListener;)V
 
     const-string p1, "remind_dm_subscribe_manage"
 

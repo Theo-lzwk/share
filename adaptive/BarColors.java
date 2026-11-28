@@ -3,11 +3,15 @@ package com.hengye.share.ui.adaptive;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.res.ColorStateList;
 import android.graphics.*;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
+import android.widget.Switch;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Set;
@@ -18,9 +22,28 @@ public final class BarColors {
     public interface ToolbarInk { void O00000o0(int color); }
     public interface Target { void refreshBarPalette(); }
     public static final int DEFAULT_ACCENT = 0xff1b92e2;
+    public static final double TITLE_MIN_CONTRAST = 3.0;
+    public static final int SWITCH_TRACK_ON_ALPHA = 0x4d;
+    public static final int SWITCH_THUMB_OFF_LIGHT = 0xfff1f1f1;
+    public static final int SWITCH_THUMB_OFF_DARK = 0xffbdbdbd;
+    public static final int SWITCH_TRACK_OFF_LIGHT = 0x42000000;
+    public static final int SWITCH_TRACK_OFF_DARK = 0x4dffffff;
+    private static final int SWITCH_THUMB_DISABLED_LIGHT = 0xffe0e0e0;
+    private static final int SWITCH_THUMB_DISABLED_DARK = 0xff616161;
+    private static final int SWITCH_TRACK_DISABLED_LIGHT = 0x1f000000;
+    private static final int SWITCH_TRACK_DISABLED_DARK = 0x1fffffff;
+    private static final int[][] SWITCH_STATES = {
+            {-android.R.attr.state_enabled},
+            {android.R.attr.state_checked},
+            {}
+    };
+    private static volatile Method switchThumbMethod, switchTrackMethod;
+    private static volatile boolean switchMethodsResolved;
     private static int body = Color.WHITE, primary = Color.BLACK, secondary = 0xff555555;
     private static int tabBg = Color.WHITE, tabFg = Color.BLACK;
     private static int accent = DEFAULT_ACCENT;
+    private static boolean titleThemed, titleOrdinaryLight = true;
+    private static int titleThemeColor = DEFAULT_ACCENT, toolbarInkColor = DEFAULT_ACCENT;
     private static final Set<Target> targets = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<Surface> surfaces = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -42,6 +65,117 @@ public final class BarColors {
         accent = normalizeAccent(color);
     }
     public static int accent() { return accent; }
+
+    /** Returns {thumbOn, thumbOff, trackOn, trackOff} for theme-colored switches. */
+    public static int[] switchColors(int accentColor, boolean dark) {
+        int thumbOn = normalizeAccent(accentColor);
+        int trackOn = accentWithAlpha(thumbOn, SWITCH_TRACK_ON_ALPHA);
+        int thumbOff = dark ? SWITCH_THUMB_OFF_DARK : SWITCH_THUMB_OFF_LIGHT;
+        int trackOff = dark ? SWITCH_TRACK_OFF_DARK : SWITCH_TRACK_OFF_LIGHT;
+        return new int[]{thumbOn, thumbOff, trackOn, trackOff};
+    }
+
+    public static void tintSwitch(View view) {
+        if (view == null) return;
+        boolean dark = !light(body);
+        int[] colors = switchColors(accent, dark);
+        int disabledThumb = dark ? SWITCH_THUMB_DISABLED_DARK : SWITCH_THUMB_DISABLED_LIGHT;
+        int disabledTrack = dark ? SWITCH_TRACK_DISABLED_DARK : SWITCH_TRACK_DISABLED_LIGHT;
+        ColorStateList thumbTint = new ColorStateList(SWITCH_STATES, new int[]{disabledThumb, colors[0], colors[1]});
+        ColorStateList trackTint = new ColorStateList(SWITCH_STATES, new int[]{disabledTrack, colors[2], colors[3]});
+        if (view instanceof Switch) {
+            if (Build.VERSION.SDK_INT >= 23) {
+                Switch sw = (Switch) view;
+                sw.setThumbTintList(thumbTint);
+                sw.setTrackTintList(trackTint);
+            }
+            return;
+        }
+        try {
+            if (!switchMethodsResolved) {
+                Method thumb = null, track = null;
+                for (Class<?> c = view.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                    try {
+                        thumb = c.getMethod("setThumbTintList", ColorStateList.class);
+                        track = c.getMethod("setTrackTintList", ColorStateList.class);
+                        break;
+                    } catch (NoSuchMethodException ignored) {
+                    }
+                }
+                if (thumb != null && track != null) {
+                    switchThumbMethod = thumb;
+                    switchTrackMethod = track;
+                    switchMethodsResolved = true;
+                }
+            }
+            Method thumb = switchThumbMethod;
+            Method track = switchTrackMethod;
+            if (thumb != null && track != null) {
+                thumb.invoke(view, thumbTint);
+                track.invoke(view, trackTint);
+            }
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            Log.w("BarColors", "Cannot tint switch " + view.getClass().getName(), failure);
+        }
+    }
+
+    public static void titleTheme(boolean enabled, boolean ordinaryLight, int themeColor, int toolbarInk) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(
+                    () -> titleTheme(enabled, ordinaryLight, themeColor, toolbarInk));
+            return;
+        }
+        titleThemed = enabled;
+        titleOrdinaryLight = ordinaryLight;
+        titleThemeColor = normalizeAccent(themeColor);
+        if (toolbarInk != 0) toolbarInkColor = toolbarInk;
+    }
+    public static int toolbarInk() { return toolbarInkColor; }
+    public static boolean isTitleThemeActive() {
+        return titleThemed && titleOrdinaryLight && light(body);
+    }
+    private static double contrast(double a, double b) {
+        return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    }
+    public static int readableTitle(int bg, int candidate) {
+        int bgOpaque = bg | 0xff000000;
+        int fg = candidate | 0xff000000;
+        double a = luminance(bgOpaque);
+        if (contrast(a, luminance(fg)) >= TITLE_MIN_CONTRAST) return fg;
+        int r = (fg >> 16) & 255, g = (fg >> 8) & 255, b = fg & 255;
+        for (int step = 1; step <= 100; step++) {
+            double scale = (100 - step) / 100.0;
+            int nr = (int) Math.round(r * scale);
+            int ng = (int) Math.round(g * scale);
+            int nb = (int) Math.round(b * scale);
+            int shaded = 0xff000000 | (nr << 16) | (ng << 8) | nb;
+            if (contrast(a, luminance(shaded)) >= TITLE_MIN_CONTRAST) return shaded;
+        }
+        return readable(bgOpaque, fg);
+    }
+    public static int resolveTitleColor(boolean enabled, boolean ordinaryLight, int surface, int themeColor, int fallback) {
+        if (!enabled || !ordinaryLight || !light(surface)) return fallback;
+        return readableTitle(surface | 0xff000000, normalizeAccent(themeColor));
+    }
+    public static int titleColor(int fallback) {
+        return resolveTitleColor(titleThemed, titleOrdinaryLight, body, titleThemeColor, fallback);
+    }
+    public static boolean shouldTintTitleForPage(String page, boolean collapsedCover) {
+        if (page == null || !page.startsWith("com.hengye.share.")) return false;
+        if (page.endsWith(".PersonalHomepageActivity")) return false;
+        if (page.endsWith(".GalleryActivity") || page.contains(".sso.") || page.contains(".accountmanage.")) return false;
+        if (page.endsWith(".TopicHomePageActivity")) return collapsedCover;
+        return true;
+    }
+    public static boolean shouldTintTitle(View bar) {
+        if (bar == null) return false;
+        Activity a = owner(bar);
+        if (a == null) return false;
+        return shouldTintTitleForPage(a.getClass().getName(), covers.containsKey(bar));
+    }
+    public static int titleColor(View bar, int fallback) {
+        return shouldTintTitle(bar) ? titleColor(fallback) : fallback;
+    }
 
     public static void tabPalette(int surface,int text) {
         if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {

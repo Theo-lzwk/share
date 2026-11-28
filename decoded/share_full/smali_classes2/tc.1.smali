@@ -3,7 +3,7 @@
 
 
 # instance fields
-.field public O000o00o:Landroidx/preference/CheckBoxPreference;
+.field public O000o00o:Landroidx/preference/TwoStatePreference;
 
 
 # direct methods
@@ -60,10 +60,23 @@
 
     move-result-object p1
 
-    check-cast p1, Landroidx/preference/CheckBoxPreference;
+    check-cast p1, Landroidx/preference/TwoStatePreference;
 
-    iput-object p1, p0, Ltc;->O000o00o:Landroidx/preference/CheckBoxPreference;
+    iput-object p1, p0, Ltc;->O000o00o:Landroidx/preference/TwoStatePreference;
 
+    const-string p1, "navigation_anim"
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_hide_nav_anim
+
+    const/4 v0, 0x0
+
+    invoke-virtual {p1, v0}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_hide_nav_anim
     return-void
 .end method
 
@@ -267,7 +280,7 @@
     goto :goto_2
 
     :pswitch_3
-    iget-object p1, p0, Ltc;->O000o00o:Landroidx/preference/CheckBoxPreference;
+    iget-object p1, p0, Ltc;->O000o00o:Landroidx/preference/TwoStatePreference;
 
     invoke-virtual {p1}, Landroidx/preference/TwoStatePreference;->O000O0oo()Z
 
@@ -275,7 +288,7 @@
 
     if-nez p1, :cond_3
 
-    iget-object p1, p0, Ltc;->O000o00o:Landroidx/preference/CheckBoxPreference;
+    iget-object p1, p0, Ltc;->O000o00o:Landroidx/preference/TwoStatePreference;
 
     invoke-virtual {p1, v2}, Landroidx/preference/TwoStatePreference;->O0000O0o(Z)V
 

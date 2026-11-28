@@ -100,6 +100,17 @@
 
     invoke-virtual {p1, v0}, Landroidx/preference/Preference;->O00000oo(Z)V
 
+    const-string p1, "check_update"
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_check_update_done
+
+    invoke-virtual {p1, v0}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_check_update_done
     return-void
 .end method
 

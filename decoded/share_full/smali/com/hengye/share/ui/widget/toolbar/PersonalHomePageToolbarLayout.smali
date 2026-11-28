@@ -547,6 +547,10 @@
 
     mul-float v3, v3, p1
 
+    invoke-static {p0, v1}, Lcom/hengye/share/ui/adaptive/ProfileLayout;->avatarTranslationX(Landroid/view/View;F)F
+
+    move-result v1
+
     iget-object v4, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O00oOoOo:Landroid/view/View;
 
     invoke-virtual {v4, v1}, Landroid/view/View;->setTranslationX(F)V

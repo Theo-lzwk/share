@@ -284,6 +284,17 @@
     invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O00000oo(Z)V
 
     :cond_1
+    const-string p1, "show_status_space"
+
+    invoke-virtual {p0, p1}, LooOOo00;->O000000o(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_2
+
+    invoke-virtual {p1, p2}, Landroidx/preference/Preference;->O00000oo(Z)V
+
+    :cond_2
     return-void
 .end method
 

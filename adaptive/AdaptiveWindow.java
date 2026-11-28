@@ -31,7 +31,7 @@ public final class AdaptiveWindow {
         return new int[]{w, h, Math.min(w, h)};
     }
 
-    static Activity owner(android.content.Context context) {
+    public static Activity owner(android.content.Context context) {
         while (context instanceof android.content.ContextWrapper && !(context instanceof Activity))
             context = ((android.content.ContextWrapper)context).getBaseContext();
         return context instanceof Activity ? (Activity)context : null;
@@ -331,6 +331,9 @@ public final class AdaptiveWindow {
         View tabView(int index);
         int surfaceColor();
         void openDrawer();
+        void openSettings();
+        void toggleNightMode();
+        boolean isNightMode();
         void shortHidden(boolean hide);
         int accentColor();
         void installTooltip(View item);

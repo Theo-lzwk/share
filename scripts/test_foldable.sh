@@ -125,7 +125,8 @@ blur_line=$(rg -n -F 'if (sampled) backdrop.draw(c)' "$glass" | cut -d: -f1)
 test "$clip_line" -lt "$blur_line"
 rg -Fq 'c.clipPath(path)' "$glass"
 rg -Fq 'GlassCapsule.clipShape' "$adaptive/NavigationRow.java"
-rg -Fq 'headerGlass.configureTop(status,glass && !degraded,surface)' "$home"
+rg -Fq 'updateTopBarGlass(status, feed, glass && !degraded, surface, dark, getDrawingTime())' "$home"
+rg -Fq 'headerGlass.configureTop(backdrop, blurEnabled, surface)' "$home"
 rg -Fq 'background.configure(bar,capsule,glass && !degraded,surface)' "$home"
 rg -Fq 'if (lastFrame == frame) return' "$glass"
 rg -Fq 'child.setTranslationY(extra)' "$adaptive/HomeFeed.java"
@@ -440,7 +441,8 @@ barcolors="$adaptive/BarColors.java"
 common=smali/com/hengye/appbase/ui/widget/common
 search=smali/com/hengye/share/module/search
 rg -Fq 'O000O0OO:I' smali/com/hengye/share/ui/widget/third/CustomBottomBar.smali
-rg -Fq 'headerGlass.configureTop(status,glass && !degraded,surface)' "$home"
+rg -Fq 'updateTopBarGlass(status, feed, glass && !degraded, surface, dark, getDrawingTime())' "$home"
+rg -Fq 'headerGlass.configureTop(backdrop, blurEnabled, surface)' "$home"
 rg -Fq 'BarColors.ruleWidth(density)' "$glass"
 rg -Fq 'BarColors.ruleColor(dark)' "$glass"
 rg -Fq 'page.endsWith(".GalleryActivity")' "$barcolors"
@@ -569,9 +571,16 @@ done
 zc_prefs=$(sed -n '/^\.method public O000000o(Landroid\/os\/Bundle;Ljava\/lang\/String;)V/,/^\.end method/p' smali_classes2/zc.smali)
 printf '%s\n' "$zc_prefs" | rg -Fq '"show_status_card"'
 printf '%s\n' "$zc_prefs" | rg -Fq '"show_status_card_divider"'
-[ "$(printf '%s\n' "$zc_prefs" | rg -Fc 'Landroidx/preference/Preference;->O00000oo(Z)V')" = 2 ]
-rg -Fq 'const-string v0, "show_status_card"' smali/_b.1.smali
-rg -Fq 'const-string v1, "show_status_card_divider"' smali/_b.1.smali
+printf '%s\n' "$zc_prefs" | rg -Fq '"show_status_space"'
+[ "$(printf '%s\n' "$zc_prefs" | rg -Fc 'Landroidx/preference/Preference;->O00000oo(Z)V')" = 3 ]
+b_card=$(sed -n '/^\.method public static O00O0oOO()Z/,/^\.end method/p' smali/_b.1.smali)
+printf '%s\n' "$b_card" | rg -Fq '0x7f130180'
+printf '%s\n' "$b_card" | rg -Fq 'if-eq '
+if printf '%s\n' "$b_card" | rg -Fq 'show_status_card'; then exit 1; fi
+if printf '%s\n' "$b_card" | rg -Fq 'Lo00OOO;->O000000o'; then exit 1; fi
+b_card_div=$(sed -n '/^\.method public static O00O0oo0()Z/,/^\.end method/p' smali/_b.1.smali)
+printf '%s\n' "$b_card_div" | rg -Fq 'const/4 v0, 0x0'
+if printf '%s\n' "$b_card_div" | rg -Fq 'Lo00OOO;->O000000o'; then exit 1; fi
 rg -Fq 'invoke-static {}, L_b;->O00O0oo0()Z' smali/Qe.1.smali
 test ! -d smali/com/hpplay
 test ! -e smali_classes2/vo.2.smali
@@ -1143,14 +1152,14 @@ import sys
 from pathlib import Path
 
 search, sheet = (Path(p).read_text(encoding="utf-8") for p in sys.argv[1:])
-sources = ("smali/Xb.1.smali", "smali/Mb.1.smali", "smali/nc.3.smali", "smali/mc.3.smali",
+sources = ("smali/Xb.1.smali", "smali/Mb.1.smali", "smali/gc.3.smali", "smali/nc.3.smali", "smali/mc.3.smali",
            "smali_classes2/tc.1.smali", "smali_classes2/vc.1.smali", "smali_classes2/zc.smali")
 calls = re.compile(r"invoke-virtual [^\n]*Landroidx/preference/(?:Preference;->O00000oo\(Z\)V"
                    r"|PreferenceGroup;->O00000oO\(Landroidx/preference/Preference;\)Z)")
 count = sum(len(calls.findall(Path(p).read_text(encoding="utf-8"))) for p in sources)
 rules = set(re.findall(r'case "([^"]+/[^"]+)":', search))
 constant = int(re.search(r"HIDDEN_RULE_SOURCES = (\d+);", search)[1])
-assert count == constant == len(rules) == 13, (count, constant, rules)
+assert count == constant == len(rules) == 22, (count, constant, rules)
 reset = sheet.split("private void resetSheetMotion()", 1)[1].split("public void onFragmentTitle", 1)[0]
 assert "closing = false" not in reset
 assert re.search(r"cancelSheetAnimation\(\);\s*if \(closing\) \{\s*finishDismiss\(\);\s*return;", reset)
@@ -1159,4 +1168,225 @@ assert finish.index("finishRequested ||") < finish.index("finishRequested = true
 for callback in ("void onConfigurationChanged()", "void onSizeChanged("):
     assert "resetSheetMotion();" in sheet.split(callback, 1)[1].split("\n    }", 1)[0]
 PY
+# R09 4.1.0-rc.2 Group A: FeedColumns pre-draw first-frame layout, SettingsSheet dialog corners, collapsed gallery thumbs, and inner rail buttons.
+feed_cols="$adaptive/FeedColumns.java"
+for fc_a1 in \
+        'ViewTreeObserver.OnPreDrawListener' \
+        'View.OnAttachStateChangeListener' \
+        'removeOnPreDrawListener(preDraw)' \
+        'public static int resolveWidth(' \
+        'public static boolean needsPadding(' \
+        'public static boolean shouldCancelDraw(' \
+        'if (p instanceof HomeFeed) return true;'; do
+    rg -Fq -- "$fc_a1" "$feed_cols"
+done
+if rg -Fq 'addOnLayoutChangeListener' "$feed_cols"; then exit 1; fi
+dialog_builder=smali/oOoOo000.5.smali
+dialog_create=$(sed -n '/^\.method public O000000o()LO000o;/,/^\.end method/p' "$dialog_builder")
+printf '%s\n' "$dialog_create" | rg -Fq 'SettingsSheet;->dialogCornerPx(Landroid/content/Context;I)I'
+dialog_show=$(sed -n '/^\.method public O00000o0()V/,/^\.end method/p' "$dialog_builder")
+printf '%s\n' "$dialog_show" | rg -Fq 'iget-object v1, p0, LoOoOo000;->O00000oO:LoOoOo000$O000000o;'
+printf '%s\n' "$dialog_show" | rg -Fq 'ChoicePopup;->place(Landroid/app/Dialog;)V'
+rg -Fq 'public static int dialogCornerPx(Context context, int defaultPx)' "$settings_sheet"
+rg -Fq 'private boolean open, showThumbs = false, controlsVisible = true;' "$gallery"
+for hl_a4 in \
+        'RAIL_ACTION_SIZE_DP = 48;' \
+        'RAIL_ACTION_ICON_DP = 22;' \
+        'RAIL_BOTTOM_GROUP_HEIGHT_DP =' \
+        'public static RailBottomLayout railBottomLayout(' \
+        'new RailActionButton(getContext(), RailActionButton.KIND_SETTINGS, "设置")' \
+        'new RailActionButton(getContext(), RailActionButton.KIND_NIGHT, "夜间模式")' \
+        'tabs.installTooltip(railSettings)' \
+        'tabs.installTooltip(railNight)' \
+        'tabs.openSettings()' \
+        'tabs.toggleNightMode()' \
+        'tabs.isNightMode()' \
+        'reparentRailActions(moveToScroll)'; do
+    rg -Fq -- "$hl_a4" "$home"
+done
+cbb_smali=smali/com/hengye/share/ui/widget/third/CustomBottomBar.smali
+for cbb_a4 in \
+        '.method public openSettings()V' \
+        'StatusActivity;->openSettingsFromRail()V' \
+        '.method public toggleNightMode()V' \
+        'StatusActivity;->toggleNightModeFromRail()V' \
+        '.method public isNightMode()Z'; do
+    rg -Fq -- "$cbb_a4" "$cbb_smali"
+done
+sa_night=$(sed -n '/^\.method public toggleNightModeFromRail()V/,/^\.end method/p' "$status_act")
+printf '%s\n' "$sa_night" | rg -Fq 'StatusActivity;->O000Oo00:Lcom/hengye/appbase/ui/widget/CustomSwitch;'
+printf '%s\n' "$sa_night" | rg -Fq 'CustomSwitch;->toggle()V'
+sa_settings=$(sed -n '/^\.method public openSettingsFromRail()V/,/^\.end method/p' "$status_act")
+printf '%s\n' "$sa_settings" | rg -Fq 'const-class v0, Lcom/hengye/share/module/setting/SettingActivity;'
+printf '%s\n' "$sa_settings" | rg -Fq 'LoOo0OOoO;->O000000o(Ljava/lang/Class;)V'
+# R09 4.1.0-rc.2 Group B: theme list cleanup + migration (B1), title-only toolbar theme color (B2).
+kk_init=$(sed -n '/^\.method public O000000o(Landroid\/view\/View;Landroid\/os\/Bundle;)V/,/^\.end method/p' smali/Kk.smali)
+printf '%s\n' "$kk_init" | rg -Fq 'const-string v3, "transparent"'
+printf '%s\n' "$kk_init" | rg -Fq 'const-string v4, "Share \u84dd"'
+for removed_row in '"custom"' '"\u81ea\u5b9a\u4e49"' '"white"' '"\u4eca\u591c\u767d"' '"white_blue"' '"\u5fae\u535a\u84dd"'; do
+    if printf '%s\n' "$kk_init" | rg -Fq -- "$removed_row"; then exit 1; fi
+done
+kk_footer=$(sed -n '/^\.method public final O00o00Oo()V/,/^\.end method/p' smali/Kk.smali)
+if printf '%s\n' "$kk_footer" | rg -Fq '\u591c\u95f4\u4e3b\u9898\u8be6\u7ec6\u8bbe\u7f6e'; then exit 1; fi
+printf '%s\n' "$kk_footer" | rg -Fq '\u666e\u901a\u4e3b\u9898\u6807\u9898\u680f\u989c\u8272\u8ddf\u968f\u4e3b\u9898'
+# Premium checks in Kk.smali remain intact.
+test "$(rg -c -F 'invoke-static {}, L_b;->O000o00()Z' smali/Kk.smali)" -eq 2
+ck_bind=$(sed -n '/^\.method public O000000o(Landroid\/content\/Context;Ljava\/lang\/Object;I)V/,/^\.end method/p' 'smali/Ck$O000000o.smali')
+if printf '%s\n' "$ck_bind" | rg -Fq 'TextView;->setVisibility(I)V' && printf '%s\n' "$ck_bind" | rg -Fq 'iget-object p3, p0, LCk$O000000o;->O00oOooo:Landroid/widget/TextView;'; then exit 1; fi
+test "$(printf '%s\n' "$ck_bind" | rg -c -F 'iget-object p1, p0, LCk$O000000o;->O00oOooo:Landroid/widget/TextView;')" -eq 2
+o4_theme=$(sed -n '/^\.method public static O000000o()Ljava\/lang\/String;/,/^\.end method/p' smali/oOoOO000.4.smali)
+printf '%s\n' "$o4_theme" | rg -Fq 'ManualTheme;->migrateTheme(Ljava/lang/String;)Ljava/lang/String;'
+printf '%s\n' "$o4_theme" | rg -Fq 'LoOoOO000;->O00000oo(Ljava/lang/String;)V'
+o4_last=$(sed -n '/^\.method public static O00000oO()Ljava\/lang\/String;/,/^\.end method/p' smali/oOoOO000.4.smali)
+printf '%s\n' "$o4_last" | rg -Fq 'ManualTheme;->migrateTheme(Ljava/lang/String;)Ljava/lang/String;'
+printf '%s\n' "$o4_last" | rg -Fq 'LoOoOO000;->O0000O0o(Ljava/lang/String;)V'
+o4_custom_accent=$(sed -n '/^\.method public static O00000o0(Ljava\/lang\/String;)I/,/^\.end method/p' smali/oOoOO000.4.smali)
+printf '%s\n' "$o4_custom_accent" | rg -Fq 'ManualTheme;->resolveCustomAccent(Ljava/lang/String;I)I'
+for mt_b1 in 'DEFAULT_THEME = "elegant_purple";' 'public static boolean isRemovedTheme(' 'public static String migrateTheme(' 'public static int resolveCustomAccent('; do
+    rg -Fq -- "$mt_b1" "$adaptive/ManualTheme.java"
+done
+# B2: legacy full-bar tinting disabled, BarColors title outlet pushed and wired only to title text (PersonalHomepage excluded).
+theme_apply=$(sed -n '/^\.method public final O000000o(LO000oO0O;I)V/,/^\.end method/p' "$theme")
+if printf '%s\n' "$theme_apply" | rg -Fq 'iput p1, p0, LoOoOooO;->O0000oo0:I' && printf '%s\n' "$theme_apply" | rg -Fq 'iget p1, p0, LoOoOooO;->O00oOooO:I'; then exit 1; fi
+printf '%s\n' "$theme_apply" | rg -Fq 'BarColors;->titleTheme(ZZII)V'
+for bc_b2 in \
+        'TITLE_MIN_CONTRAST = 3.0;' \
+        'public static void titleTheme(boolean enabled, boolean ordinaryLight, int themeColor, int toolbarInk)' \
+        'public static int readableTitle(int bg, int candidate)' \
+        'public static int resolveTitleColor(boolean enabled, boolean ordinaryLight, int surface, int themeColor, int fallback)' \
+        'public static int titleColor(int fallback)' \
+        'public static int titleColor(View bar, int fallback)' \
+        'page.endsWith(".PersonalHomepageActivity")' \
+        'page.endsWith(".TopicHomePageActivity")'; do
+    rg -Fq -- "$bc_b2" "$barcolors"
+done
+rg -Fq 'BarColors.titleColor(' "$adaptive/TopBar.java"
+rg -Fq 'BarColors.isTitleThemeActive()' "$adaptive/TopBar.java"
+ctb_ink=$(sed -n '/^\.method public O00000o0(I)V/,/^\.end method/p' "$common/CommonToolBar.smali")
+printf '%s\n' "$ctb_ink" | rg -Fq 'BarColors;->titleColor(Landroid/view/View;I)I'
+printf '%s\n' "$ctb_ink" | rg -Fq 'invoke-virtual {p0, v1}, Landroidx/appcompat/widget/Toolbar;->setTitleTextColor(I)V'
+printf '%s\n' "$ctb_ink" | rg -Fq 'invoke-virtual {p0, p1}, Lcom/hengye/appbase/ui/widget/common/CommonToolBar;->O00000o(I)V'
+ctb_icons=$(sed -n '/^\.method public O00000o(I)V/,/^\.end method/p' "$common/CommonToolBar.smali")
+if printf '%s\n' "$ctb_icons" | rg -Fq 'titleColor'; then exit 1; fi
+rg -Fq 'BarColors;->titleColor(I)I' smali/com/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout.smali
+if rg -Fq 'titleColor' smali/com/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout.smali; then exit 1; fi
+if rg -Fq 'titleColor' "$settings_sheet"; then exit 1; fi
+# R09 4.1.0-rc.2 Group C: settings cleanup (C1), switch unification + tinting (C2), grouped search (C3), fixed card/divider (C4).
+# C1: newly hidden keys, fixed safe getters, and untouched DNS/lights getters.
+printf '%s\n' "$mb_create" | rg -Fq '"check_update"'
+mc_create=$(sed -n '/^\.method public O000000o(Landroid\/os\/Bundle;Ljava\/lang\/String;)V/,/^\.end method/p' smali/mc.3.smali)
+printf '%s\n' "$mc_create" | rg -Fq '"remind_by_lights"'
+printf '%s\n' "$mc_create" | rg -Fq 'Landroidx/preference/Preference;->O00000oo(Z)V'
+gc_create=$(sed -n '/^\.method public O000000o(Landroid\/os\/Bundle;Ljava\/lang\/String;)V/,/^\.end method/p' smali/gc.3.smali)
+for gc_hidden in '"navigation_position"' '"flat_status_bar"' '"navigation_theme_color"' '"hide_hot_tab"'; do
+    printf '%s\n' "$gc_create" | rg -Fq -- "$gc_hidden"
+done
+[ "$(printf '%s\n' "$gc_create" | rg -Fc 'Landroidx/preference/Preference;->O00000oo(Z)V')" = 5 ]
+tc_create=$(sed -n '/^\.method public O000000o(Landroid\/os\/Bundle;Ljava\/lang\/String;)V/,/^\.end method/p' smali_classes2/tc.1.smali)
+printf '%s\n' "$tc_create" | rg -Fq '"navigation_anim"'
+b_hide_hot=$(sed -n '/^\.method public static O000oo0()Z/,/^\.end method/p' smali/_b.1.smali)
+printf '%s\n' "$b_hide_hot" | rg -Fq 'const/4 v0, 0x0'
+if printf '%s\n' "$b_hide_hot" | rg -Fq 'Lo00OOO;->O000000o'; then exit 1; fi
+b_nav_pos=$(sed -n '/^\.method public static O000OOo0()I/,/^\.end method/p' smali/_b.1.smali)
+printf '%s\n' "$b_nav_pos" | rg -Fq 'const/4 v0, 0x2'
+if printf '%s\n' "$b_nav_pos" | rg -Fq 'LoOoOO000;->O000000o'; then exit 1; fi
+b_nav_scroll=$(sed -n '/^\.method public static O000ooo0()Z/,/^\.end method/p' smali/_b.1.smali)
+printf '%s\n' "$b_nav_scroll" | rg -Fq 'const/4 v0, 0x1'
+if printf '%s\n' "$b_nav_scroll" | rg -Fq 'Lo00OOO;->O000000o'; then exit 1; fi
+b_nav_anim=$(sed -n '/^\.method public static O000ooOo()Z/,/^\.end method/p' smali/_b.1.smali)
+printf '%s\n' "$b_nav_anim" | rg -Fq 'const/4 v0, 0x0'
+if printf '%s\n' "$b_nav_anim" | rg -Fq 'Lo00OOO;->O000000o'; then exit 1; fi
+b_space=$(sed -n '/^\.method public static O00OOo0()Z/,/^\.end method/p' smali/_b.1.smali)
+printf '%s\n' "$b_space" | rg -Fq 'const/4 v0, 0x0'
+if printf '%s\n' "$b_space" | rg -Fq 'Lo00OOO;->O000000o'; then exit 1; fi
+o4_nav_color=$(sed -n '/^\.method public static O0000oO()Z/,/^\.end method/p' smali/oOoOO000.4.smali)
+printf '%s\n' "$o4_nav_color" | rg -Fq 'const/4 v0, 0x1'
+if printf '%s\n' "$o4_nav_color" | rg -Fq 'Lo00OOO;->O000000o'; then exit 1; fi
+o4_flat_sb=$(sed -n '/^\.method public static O0000oO0()Z/,/^\.end method/p' smali/oOoOO000.4.smali)
+printf '%s\n' "$o4_flat_sb" | rg -Fq 'const/4 v0, 0x1'
+if printf '%s\n' "$o4_flat_sb" | rg -Fq 'Lo00OOO;->O000000o'; then exit 1; fi
+# Network DNS and lights getters remain untouched.
+b_http_dns=$(sed -n '/^\.method public static O00OOoO()Z/,/^\.end method/p' smali/_b.1.smali)
+printf '%s\n' "$b_http_dns" | rg -Fq '"http_dns"'
+printf '%s\n' "$b_http_dns" | rg -Fq 'Lo00OOO;->O000000o(ZLjava/lang/String;)Z'
+b_video_dns=$(sed -n '/^\.method public static O00Ooo()Z/,/^\.end method/p' smali/_b.1.smali)
+printf '%s\n' "$b_video_dns" | rg -Fq '"video_dns"'
+printf '%s\n' "$b_video_dns" | rg -Fq 'Lo00OOO;->O000000o(ZLjava/lang/String;)Z'
+b_lights=$(sed -n '/^\.method public static oooOoO()Z/,/^\.end method/p' smali/_b.1.smali)
+printf '%s\n' "$b_lights" | rg -Fq '"remind_by_lights"'
+# C2: all setting checkboxes migrated to CustomSwitchPreference, no residual casts, unconditional theme tinting.
+for pref_xml in res/xml/i.xml res/xml/l.xml res/xml/o.xml res/xml/p.xml res/xml/q.xml res/xml/fold_settings.xml; do
+    if rg -Fq 'CustomCheckBoxPreference' "$pref_xml"; then exit 1; fi
+done
+rg -Fq 'CustomSwitchPreference android:title="玻璃效果" android:key="glass_effect"' res/xml/fold_settings.xml
+rg -Fq 'CustomSwitchPreference android:title="播放器磨砂效果" android:key="player_glass_effect"' res/xml/fold_settings.xml
+rg -Fq '"adaptive_window"' "$fold_fragment"
+rg -Fq 'instance-of v0, p1, Landroidx/preference/TwoStatePreference;' "$fold_fragment"
+for cast_smali in smali/mc.3.smali smali/kc.3.smali smali_classes2/tc.1.smali; do
+    if rg -Fq 'CheckBoxPreference' "$cast_smali"; then exit 1; fi
+done
+rg -Fq 'Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;->O000000o(Landroid/view/View$OnClickListener;)V' smali/mc.3.smali
+rg -Fq 'Lmc;->O000000o(Lmc;)Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;' smali/kc.3.smali
+rg -Fq 'check-cast p1, Landroidx/preference/TwoStatePreference;' smali_classes2/tc.1.smali
+csp_bind=$(sed -n '/^\.method public O000000o(LOOOoO00;)V/,/^\.end method/p' smali/com/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference.smali)
+printf '%s\n' "$csp_bind" | rg -Fq 'BarColors;->tintSwitch(Landroid/view/View;)V'
+if printf '%s\n' "$csp_bind" | rg -Fq 'LoOoOooO;->O0000o00()Z'; then exit 1; fi
+rg -Fq 'public static void tintSwitch(View view)' "$barcolors"
+rg -Fq 'public static int[] switchColors(int accentColor, boolean dark)' "$barcolors"
+if rg -Fq 'CustomThemeCheckBox' smali/Kk.smali smali/Gk.smali; then exit 1; fi
+rg -Fq 'new-instance p1, Landroidx/appcompat/widget/SwitchCompat;' smali/Kk.smali
+rg -Fq 'BarColors;->tintSwitch(Landroid/view/View;)V' smali/Kk.smali
+rg -Fq 'Landroidx/appcompat/widget/SwitchCompat;' smali/Gk.smali
+# C3: grouped SettingsSearch rows and row-based item click handling.
+for ss_c3 in \
+        'public static List<Row> groupRows(' \
+        'getViewTypeCount()' \
+        'areAllItemsEnabled()' \
+        'isEnabled(int position)' \
+        'Row item = rows.getItem(position);' \
+        'if (item == null || item.header || item.entry == null) return;'; do
+    rg -Fq -- "$ss_c3" "$settings_search"
+done
+if rg -Fq 'found.get(position)' "$settings_search"; then exit 1; fi
+# C4: card style fixed true outside AMOLED theme (0x7f130180), divider fixed false.
+printf '%s\n' "$b_card" | rg -Fq 'LRy;->O000o0:LRy;'
+printf '%s\n' "$b_card" | rg -Fq 'LoOoOooO;->O00000oo:I'
+printf '%s\n' "$b_card" | rg -Fq '0x7f130180'
+printf '%s\n' "$b_card" | rg -Fq 'if-eq '
+if printf '%s\n' "$b_card" | rg -Fq 'show_status_card'; then exit 1; fi
+if printf '%s\n' "$b_card" | rg -Fq 'Lo00OOO;->O000000o'; then exit 1; fi
+printf '%s\n' "$b_card_div" | rg -Fq 'const/4 v0, 0x0'
+if printf '%s\n' "$b_card_div" | rg -Fq 'Lo00OOO;->O000000o'; then exit 1; fi
+# R09 Group D: ProfileLayout inner-screen alignment (D1) and HotSearchLayout glass top bar (D2).
+feed_columns="$project_dir/adaptive/FeedColumns.java"
+profile_layout="$project_dir/adaptive/ProfileLayout.java"
+hot_search_layout="$project_dir/adaptive/HotSearchLayout.java"
+profile_activity=smali/com/hengye/share/module/profile/PersonalHomepageActivity.smali
+profile_toolbar=smali/com/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout.smali
+hot_search_activity=smali/com/hengye/share/module/search/HotSearchActivity.smali
+hot_search_insets=smali/com/hengye/share/module/search/HotSearchNavigationInsetsListener.smali
+# D1: shared FeedColumns gutter helper, ProfileLayout hooks, avatar collapse hook, and FeedColumns overlap guard.
+rg -Fq 'public static final int MIN_GUTTER_DP = 24, MAX_COLUMN_DP = 640;' "$feed_columns"
+rg -Fq 'public static int contentGutter(View view,int availablePx,boolean wide)' "$feed_columns"
+rg -Fq 'FeedColumns.contentGutter(' "$profile_layout"
+rg -Fq 'FeedColumns.contains(' "$profile_layout"
+rg -Fq 'FeedColumns.originalPadding(' "$profile_layout"
+rg -Fq 'ProfileLayout;->install(Landroid/app/Activity;)V' "$profile_activity"
+rg -Fq 'ProfileLayout;->onConfigurationChanged(Landroid/app/Activity;)V' "$profile_activity"
+rg -Fq 'ProfileLayout;->avatarTranslationX(Landroid/view/View;F)F' "$profile_toolbar"
+rg -Fq 'class com.hengye.share.ui.adaptive.ProfileLayout' "$project_dir/adaptive/r8.pro"
+# D2: shared glass top-bar helper, HotSearchLayout hooks, glass_effect switch, B2 titleColor, and untouched insets listener.
+rg -Fq 'static void updateTopBarGlass(' "$home"
+rg -Fq 'HomeLayout.updateTopBarGlass(' "$hot_search_layout"
+rg -Fq 'FeedColumns.contentGutter(' "$hot_search_layout"
+rg -Fq 'FeedColumns.contains(' "$hot_search_layout"
+rg -Fq '"glass_effect"' "$hot_search_layout"
+rg -Fq 'BarColors.surface()' "$hot_search_layout"
+rg -Fq 'HotSearchLayout;->install(Landroid/app/Activity;)V' "$hot_search_activity"
+rg -Fq 'HotSearchLayout;->onConfigurationChanged(Landroid/app/Activity;)V' "$hot_search_activity"
+rg -Fq 'HotSearchActivity;->applyTransparentNavigationBar()V' "$hot_search_activity"
+rg -Fq 'HotSearchNavigationInsetsListener' "$hot_search_activity"
+rg -Fq 'consumeSystemWindowInsets()' "$hot_search_insets"
+rg -Fq 'BarColors;->titleColor(Landroid/view/View;I)I' smali/com/hengye/appbase/ui/widget/common/CommonToolBar.smali
+rg -Fq 'class com.hengye.share.ui.adaptive.HotSearchLayout' "$project_dir/adaptive/r8.pro"
 echo 'Foldable layout and delegate integration checks passed'

@@ -114,17 +114,6 @@
     invoke-virtual {v1, v0}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
     :cond_0
-    sget-object v0, LoOoOooO;->O000000o:LoOoOooO;
-
-    invoke-virtual {v0}, LoOoOooO;->O0000o00()Z
-
-    move-result v0
-
-    if-nez v0, :cond_1
-
-    return-void
-
-    :cond_1
     iget-object p1, p1, Landroidx/recyclerview/widget/RecyclerView$O0000oo;->O00000Oo:Landroid/view/View;
 
     invoke-static {p1}, Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;->O00000o(Landroid/view/View;)Landroidx/appcompat/widget/SwitchCompat;
@@ -133,11 +122,7 @@
 
     if-eqz p1, :cond_2
 
-    sget-object v0, LoOoOooO;->O000000o:LoOoOooO;
-
-    iget v0, v0, LoOoOooO;->O0000o:I
-
-    invoke-static {p1, v0}, LoOoOooOo;->O000000o(Landroidx/appcompat/widget/SwitchCompat;I)V
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/BarColors;->tintSwitch(Landroid/view/View;)V
 
     :cond_2
     return-void

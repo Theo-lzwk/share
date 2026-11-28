@@ -144,6 +144,9 @@
     invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
     move-result p2
 
+    invoke-static {p2}, Lcom/hengye/share/ui/adaptive/BarColors;->titleColor(I)I
+    move-result p2
+
     invoke-virtual {p0, p2}, LoO0000o;->setCollapsedTitleTextColor(I)V
 
     iget p2, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0o:I
@@ -519,6 +522,8 @@
     invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I
     move-result v0
     iput v0, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0o0:I
+    invoke-static {v0}, Lcom/hengye/share/ui/adaptive/BarColors;->titleColor(I)I
+    move-result v0
     invoke-virtual {p0, v0}, LoO0000o;->setCollapsedTitleTextColor(I)V
     iget v0, p0, Lcom/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout;->O000O0Oo:F
     const/high16 v1, -0x40800000    # -1.0f

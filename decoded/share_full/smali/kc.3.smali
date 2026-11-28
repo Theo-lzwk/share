@@ -94,7 +94,7 @@
     :cond_1
     iget-object p1, p0, Lkc;->O000000o:Lmc;
 
-    invoke-static {p1}, Lmc;->O000000o(Lmc;)Lcom/hengye/appbase/ui/widget/theme/preference/CustomCheckBoxPreference;
+    invoke-static {p1}, Lmc;->O000000o(Lmc;)Lcom/hengye/appbase/ui/widget/theme/preference/CustomSwitchPreference;
 
     move-result-object p1
 
