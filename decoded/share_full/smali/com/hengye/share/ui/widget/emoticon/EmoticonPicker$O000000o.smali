@@ -130,9 +130,7 @@
 
     iget-object v0, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker$O000000o;->O00000o:Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;
 
-    iget v0, v0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O00oOooo:I
-
-    invoke-virtual {p3, v0, v0, v0, v0}, Landroid/widget/ImageView;->setPadding(IIII)V
+    invoke-static {v0, p3}, Lcom/hengye/share/ui/adaptive/EmoticonLayout;->bindCell(Landroid/view/View;Landroid/widget/ImageView;)V
 
     invoke-virtual {p0, p1}, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker$O000000o;->getItem(I)Lnx;
 

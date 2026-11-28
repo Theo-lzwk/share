@@ -705,6 +705,12 @@
 
     invoke-virtual {p1, v0, v2}, Landroidx/recyclerview/widget/LinearLayoutManager;->O00000oo(II)V
 
+    invoke-virtual {p0}, LoOo0oO;->O00o000o()Landroidx/recyclerview/widget/RecyclerView;
+
+    move-result-object v3
+
+    invoke-static {v3, p1, v0, v2}, Lcom/hengye/share/ui/adaptive/FeedScroll;->onRestoreScheduled(Landroid/view/View;Ljava/lang/Object;II)V
+
     invoke-virtual {p0}, LoOo0oOoO;->O00Ooo0()V
 
     iget-boolean p1, p0, LTe;->pendingAutoRefresh:Z

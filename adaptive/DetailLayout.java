@@ -220,17 +220,9 @@ public final class DetailLayout extends LinearLayout implements AdaptiveWindow.L
         return best;
     }
 
-    private static boolean isClassNamed(View view, String className) {
-        if (view == null) return false;
-        for (Class<?> c = view.getClass(); c != null; c = c.getSuperclass()) {
-            if (className.equals(c.getName())) return true;
-        }
-        return false;
-    }
-
     private static ViewGroup findViewPager(View root) {
         if (root == null) return null;
-        if (root instanceof ViewGroup && isClassNamed(root, "androidx.viewpager.widget.ViewPager")) {
+        if (root instanceof ViewGroup && AdaptiveWindow.isClass(root, "androidx.viewpager.widget.ViewPager")) {
             return (ViewGroup) root;
         }
         if (root instanceof ViewGroup) {
@@ -245,7 +237,7 @@ public final class DetailLayout extends LinearLayout implements AdaptiveWindow.L
 
     private static View findRecyclerView(View root) {
         if (root == null) return null;
-        if (isClassNamed(root, "androidx.recyclerview.widget.RecyclerView")) return root;
+        if (AdaptiveWindow.isClass(root, "androidx.recyclerview.widget.RecyclerView")) return root;
         if (root instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) root;
             for (int i = 0; i < group.getChildCount(); i++) {

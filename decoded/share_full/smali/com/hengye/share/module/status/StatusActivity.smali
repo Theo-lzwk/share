@@ -8,6 +8,7 @@
 .implements Lcom/google/android/material/navigation/NavigationView$O000000o;
 .implements Lcom/google/android/material/appbar/AppBarLayout$O00000o0;
 .implements LZC;
+.implements Lcom/hengye/share/ui/adaptive/ThemeTransition$Host;
 
 
 # annotations
@@ -6699,6 +6700,15 @@
         threadMode = .enum Lorg/greenrobot/eventbus/ThreadMode;->MAIN:Lorg/greenrobot/eventbus/ThreadMode;
     .end annotation
 
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/ThemeTransition;->intercept(Landroid/app/Activity;Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :theme_proceed
+
+    return-void
+
+    :theme_proceed
     iget v0, p1, LoOoOooO;->O00000oo:I
 
     invoke-virtual {p0, v0}, LO000oO0O;->setTheme(I)V
@@ -7006,6 +7016,8 @@
     :cond_10
     if-nez v3, :cond_11
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/ThemeTransition;->onThemeApplied(Landroid/app/Activity;)V
+
     return-void
 
     :cond_11
@@ -7115,6 +7127,8 @@
 
     invoke-virtual {p0, p1}, Lcom/hengye/share/module/status/StatusActivity;->O000000o(LRy;)V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/ThemeTransition;->onThemeApplied(Landroid/app/Activity;)V
+
     return-void
 .end method
 
@@ -7197,7 +7211,7 @@
     goto :goto_4
 
     :cond_1
-    invoke-virtual {v2}, Landroid/view/View;->getTop()I
+    invoke-static {v2}, Lcom/hengye/share/ui/adaptive/FeedScroll;->savedOffset(Landroid/view/View;)I
 
     move-result v2
 
@@ -7372,5 +7386,15 @@
     invoke-virtual {v0}, Lcom/hengye/appbase/ui/widget/CustomSwitch;->toggle()V
 
     :done
+    return-void
+.end method
+
+.method public applyThemeChange(Ljava/lang/Object;)V
+    .locals 0
+
+    check-cast p1, LRy;
+
+    invoke-virtual {p0, p1}, Lcom/hengye/share/module/status/StatusActivity;->onThemeChange(LRy;)V
+
     return-void
 .end method

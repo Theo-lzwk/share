@@ -3,7 +3,18 @@
 -keep class com.hengye.share.ui.adaptive.SettingsSheet { *; }
 -keep interface com.hengye.share.ui.adaptive.SettingsSheet$Host { *; }
 -keep class com.hengye.share.ui.adaptive.ProfileLayout { *; }
+-keep class com.hengye.share.ui.adaptive.ProfileTopBar { *; }
+-keep class com.hengye.share.ui.adaptive.GlassMenuPopup { *; }
 -keep class com.hengye.share.ui.adaptive.HotSearchLayout { *; }
+-keep class com.hengye.share.ui.adaptive.FeedScroll { *; }
+-keep class com.hengye.share.ui.adaptive.ThemeTransition { *; }
+-keep interface com.hengye.share.ui.adaptive.ThemeTransition$Host { *; }
+-keep class com.hengye.share.ui.adaptive.EmoticonLayout { *; }
+-keep class com.hengye.share.ui.adaptive.PublishLayout { *; }
+-keep class com.hengye.share.ui.adaptive.PublishSheet { *; }
+-keep class com.hengye.share.ui.adaptive.FollowingLayout { *; }
+-keep class com.hengye.share.ui.adaptive.FeedColumns { *; }
+-keep class com.hengye.share.ui.adaptive.FeedRow { *; }
 -keep class androidx.window.extensions.core.** { *; }
 -repackageclasses com.hengye.share.ui.adaptive.internal
 -dontoptimize

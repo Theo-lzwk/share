@@ -187,6 +187,144 @@
     invoke-static {p0, p1, v0}, LoOoo00OO;->O000000o(LOO0OOO;LoOo00;I)V
 
     :cond_0
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->installActivity(Landroid/app/Activity;)V
+
+    return-void
+.end method
+
+.method public O000Oo0o()V
+    .locals 1
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->handleActivityBack(Landroid/app/Activity;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    return-void
+
+    :cond_0
+    invoke-super {p0}, LooO00000;->O000Oo0o()V
+
+    return-void
+.end method
+
+.method public O000o0O()V
+    .locals 1
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->interceptCloseTransition(Landroid/app/Activity;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    return-void
+
+    :cond_0
+    invoke-super {p0}, LooO00000;->O000o0O()V
+
+    return-void
+.end method
+
+.method public O000oOo()V
+    .locals 1
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->applyActivityStatusBar(Landroid/app/Activity;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    return-void
+
+    :cond_0
+    invoke-super {p0}, LooO00000;->O000oOo()V
+
+    return-void
+.end method
+
+.method public O000oOo0()V
+    .locals 1
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->shouldUseActivitySheet(Landroid/app/Activity;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    return-void
+
+    :cond_0
+    invoke-super {p0}, LooO00000;->O000oOo0()V
+
+    return-void
+.end method
+
+.method public O00O0Oo()Z
+    .locals 1
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->shouldUseActivitySheet(Landroid/app/Activity;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    const/4 v0, 0x0
+
+    return v0
+
+    :cond_0
+    invoke-super {p0}, LooO00000;->O00O0Oo()Z
+
+    move-result v0
+
+    return v0
+.end method
+
+.method public finish()V
+    .locals 1
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->interceptFinish(Landroid/app/Activity;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    return-void
+
+    :cond_0
+    invoke-super {p0}, LooO00000;->finish()V
+
+    return-void
+.end method
+
+.method public onConfigurationChanged(Landroid/content/res/Configuration;)V
+    .locals 0
+
+    invoke-super {p0, p1}, LooO00000;->onConfigurationChanged(Landroid/content/res/Configuration;)V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->onActivityConfigChanged(Landroid/app/Activity;)V
+
+    return-void
+.end method
+
+.method public onDestroy()V
+    .locals 0
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->onActivityDestroy(Landroid/app/Activity;)V
+
+    invoke-super {p0}, LooO00000;->onDestroy()V
+
+    return-void
+.end method
+
+.method public onResume()V
+    .locals 0
+
+    invoke-super {p0}, LooO00000;->onResume()V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->onActivityResume(Landroid/app/Activity;)V
+
     return-void
 .end method
 

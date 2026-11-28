@@ -150,6 +150,67 @@ public final class TopBar {
             }
         }
         limitMenu(menu, publish, search);
+        tintHomeMenu(activity, menu);
+    }
+
+    public static void tintMenuIcons(Menu menu, int ink) {
+        if (menu == null || ink == 0) return;
+        for (int i = 0; i < menu.size(); i++) {
+            MenuItem item = menu.getItem(i);
+            if (item == null || !item.isVisible()) continue;
+            Drawable icon = item.getIcon();
+            if (icon != null) {
+                Drawable copy = icon.mutate();
+                copy.setTint(ink);
+                item.setIcon(copy);
+            }
+            if (item.hasSubMenu()) {
+                tintMenuIcons(item.getSubMenu(), ink);
+            }
+        }
+    }
+
+    private static void tintHomeMenu(Activity activity, Menu menu) {
+        int ink = BarColors.homeMenuInk();
+        if (ink == 0) return;
+        tintMenuIcons(menu, ink);
+        tintOverflowIcon(activity, ink);
+    }
+
+    private static void tintOverflowIcon(Activity activity, int ink) {
+        if (activity == null || ink == 0) return;
+        int id = activity.getResources().getIdentifier("agr", "id", activity.getPackageName());
+        View bar = id == 0 ? null : activity.findViewById(id);
+        if (!(bar instanceof ViewGroup)) return;
+        applyOverflowTint((ViewGroup) bar, ink);
+        bar.post(() -> {
+            int latest = BarColors.homeMenuInk();
+            if (latest != 0) applyOverflowTint((ViewGroup) bar, latest);
+        });
+    }
+
+    private static void applyOverflowTint(ViewGroup toolbar, int ink) {
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            View child = toolbar.getChildAt(i);
+            if (!(child instanceof ViewGroup)
+                    || !AdaptiveWindow.isClass(child, "androidx.appcompat.widget.ActionMenuView")) {
+                continue;
+            }
+            ViewGroup menuView = (ViewGroup) child;
+            for (int j = 0; j < menuView.getChildCount(); j++) {
+                View btn = menuView.getChildAt(j);
+                if (btn instanceof ImageView) {
+                    ImageView iv = (ImageView) btn;
+                    Drawable d = iv.getDrawable();
+                    if (d != null) {
+                        Drawable copy = d.mutate();
+                        copy.setTint(ink);
+                        iv.setImageDrawable(copy);
+                    }
+                    iv.clearColorFilter();
+                }
+            }
+        }
     }
 
     public static void limitMenu(Menu menu, int publish, int search) {

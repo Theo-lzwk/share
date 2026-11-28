@@ -580,6 +580,18 @@
 
     invoke-virtual {p1, v0}, LoO0o0O0o;->O000000o(LoO0o0O0o$O00000o0;)V
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/FollowingLayout;->install(Landroid/app/Activity;)V
+
+    return-void
+.end method
+
+.method public onConfigurationChanged(Landroid/content/res/Configuration;)V
+    .locals 0
+
+    invoke-super {p0, p1}, LooO00000;->onConfigurationChanged(Landroid/content/res/Configuration;)V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/FollowingLayout;->onConfigurationChanged(Landroid/app/Activity;)V
+
     return-void
 .end method
 

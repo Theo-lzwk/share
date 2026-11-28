@@ -31,6 +31,9 @@ public final class ProfileLayout {
     private final View content;
     private final View bio;
     private final View nickname;
+    private final int filterHeaderId;
+    private final int cardExtraTopPx;
+    private ProfileTopBar topBar;
 
     private int baseTabLeftMargin, baseTabRightMargin;
     private boolean tabMarginsRecorded;
@@ -76,6 +79,17 @@ public final class ProfileLayout {
         this.content = content;
         this.bio = bio;
         this.nickname = nickname;
+        this.filterHeaderId = AdaptiveWindow.id(coordinator, "px");
+        int extraDimenId = activity.getResources().getIdentifier("e9", "dimen", activity.getPackageName());
+        this.cardExtraTopPx = extraDimenId != 0 ? activity.getResources().getDimensionPixelSize(extraDimenId) : 0;
+        this.topBar = ProfileTopBar.install(activity, toolbarLayout, toolbar);
+    }
+
+    public static int adjustedWeiboListTopPadding(int currentTopPx, int cardExtraTopPx, boolean hasFilterHeader) {
+        if (hasFilterHeader && cardExtraTopPx > 0 && currentTopPx == cardExtraTopPx) {
+            return 0;
+        }
+        return currentTopPx;
     }
 
     public static int contentGutter(int availablePx, boolean wide, float density) {
@@ -148,6 +162,7 @@ public final class ProfileLayout {
         layout.consecutiveCancels = 0;
         layout.refreshWindowMetrics(true);
         layout.applyLayout();
+        if (layout.topBar != null) layout.topBar.onConfigurationChanged();
     }
 
     private static View named(Activity activity, String name) {
@@ -175,6 +190,7 @@ public final class ProfileLayout {
                 recalcPosted = false;
                 instances.remove(activity);
                 if (toolbarLayout != null) toolbarLayouts.remove(toolbarLayout);
+                ProfileTopBar.detach(activity);
             }
 
             private void detachObserver(View v) {
@@ -233,6 +249,9 @@ public final class ProfileLayout {
         applyAvatarOffset(gutter, gutterChanged);
         if (content != null && applyTabContainers(content, gutter)) {
             changed = true;
+        }
+        if (topBar != null) {
+            topBar.onPreDraw();
         }
         if (!changed) {
             maybeScheduleHeaderRecalc(gutter);
@@ -329,13 +348,22 @@ public final class ProfileLayout {
 
     private boolean applyTabContainers(View view, int gutter) {
         if (isTabScrollContainer(view)) {
+            boolean changed = false;
+            if (HomeFeed.isRecycler(view) && cardExtraTopPx > 0 && filterHeaderId != 0) {
+                boolean hasFilterHeader = view.findViewById(filterHeaderId) != null;
+                int currentTop = view.getPaddingTop();
+                int targetTop = adjustedWeiboListTopPadding(currentTop, cardExtraTopPx, hasFilterHeader);
+                if (targetTop != currentTop) {
+                    view.setPadding(view.getPaddingLeft(), targetTop, view.getPaddingRight(), view.getPaddingBottom());
+                    changed = true;
+                }
+            }
             int[] base = FeedColumns.originalPadding(view);
             if (!shouldApplyTabHorizontalPadding(FeedColumns.contains(view))) {
-                return false;
+                return changed;
             }
             int left = base[0] + gutter;
             int right = base[2] + gutter;
-            boolean changed = false;
             if (FeedColumns.needsPadding(view.getPaddingLeft(), view.getPaddingRight(), left, right)) {
                 view.setPadding(left, view.getPaddingTop(), right, view.getPaddingBottom());
                 changed = true;
@@ -363,10 +391,7 @@ public final class ProfileLayout {
     }
 
     private static boolean isNestedScrollView(View view) {
-        for (Class<?> c = view.getClass(); c != null; c = c.getSuperclass()) {
-            if ("androidx.core.widget.NestedScrollView".equals(c.getName())) return true;
-        }
-        return false;
+        return AdaptiveWindow.isClass(view, "androidx.core.widget.NestedScrollView");
     }
 
     private static void invokeRecalculateHeight(Activity activity) {

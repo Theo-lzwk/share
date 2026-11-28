@@ -63,6 +63,29 @@
     goto :goto_2
 
     :cond_1
+    const v1, 0x7f0a0335
+
+    if-ne v0, v1, :cond_not_delete
+
+    iget-object p1, p0, LooOooO0o;->O000000o:Lcom/hengye/share/module/draft/StatusDraftActivity;
+
+    invoke-static {p1, p2}, Lcom/hengye/share/module/draft/StatusDraftActivity;->O00000Oo(Lcom/hengye/share/module/draft/StatusDraftActivity;I)I
+
+    iget-object p1, p0, LooOooO0o;->O000000o:Lcom/hengye/share/module/draft/StatusDraftActivity;
+
+    invoke-static {p1}, Lcom/hengye/share/module/draft/StatusDraftActivity;->O00000Oo(Lcom/hengye/share/module/draft/StatusDraftActivity;)Landroid/app/Dialog;
+
+    move-result-object p1
+
+    :try_start_0
+    invoke-virtual {p1}, Landroid/app/Dialog;->show()V
+    :try_end_0
+    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+
+    :catch_0
+    goto :goto_2
+
+    :cond_not_delete
     const v1, 0x7f0a0756
 
     if-eq v0, v1, :cond_3

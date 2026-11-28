@@ -74,7 +74,7 @@
     iget-object v0, p0, LooOooOo0;->O0000oOO:LTg;
 
     invoke-direct {p2, p1, v0}, LooOooOo0$O000000o;-><init>(Landroid/view/View;LTg;)V
-    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/FeedRow;->enable(Landroid/view/View;)V
+    invoke-static {p1}, Lcom/hengye/share/ui/adaptive/FeedRow;->enableDraft(Landroid/view/View;)V
 
     return-object p2
 .end method

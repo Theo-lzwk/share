@@ -68,6 +68,23 @@
 
 
 # virtual methods
+.method public O00000o()Z
+    .locals 1
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/GlassMenuPopup;->beforeShow(Ljava/lang/Object;)V
+
+    invoke-super {p0}, LO00Oo;->O00000o()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/GlassMenuPopup;->afterShow(Ljava/lang/Object;)V
+
+    :cond_0
+    return v0
+.end method
+
 .method public O00000o0()V
     .locals 3
 

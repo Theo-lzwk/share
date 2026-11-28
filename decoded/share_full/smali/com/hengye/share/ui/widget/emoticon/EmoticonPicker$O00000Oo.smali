@@ -93,6 +93,10 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/GridView;->setNumColumns(I)V
 
+    iget-object v1, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker$O00000Oo;->O00000o:Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;
+
+    invoke-static {v1, v0}, Lcom/hengye/share/ui/adaptive/EmoticonLayout;->configureGrid(Landroid/view/View;Landroid/widget/GridView;)V
+
     iget-object v1, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker$O00000Oo;->O00000o0:Ljava/util/List;
 
     invoke-interface {v1, p2}, Ljava/util/List;->get(I)Ljava/lang/Object;

@@ -607,16 +607,10 @@ public final class SettingsSearch {
         return label instanceof TextView && title.contentEquals(((TextView) label).getText());
     }
 
-    private static boolean isType(View view, String name) {
-        for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass())
-            if (type.getName().equals(name)) return true;
-        return false;
-    }
-
     private static ViewGroup findRecycler(View view) {
         if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE) return null;
         ViewGroup group = (ViewGroup) view;
-        if (isType(group, "androidx.recyclerview.widget.RecyclerView")) return group;
+        if (AdaptiveWindow.isClass(group, "androidx.recyclerview.widget.RecyclerView")) return group;
         for (int i = group.getChildCount() - 1; i >= 0; i--) {
             ViewGroup list = findRecycler(group.getChildAt(i));
             if (list != null) return list;
@@ -626,7 +620,7 @@ public final class SettingsSearch {
 
     private static ViewGroup scrollParent(ViewGroup list, ViewGroup container) {
         for (ViewParent p = list.getParent(); p instanceof ViewGroup && p != container; p = p.getParent())
-            if (isType((View) p, "androidx.core.widget.NestedScrollView")) return (ViewGroup) p;
+            if (AdaptiveWindow.isClass((View) p, "androidx.core.widget.NestedScrollView")) return (ViewGroup) p;
         return list;
     }
 

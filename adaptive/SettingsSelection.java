@@ -56,9 +56,7 @@ public final class SettingsSelection implements BarColors.Target {
         return null;
     }
     private static boolean isRecycler(ViewGroup group) {
-        for (Class<?> type = group.getClass(); type != null; type = type.getSuperclass())
-            if ("androidx.recyclerview.widget.RecyclerView".equals(type.getName())) return true;
-        return false;
+        return AdaptiveWindow.isClass(group, "androidx.recyclerview.widget.RecyclerView");
     }
     static void install(Activity activity, Bundle state) {
         if (activity.getClass().getName().equals("com.hengye.share.module.setting.SettingActivity"))

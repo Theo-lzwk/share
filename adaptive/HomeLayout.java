@@ -24,21 +24,24 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
     public static final int RAIL_AVATAR_BOTTOM_MARGIN_DP = 16;
     public static final int RAIL_AVATAR_GAP_DP = 8;
     public static final int RAIL_ITEMS_HEIGHT_DP = 4 * 48 + 3 * 16;
-    public static final int RAIL_ACTION_SIZE_DP = 48;
+    public static final int RAIL_ACTION_WIDTH_DP = 48;
+    public static final int RAIL_ACTION_HEIGHT_DP = 42;
     public static final int RAIL_ACTION_ICON_DP = 22;
-    public static final int RAIL_ACTION_GAP_DP = 8;
+    public static final int RAIL_ACTION_GAP_DP = 2;
+    public static final int RAIL_ACTION_AVATAR_GAP_DP = 10;
     public static final int RAIL_BOTTOM_GROUP_HEIGHT_DP =
-            RAIL_ACTION_SIZE_DP * 2 + RAIL_ACTION_GAP_DP * 2 + RAIL_AVATAR_HEIGHT_DP;
+            RAIL_ACTION_HEIGHT_DP * 2 + RAIL_ACTION_GAP_DP + RAIL_ACTION_AVATAR_GAP_DP + RAIL_AVATAR_HEIGHT_DP;
 
     public static final class RailBottomLayout {
-        public final int settingsTop, nightTop, avatarTop, gap;
+        public final int settingsTop, nightTop, avatarTop, gap, avatarGap;
         public final boolean actionsInScroll;
 
-        private RailBottomLayout(int settingsTop, int nightTop, int avatarTop, int gap, boolean actionsInScroll) {
+        private RailBottomLayout(int settingsTop, int nightTop, int avatarTop, int gap, int avatarGap, boolean actionsInScroll) {
             this.settingsTop = settingsTop;
             this.nightTop = nightTop;
             this.avatarTop = avatarTop;
             this.gap = gap;
+            this.avatarGap = avatarGap;
             this.actionsInScroll = actionsInScroll;
         }
     }
@@ -73,24 +76,27 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
     }
 
     public static RailBottomLayout railBottomLayout(int railHeight, int topInset, int bottomInset,
-            int itemsBottom, int actionSize, int actionGap,
+            int itemsBottom, int actionHeight, int actionGap, int avatarGap,
             int avatarHeight, int bottomMargin, int minGap) {
         int avatarTop = railAvatarTop(railHeight, topInset, bottomInset, itemsBottom,
                 avatarHeight, bottomMargin, minGap);
         int available = avatarTop - itemsBottom;
-        int actionsHeight = actionSize * 2;
-        if (avatarTop >= itemsBottom + minGap && available >= actionsHeight + actionGap * 2 + minGap) {
-            int nightTop = avatarTop - actionGap - actionSize;
-            int settingsTop = nightTop - actionGap - actionSize;
-            return new RailBottomLayout(settingsTop, nightTop, avatarTop, actionGap, false);
+        int actionsHeight = actionHeight * 2;
+        if (avatarTop >= itemsBottom + minGap && available >= actionsHeight + actionGap + avatarGap + minGap) {
+            int nightTop = avatarTop - avatarGap - actionHeight;
+            int settingsTop = nightTop - actionGap - actionHeight;
+            return new RailBottomLayout(settingsTop, nightTop, avatarTop, actionGap, avatarGap, false);
         }
         if (avatarTop >= itemsBottom + minGap && available >= actionsHeight) {
-            int gap = Math.min(actionGap, (available - actionsHeight) / 3);
-            int nightTop = avatarTop - gap - actionSize;
-            int settingsTop = nightTop - gap - actionSize;
-            return new RailBottomLayout(settingsTop, nightTop, avatarTop, gap, false);
+            int slack = available - actionsHeight;
+            int innerGap = Math.min(actionGap, slack / 3);
+            int remaining = slack - innerGap;
+            int bottomGap = Math.min(avatarGap, remaining / 2);
+            int nightTop = avatarTop - bottomGap - actionHeight;
+            int settingsTop = nightTop - innerGap - actionHeight;
+            return new RailBottomLayout(settingsTop, nightTop, avatarTop, innerGap, bottomGap, false);
         }
-        return new RailBottomLayout(-1, -1, avatarTop, actionGap, true);
+        return new RailBottomLayout(-1, -1, avatarTop, actionGap, avatarGap, true);
     }
 
     public static RailBottomLayout railBottomLayout(int railHeight, int topInset, int bottomInset) {
@@ -99,7 +105,7 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
                 bottomInset + RAIL_AVATAR_GAP_DP,
                 RAIL_ITEMS_HEIGHT_DP);
         return railBottomLayout(railHeight, topInset, bottomInset, itemsBottom,
-                RAIL_ACTION_SIZE_DP, RAIL_ACTION_GAP_DP,
+                RAIL_ACTION_HEIGHT_DP, RAIL_ACTION_GAP_DP, RAIL_ACTION_AVATAR_GAP_DP,
                 RAIL_AVATAR_HEIGHT_DP, RAIL_AVATAR_BOTTOM_MARGIN_DP, RAIL_AVATAR_GAP_DP);
     }
 
@@ -183,11 +189,11 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
         railSettings = new RailActionButton(getContext(), RailActionButton.KIND_SETTINGS, "设置");
         tabs.installTooltip(railSettings);
         railSettings.setOnClickListener(v -> tabs.openSettings());
-        addView(railSettings,new LayoutParams(dp(RAIL_ACTION_SIZE_DP),dp(RAIL_ACTION_SIZE_DP)));
+        addView(railSettings,new LayoutParams(dp(RAIL_ACTION_WIDTH_DP),dp(RAIL_ACTION_HEIGHT_DP)));
         railNight = new RailActionButton(getContext(), RailActionButton.KIND_NIGHT, "夜间模式");
         tabs.installTooltip(railNight);
         railNight.setOnClickListener(v -> tabs.toggleNightMode());
-        addView(railNight,new LayoutParams(dp(RAIL_ACTION_SIZE_DP),dp(RAIL_ACTION_SIZE_DP)));
+        addView(railNight,new LayoutParams(dp(RAIL_ACTION_WIDTH_DP),dp(RAIL_ACTION_HEIGHT_DP)));
         railAvatar = new ImageButton(getContext());
         railAvatar.setBackgroundColor(Color.TRANSPARENT);
         railAvatar.setPadding(0,0,0,0);
@@ -346,7 +352,7 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
         avatar.topMargin = wide ? railAvatarTop(railHeight, inset, bottom, itemsBottom,
                 dp(RAIL_AVATAR_HEIGHT_DP), dp(RAIL_AVATAR_BOTTOM_MARGIN_DP), dp(RAIL_AVATAR_GAP_DP)) : inset;
         RailBottomLayout bottomLayout = railBottomLayout(railHeight, inset, bottom, itemsBottom,
-                dp(RAIL_ACTION_SIZE_DP), dp(RAIL_ACTION_GAP_DP),
+                dp(RAIL_ACTION_HEIGHT_DP), dp(RAIL_ACTION_GAP_DP), dp(RAIL_ACTION_AVATAR_GAP_DP),
                 dp(RAIL_AVATAR_HEIGHT_DP), dp(RAIL_AVATAR_BOTTOM_MARGIN_DP), dp(RAIL_AVATAR_GAP_DP));
         boolean moveToScroll = wide && bottomLayout.actionsInScroll;
         if (moveToScroll != actionsInScroll) {
@@ -512,19 +518,20 @@ public final class HomeLayout extends FrameLayout implements AdaptiveWindow.List
     private void reparentRailActions(boolean inScroll) {
         if (railSettings.getParent() instanceof ViewGroup) ((ViewGroup)railSettings.getParent()).removeView(railSettings);
         if (railNight.getParent() instanceof ViewGroup) ((ViewGroup)railNight.getParent()).removeView(railNight);
-        int size = dp(RAIL_ACTION_SIZE_DP);
+        int width = dp(RAIL_ACTION_WIDTH_DP);
+        int height = dp(RAIL_ACTION_HEIGHT_DP);
         if (inScroll) {
-            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(size, size);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(width, height);
             sp.topMargin = dp(16);
             rail.addView(railSettings, sp);
-            LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(size, size);
+            LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(width, height);
             np.topMargin = dp(RAIL_ACTION_GAP_DP);
             rail.addView(railNight, np);
         } else {
             int insertAt = indexOfChild(railAvatar);
             if (insertAt < 0) insertAt = getChildCount();
-            addView(railSettings, insertAt, new LayoutParams(size, size));
-            addView(railNight, insertAt + 1, new LayoutParams(size, size));
+            addView(railSettings, insertAt, new LayoutParams(width, height));
+            addView(railNight, insertAt + 1, new LayoutParams(width, height));
         }
     }
 

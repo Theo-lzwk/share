@@ -831,6 +831,10 @@
     invoke-virtual {p0, v3}, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O00000Oo(I)V
 
     :goto_4
+    const/4 v0, 0x0
+
+    invoke-virtual {p0, v0}, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->syncEmoticonLayout(I)V
+
     return-void
 .end method
 
@@ -1860,5 +1864,53 @@
     :cond_1
     invoke-super {p0, p1}, Landroid/widget/LinearLayout;->setVisibility(I)V
 
+    return-void
+.end method
+
+.method protected onSizeChanged(IIII)V
+    .locals 0
+
+    invoke-super {p0, p1, p2, p3, p4}, Landroid/widget/LinearLayout;->onSizeChanged(IIII)V
+
+    if-lez p1, :done
+
+    invoke-virtual {p0, p1}, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->syncEmoticonLayout(I)V
+
+    :done
+    return-void
+.end method
+
+.method public syncEmoticonLayout(I)V
+    .locals 3
+
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O00000o0:Landroidx/viewpager/widget/ViewPager;
+
+    iget-object v1, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O00000oo:Landroid/widget/LinearLayout;
+
+    invoke-static {p0, v0, v1, p1}, Lcom/hengye/share/ui/adaptive/EmoticonLayout;->sync(Landroid/view/View;Landroid/view/ViewGroup;Landroid/view/ViewGroup;I)[I
+
+    move-result-object v0
+
+    if-eqz v0, :done
+
+    const/4 v1, 0x0
+
+    aget v2, v0, v1
+
+    iput v2, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O0000ooo:I
+
+    const/4 v1, 0x1
+
+    aget v2, v0, v1
+
+    iput v2, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O00oOooO:I
+
+    const/4 v1, 0x2
+
+    aget v2, v0, v1
+
+    iput v2, p0, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O00oOooo:I
+
+    :done
     return-void
 .end method

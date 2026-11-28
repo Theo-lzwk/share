@@ -1,5 +1,8 @@
 package com.hengye.share.ui.adaptive;
 
+import android.content.Context;
+import android.graphics.Rect;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -13,6 +16,128 @@ public final class FeedColumns {
     public static final int MIN_GUTTER_DP = 24, MAX_COLUMN_DP = 640;
     public static final int MAX_CONSECUTIVE_CANCELS = 2;
     static final int BODY_INSET = 16, CARD_INSET = 12;
+
+    // R10 D1 (#62): outer-screen compact feed density (inner screen and detail pages stay unchanged).
+    public static final int INNER_BODY_INSET_DP = 16;
+    public static final int OUTER_BODY_INSET_DP = 12;
+    public static final int INNER_CARD_INSET_H_DP = 12;
+    public static final int OUTER_CARD_INSET_H_DP = 6;
+    public static final int INNER_CARD_INSET_V_DP = 6;
+    public static final int OUTER_CARD_INSET_V_DP = 4;
+    public static final int OUTER_HEADER_TOP_TRIM_DP = 3;
+    public static final int OUTER_BODY_TOP_TRIM_DP = 3;
+    public static final int OUTER_MEDIA_TOP_TRIM_DP = 3;
+    public static final int OUTER_QUOTE_TOP_TRIM_DP = 2;
+    public static final int OUTER_QUOTE_PAD_H_DP = 10;
+    public static final int OUTER_QUOTE_PAD_V_TRIM_DP = 2;
+    public static final int OUTER_ACTION_SPACE_TRIM_DP = 3;
+    public static final int OUTER_ACTION_PAD_V_TRIM_DP = 3;
+    public static final int OUTER_MIN_ACTION_HEIGHT_DP = 38;
+
+    public static final class RowDensity {
+        public final boolean compactOuter;
+        public final int cardInsetHDp, cardInsetVDp, bodyInsetDp;
+        public final int headerTopTrimDp, bodyTopTrimDp, mediaTopTrimDp;
+        public final int quoteTopTrimDp, quotePadHCapDp, quotePadVTrimDp;
+        public final int actionSpaceTrimDp, actionPadVTrimDp;
+
+        private RowDensity(boolean compactOuter) {
+            this.compactOuter = compactOuter;
+            this.cardInsetHDp = compactOuter ? OUTER_CARD_INSET_H_DP : INNER_CARD_INSET_H_DP;
+            this.cardInsetVDp = compactOuter ? OUTER_CARD_INSET_V_DP : INNER_CARD_INSET_V_DP;
+            this.bodyInsetDp = compactOuter ? OUTER_BODY_INSET_DP : INNER_BODY_INSET_DP;
+            this.headerTopTrimDp = compactOuter ? OUTER_HEADER_TOP_TRIM_DP : 0;
+            this.bodyTopTrimDp = compactOuter ? OUTER_BODY_TOP_TRIM_DP : 0;
+            this.mediaTopTrimDp = compactOuter ? OUTER_MEDIA_TOP_TRIM_DP : 0;
+            this.quoteTopTrimDp = compactOuter ? OUTER_QUOTE_TOP_TRIM_DP : 0;
+            this.quotePadHCapDp = compactOuter ? OUTER_QUOTE_PAD_H_DP : Integer.MAX_VALUE;
+            this.quotePadVTrimDp = compactOuter ? OUTER_QUOTE_PAD_V_TRIM_DP : 0;
+            this.actionSpaceTrimDp = compactOuter ? OUTER_ACTION_SPACE_TRIM_DP : 0;
+            this.actionPadVTrimDp = compactOuter ? OUTER_ACTION_PAD_V_TRIM_DP : 0;
+        }
+    }
+
+    private static final RowDensity INNER_DENSITY = new RowDensity(false);
+    private static final RowDensity OUTER_DENSITY = new RowDensity(true);
+
+    public static boolean isCompactOuter(int swDp) {
+        return swDp > 0 && !AdaptiveWindow.useRail(swDp);
+    }
+
+    public static RowDensity rowDensity(int swDp) {
+        return isCompactOuter(swDp) ? OUTER_DENSITY : INNER_DENSITY;
+    }
+
+    public static RowDensity rowDensity(boolean compactOuter) {
+        return compactOuter ? OUTER_DENSITY : INNER_DENSITY;
+    }
+
+    /** Exact available text width inside a FeedRow's body column (main text and quote text). */
+    public static int feedTextWidth(int contentWidthPx, boolean compactOuter, float density) {
+        int insetPx = Math.round(rowDensity(compactOuter).bodyInsetDp * density);
+        int colPx = Math.round(AVATAR_COLUMN * density);
+        return Math.max(1, contentWidthPx - insetPx - colPx - insetPx);
+    }
+
+    /**
+     * Called by Sy.O000000o(Context) so Sy refreshes its width/minDim from current WindowMetrics
+     * across fold/unfold rather than keeping stale DisplayMetrics.
+     */
+    public static int[] resolveSyDimensions(Context context, int fallbackWidthPx, int fallbackMinPx) {
+        if (context != null) {
+            int[] win = AdaptiveWindow.window(context);
+            if (win[0] > 0 && win[1] > 0) {
+                float d = context.getResources().getDisplayMetrics().density;
+                if (d > 0f) {
+                    int wPx = Math.round(win[0] * d);
+                    int minPx = Math.round(win[2] * d);
+                    if (wPx > 0 && minPx > 0) return new int[]{wPx, minPx};
+                }
+            }
+        }
+        return new int[]{fallbackWidthPx, fallbackMinPx};
+    }
+
+    /**
+     * Called by Sy.O000000o(View) instead of always reusing Sy's static Rect cache.
+     * Outer-screen FeedRows get compact (6dp H, 4dp V) card insets; inner screen and non-FeedRow
+     * views keep the original fallback Rect untouched.
+     */
+    public static Rect cardInsetRect(View view, Rect fallback) {
+        if (!(view instanceof FeedRow)) return fallback;
+        int swDp = resolveViewSwDp(view);
+        if (!isCompactOuter(swDp)) return fallback;
+        RowDensity rd = OUTER_DENSITY;
+        int h = AdaptiveWindow.dp(view, rd.cardInsetHDp);
+        int v = AdaptiveWindow.dp(view, rd.cardInsetVDp);
+        return new Rect(h, v, h, v);
+    }
+
+    /**
+     * Called by Sy.O00000o0(Spanned, boolean) to validate StaticLayout measurement width against
+     * the current window width and outer-screen body inset. Inner screen stays unchanged; FeedRow
+     * additionally reconciles ShareTextLayoutView layouts to exact measured bounds.width on bind
+     * and fold/unfold so detail pages stay unaffected while feed rows never clip or wrap early.
+     */
+    public static int measureSyStaticLayoutWidth(int defaultWidth, int screenWidthPx, int minDimPx,
+            float density, boolean retweet) {
+        if (screenWidthPx <= 0 || density <= 0f) return Math.max(1, defaultWidth);
+        int swDp = Math.round(minDimPx / density);
+        if (!isCompactOuter(swDp)) return Math.max(1, defaultWidth);
+        int outerMax = Math.max(1, screenWidthPx - 2 * Math.round(OUTER_BODY_INSET_DP * density));
+        if (defaultWidth <= 0) return outerMax;
+        return Math.min(defaultWidth, outerMax);
+    }
+
+    static int resolveViewSwDp(View view) {
+        if (view == null) return 0;
+        int[] win = AdaptiveWindow.window(view);
+        if (win[2] > 0) return win[2];
+        DisplayMetrics dm = view.getResources().getDisplayMetrics();
+        if (dm.density <= 0f) return 0;
+        return Math.round(Math.min(dm.widthPixels, dm.heightPixels) / dm.density);
+    }
+
     public static final class RowBounds {
         public final int avatar, start, end, width;
         private RowBounds(int avatar,int start,int end) {

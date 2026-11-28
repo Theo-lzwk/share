@@ -372,7 +372,8 @@ rg -Fq 'more = named("vj")' "$adaptive/FeedRow.java"
 rg -Fq 'moveAction(more,top)' "$adaptive/FeedRow.java"
 rg -Fq 'header.addView(button,lp)' "$adaptive/FeedRow.java"
 rg -Fq 'getIdentifier("abc_ic_menu_overflow_material"' "$adaptive/FeedRow.java"
-for factory in smali/Qe.1.smali smali/lq.1.smali smali/ooOooOo0.45.smali; do
+# R10 D2: the draft factory (ooOooOo0.45) now uses FeedRow.enableDraft; that is asserted in the D2 block below.
+for factory in smali/Qe.1.smali smali/lq.1.smali; do
     rg -Fq 'FeedRow;->enable(Landroid/view/View;)V' "$factory"
 done
 rg -Fq 'if-eq v1, v5, :divider_ready' smali/Qe.1.smali
@@ -1190,8 +1191,11 @@ printf '%s\n' "$dialog_show" | rg -Fq 'ChoicePopup;->place(Landroid/app/Dialog;)
 rg -Fq 'public static int dialogCornerPx(Context context, int defaultPx)' "$settings_sheet"
 rg -Fq 'private boolean open, showThumbs = false, controlsVisible = true;' "$gallery"
 for hl_a4 in \
-        'RAIL_ACTION_SIZE_DP = 48;' \
+        'RAIL_ACTION_WIDTH_DP = 48;' \
+        'RAIL_ACTION_HEIGHT_DP = 42;' \
         'RAIL_ACTION_ICON_DP = 22;' \
+        'RAIL_ACTION_GAP_DP = 2;' \
+        'RAIL_ACTION_AVATAR_GAP_DP = 10;' \
         'RAIL_BOTTOM_GROUP_HEIGHT_DP =' \
         'public static RailBottomLayout railBottomLayout(' \
         'new RailActionButton(getContext(), RailActionButton.KIND_SETTINGS, "设置")' \
@@ -1389,4 +1393,349 @@ rg -Fq 'HotSearchNavigationInsetsListener' "$hot_search_activity"
 rg -Fq 'consumeSystemWindowInsets()' "$hot_search_insets"
 rg -Fq 'BarColors;->titleColor(Landroid/view/View;I)I' smali/com/hengye/appbase/ui/widget/common/CommonToolBar.smali
 rg -Fq 'class com.hengye.share.ui.adaptive.HotSearchLayout' "$project_dir/adaptive/r8.pro"
+# R10 4.1.0-rc.3 Group A: NestedScrollView R8 fix (A1), feed scroll offset & transition (A2), outer search icon tint (A3), rail action spacing (A4).
+# A1: unified AdaptiveWindow.isClass helper and dex-level verification that NestedScrollView checks are not folded by R8.
+rg -Fq 'public static boolean isClass(View view, String className)' "$adaptive/AdaptiveWindow.java"
+for cls_file in ProfileLayout SettingsSheet DetailLayout HomeFeed SettingsSearch SettingsSelection; do
+    rg -Fq 'AdaptiveWindow.isClass(' "$adaptive/$cls_file.java"
+done
+if rg -q '"androidx\.[^"]+"\.equals\(' "$adaptive" -g '*.java'; then
+    echo 'Direct androidx class-name string equals comparison found in adaptive/' >&2
+    exit 1
+fi
+dexdump_bin="${BUILD_TOOLS_DIR:-}/dexdump.exe"
+if [ ! -f "$dexdump_bin" ]; then
+    dexdump_bin="${BUILD_TOOLS_DIR:-}/dexdump"
+fi
+if [ ! -f "$dexdump_bin" ]; then
+    echo "dexdump not found (BUILD_TOOLS_DIR=${BUILD_TOOLS_DIR:-unset})" >&2
+    exit 1
+fi
+python -I - "$dexdump_bin" <<'PY'
+import re, subprocess, sys
+
+dump = subprocess.check_output([sys.argv[1], "-d", "classes4.dex"], text=True, encoding="utf-8", errors="replace")
+
+def class_block(desc):
+    m = re.search(r"Class descriptor\s*:\s*'" + re.escape(desc) + r"'(.*?)(?=\nClass #|\Z)", dump, re.S)
+    assert m, f"Missing class in classes4.dex: {desc}"
+    return m.group(1)
+
+for cls in (
+    "Lcom/hengye/share/ui/adaptive/ProfileLayout;",
+    "Lcom/hengye/share/ui/adaptive/SettingsSheet;",
+):
+    blk = class_block(cls)
+    assert '"androidx.core.widget.NestedScrollView"' in blk, f"NestedScrollView string folded out of {cls}"
+    assert "Lcom/hengye/share/ui/adaptive/AdaptiveWindow;.isClass:(Landroid/view/View;Ljava/lang/String;)Z" in blk, (
+        f"AdaptiveWindow.isClass call missing in {cls}"
+    )
+
+aw_blk = class_block("Lcom/hengye/share/ui/adaptive/AdaptiveWindow;")
+assert "isClass:(Landroid/view/View;Ljava/lang/String;)Z" in aw_blk, "AdaptiveWindow.isClass missing in dex"
+assert "Ljava/lang/Class;.getName:()Ljava/lang/String;" in aw_blk, "Class.getName() missing in AdaptiveWindow"
+PY
+# A2: FeedScroll relative offset save + delayed paddingTop restore + ThemeTransition PixelCopy cross-fade.
+test -s "$adaptive/FeedScroll.java"
+test -s "$adaptive/ThemeTransition.java"
+for fs_tok in 'public static int savedOffset(View item)' 'public static int computeSavedOffset(' \
+        'public static void onRestoreScheduled(' 'static void onPaddingTopUpdated('; do
+    rg -Fq -- "$fs_tok" "$adaptive/FeedScroll.java"
+done
+for tt_tok in 'public interface Host' 'FADE_DURATION_MS = 180L;' 'MAX_OVERLAY_MS = 1000L;' \
+        'PixelCopy.request(' 'public static boolean intercept(' 'public static void onThemeApplied('; do
+    rg -Fq -- "$tt_tok" "$adaptive/ThemeTransition.java"
+done
+rg -Fq 'FeedScroll.onPaddingTopUpdated(' "$adaptive/HomeFeed.java"
+rg -Fq 'ThemeTransition.prepareBeforeTheme();' "$barcolors"
+rg -Fq '.implements Lcom/hengye/share/ui/adaptive/ThemeTransition$Host;' "$status_act"
+test "$(rg -Fc '.method public applyThemeChange(Ljava/lang/Object;)V' "$status_act")" -eq 1
+sa_save_scroll=$(sed -n '/^\.method public oooOoO()V/,/^\.end method/p' "$status_act")
+printf '%s\n' "$sa_save_scroll" | rg -Fq 'FeedScroll;->savedOffset(Landroid/view/View;)I'
+if printf '%s\n' "$sa_save_scroll" | rg -Fq 'Landroid/view/View;->getTop()I'; then exit 1; fi
+sa_theme_cb=$(sed -n '/^\.method public onThemeChange(LRy;)V/,/^\.end method/p' "$status_act")
+printf '%s\n' "$sa_theme_cb" | rg -Fq 'ThemeTransition;->intercept(Landroid/app/Activity;Ljava/lang/Object;)Z'
+test "$(printf '%s\n' "$sa_theme_cb" | rg -Fc 'ThemeTransition;->onThemeApplied(Landroid/app/Activity;)V')" -eq 2
+te_restore=$(sed -n '/^\.method public O000000o(Loo00o00;Ljava\/lang\/Throwable;)V/,/^\.end method/p' smali/Te.1.smali)
+printf '%s\n' "$te_restore" | rg -Fq 'FeedScroll;->onRestoreScheduled(Landroid/view/View;Ljava/lang/Object;II)V'
+for r8_a2 in 'class com.hengye.share.ui.adaptive.FeedScroll' 'class com.hengye.share.ui.adaptive.ThemeTransition' 'interface com.hengye.share.ui.adaptive.ThemeTransition$Host'; do
+    rg -Fq -- "$r8_a2" "$adaptive/r8.pro"
+done
+# A3: TopBar tints visible home menu icons & overflow after menu rebuild using pushed toolbar ink (not initial accent).
+rg -Fq 'public static int homeMenuInk()' "$barcolors"
+rg -Fq 'toolbarInkReady = true;' "$barcolors"
+for tb_a3 in 'tintHomeMenu(activity, menu);' 'BarColors.homeMenuInk()' 'icon.mutate()' 'copy.setTint(ink)'; do
+    rg -Fq -- "$tb_a3" "$adaptive/TopBar.java"
+done
+# A4: HomeLayout tightened rail action button geometry (48x42dp, 2dp inner gap, 10dp avatar gap -> 44dp centers).
+for hl_r10 in 'RAIL_ACTION_WIDTH_DP = 48;' 'RAIL_ACTION_HEIGHT_DP = 42;' 'RAIL_ACTION_GAP_DP = 2;' 'RAIL_ACTION_AVATAR_GAP_DP = 10;'; do
+    rg -Fq -- "$hl_r10" "$home"
+done
+# R10 4.1.0-rc.3 Group B: publish avatar tint guard (B1), responsive EmoticonPicker (B2), inner-screen GridGalleryEditorView (B3).
+# B1: both CommonToolBar tint sites guard against bitmap avatars and StatusPublishActivity nav placeholder; Lf.1.smali untouched.
+for bc_b1 in \
+        'public static boolean isBitmapDrawable(Drawable drawable)' \
+        'public static boolean shouldTintNavIconForPage(String page, boolean isBitmap)' \
+        'public static boolean shouldTintToolbarIcon(View bar, Drawable drawable)' \
+        'page.endsWith(".StatusPublishActivity")'; do
+    rg -Fq -- "$bc_b1" "$barcolors"
+done
+ctb_o00000o=$(sed -n '/^\.method public O00000o(I)V/,/^\.end method/p' "$common/CommonToolBar.smali")
+printf '%s\n' "$ctb_o00000o" | rg -Fq 'BarColors;->shouldTintToolbarIcon(Landroid/view/View;Landroid/graphics/drawable/Drawable;)Z'
+ctb_o00000o0=$(sed -n '/^\.method public O00000o0(I)V/,/^\.end method/p' "$common/CommonToolBar.smali")
+printf '%s\n' "$ctb_o00000o0" | rg -Fq 'BarColors;->shouldTintToolbarIcon(Landroid/view/View;Landroid/graphics/drawable/Drawable;)Z'
+# B2: EmoticonLayout responsive width-driven grid + EmoticonPicker onSizeChanged/configureGrid/bindCell hooks.
+emo_layout="$adaptive/EmoticonLayout.java"
+emo_picker=smali/com/hengye/share/ui/widget/emoticon/EmoticonPicker.smali
+emo_pager='smali/com/hengye/share/ui/widget/emoticon/EmoticonPicker$O00000Oo.smali'
+emo_cell='smali/com/hengye/share/ui/widget/emoticon/EmoticonPicker$O000000o.smali'
+test -s "$emo_layout"
+for el_tok in 'SIDE_PADDING_DP = 8;' 'MIN_CELL_DP = 48;' 'ICON_SIZE_DP = 30;' \
+        'public static Metrics compute(' 'public static int[] sync(' \
+        'public static void configureGrid(' 'public static void bindCell('; do
+    rg -Fq -- "$el_tok" "$emo_layout"
+done
+emo_size=$(sed -n '/^\.method protected onSizeChanged(IIII)V/,/^\.end method/p' "$emo_picker")
+printf '%s\n' "$emo_size" | rg -Fq 'EmoticonPicker;->syncEmoticonLayout(I)V'
+emo_sync=$(sed -n '/^\.method public syncEmoticonLayout(I)V/,/^\.end method/p' "$emo_picker")
+printf '%s\n' "$emo_sync" | rg -Fq 'EmoticonLayout;->sync(Landroid/view/View;Landroid/view/ViewGroup;Landroid/view/ViewGroup;I)[I'
+rg -Fq 'EmoticonLayout;->configureGrid(Landroid/view/View;Landroid/widget/GridView;)V' "$emo_pager"
+rg -Fq 'EmoticonLayout;->bindCell(Landroid/view/View;Landroid/widget/ImageView;)V' "$emo_cell"
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.EmoticonLayout { *; }' "$adaptive/r8.pro"
+# B3: PublishLayout inner-screen responsive grid + 8dp corners + circular delete badge, outer screen keeps 3 cols.
+pub_layout="$adaptive/PublishLayout.java"
+gallery_editor=smali/com/hengye/share/ui/widget/image/GridGalleryEditorView.smali
+gallery_vh='smali/com/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o$O000000o.smali'
+test -s "$pub_layout"
+for pl_tok in 'OUTER_COLUMNS = 3;' 'INNER_MIN_TILE_DP = 96;' 'INNER_MAX_TILE_DP = 120;' \
+        'INNER_CORNER_DP = 8;' 'INNER_DELETE_BADGE_DP = 22;' 'INNER_DELETE_TOUCH_DP = 36;' \
+        'public static GridSpec computeGrid(' 'public static int[] syncGrid(' \
+        'public static void stylePhotoItem(' 'public static void styleAddTile('; do
+    rg -Fq -- "$pl_tok" "$pub_layout"
+done
+ge_size=$(sed -n '/^\.method public onSizeChanged(IIII)V/,/^\.end method/p' "$gallery_editor")
+printf '%s\n' "$ge_size" | rg -Fq 'GridGalleryEditorView;->syncAdaptiveGrid(I)V'
+ge_sync=$(sed -n '/^\.method public syncAdaptiveGrid(I)V/,/^\.end method/p' "$gallery_editor")
+printf '%s\n' "$ge_sync" | rg -Fq 'PublishLayout;->syncGrid(Landroid/view/ViewGroup;Landroid/view/View;IZ)[I'
+rg -Fq 'PublishLayout;->styleAddTile(Landroid/view/View;Landroid/view/View;)V' "$gallery_editor"
+rg -Fq 'PublishLayout;->stylePhotoItem(Landroid/view/View;Landroid/view/View;Landroid/view/View;Z)V' "$gallery_vh"
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.PublishLayout { *; }' "$adaptive/r8.pro"
+# R10 4.1.0-rc.3 Group C: PersonalHomepage frosted top bar (C1), circular cover buttons (C2),
+# ActionMenuPresenter glass popup (C3), timeline FAB removal (C4), Weibo filter spacing (C5).
+profile_top_bar="$adaptive/ProfileTopBar.java"
+glass_menu="$adaptive/GlassMenuPopup.java"
+test -s "$profile_top_bar"
+test -s "$glass_menu"
+# C1/C2: ProfileTopBar modes, cached cover blur, fade-in, circular cover buttons, TopicHomePage untouched, no titleColor in PersonalHomePageToolbarLayout.
+for ptb_tok in 'MODE_BLURRED_COVER = 1;' 'MODE_DARK_FROST = 2;' 'MODE_LEGACY_LIGHT = 3;' 'MODE_LEGACY_DARK = 4;' \
+        'FADE_START_FRACTION = 0.75f;' 'CIRCLE_DIAMETER_DP = 38;' \
+        'public static int resolveMode(' 'public static float frostedAlpha(' 'public static float circleAlpha(' \
+        'public static int statusBarScrimColor(' 'public static boolean shouldUseLegacyScrim(' \
+        'public static int moreIconColor(' 'AdaptiveWindow.isClass(child, "androidx.appcompat.widget.ActionMenuView")'; do
+    rg -Fq -- "$ptb_tok" "$profile_top_bar"
+done
+rg -Fq 'ProfileTopBar.isPersonalHomepage(a)' "$barcolors"
+rg -Fq 'ProfileTopBar.handleCover(bar, fraction, openInk)' "$barcolors"
+rg -Fq 'ProfileTopBar;->statusBarScrimColor(Landroid/view/View;I)I' "$profile_toolbar"
+rg -Fq 'ProfileTopBar;->shouldUseLegacyScrim(Landroid/view/View;)Z' "$profile_toolbar"
+rg -Fq 'ProfileTopBar;->moreIconColor(Landroid/view/View;FI)I' "$profile_toolbar"
+rg -Fq 'BarColors;->cover(Landroid/view/View;FI)V' "$profile_toolbar"
+if rg -Fq 'ProfileTopBar' smali/com/hengye/share/ui/widget/toolbar/TopicHomePageToolbarLayout.smali; then exit 1; fi
+if rg -Fq 'titleColor' "$profile_toolbar"; then exit 1; fi
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.ProfileTopBar { *; }' "$adaptive/r8.pro"
+# C3: GlassMenuPopup hooked ONLY on ActionMenuPresenter submenu (O00OooO0$O000000o) & overflow (O00OooO0$O00000oO), NEVER AppCompatPopupWindow (O00o00OO.4).
+for gm_tok in 'CORNER_RADIUS_DP = 16;' 'EDGE_MARGIN_DP = 8;' \
+        'public static int[] resolveColors(' 'public static int rightAlignedHorizontalOffset(' \
+        'public static void beforeShow(Object helper)' 'public static void afterShow(Object helper)' \
+        'BarColors.foreground()' 'BarColors.secondary()' 'setClipToOutline(true)'; do
+    rg -Fq -- "$gm_tok" "$glass_menu"
+done
+for menu_helper in 'smali/O00OooO0$O000000o.smali' 'smali/O00OooO0$O00000oO.2.smali'; do
+    mh_show=$(sed -n '/^\.method public O00000o()Z/,/^\.end method/p' "$menu_helper")
+    printf '%s\n' "$mh_show" | rg -Fq 'GlassMenuPopup;->beforeShow(Ljava/lang/Object;)V'
+    printf '%s\n' "$mh_show" | rg -Fq 'invoke-super {p0}, LO00Oo;->O00000o()Z'
+    printf '%s\n' "$mh_show" | rg -Fq 'GlassMenuPopup;->afterShow(Ljava/lang/Object;)V'
+done
+if rg -Fq 'GlassMenuPopup' smali/O00o00OO.4.smali; then exit 1; fi
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.GlassMenuPopup { *; }' "$adaptive/r8.pro"
+# C4: PersonalHomepageActivity skips timeline FAB creation; legacy helper classes and menu kept intact.
+prof_bind=$(sed -n '/^\.method public final O00000Oo(Loo00o0o;)V/,/^\.end method/p' "$profile_activity")
+if printf '%s\n' "$prof_bind" | rg -Fq 'new-instance v0, Lcom/hengye/share/ui/widget/fab/AnimatedFloatingActionButton;'; then exit 1; fi
+if printf '%s\n' "$prof_bind" | rg -Fq '0x7f0a0218'; then exit 1; fi
+test -s smali/oOo000O0.2.smali
+test -s smali/OOO000.smali
+test -s res/menu/y.xml
+# C5: gy.xml uses 4dp top/bottom padding and >=36dp minHeight; ProfileLayout offsets @dimen/e9 only when filter header present.
+rg -Fq 'android:paddingTop="4.0dip"' res/layout/gy.xml
+rg -Fq 'android:paddingBottom="4.0dip"' res/layout/gy.xml
+rg -Fq 'android:minHeight="36.0dip"' res/layout/gy.xml
+rg -Fq 'public static int adjustedWeiboListTopPadding(' "$profile_layout"
+rg -Fq 'AdaptiveWindow.id(coordinator, "px")' "$profile_layout"
+# R10 4.1.0-rc.3 Group D: outer-screen compact feed (D1), draft icons/delete confirm/clear menu (D2), inner-screen following column (D3).
+# D1: outer-screen compact density constants, FeedRow dynamic card inset & StaticLayout sync, Sy width/inset outlets.
+for fc_d1 in \
+        'INNER_BODY_INSET_DP = 16;' \
+        'OUTER_BODY_INSET_DP = 12;' \
+        'INNER_CARD_INSET_H_DP = 12;' \
+        'OUTER_CARD_INSET_H_DP = 6;' \
+        'INNER_CARD_INSET_V_DP = 6;' \
+        'OUTER_CARD_INSET_V_DP = 4;' \
+        'public static boolean isCompactOuter(int swDp)' \
+        'public static int[] resolveSyDimensions(' \
+        'public static Rect cardInsetRect(' \
+        'public static int measureSyStaticLayoutWidth('; do
+    rg -Fq -- "$fc_d1" "$feed_columns"
+done
+rg -Fq 'void applyFeedPadding(boolean compactOuter)' "$adaptive/QuoteBlock.java"
+for fr_d1 in 'implements AdaptiveWindow.Listener' 'syncCardInset(' 'syncShareTextLayout(' 'applyFeedPadding(compactOuter)'; do
+    rg -Fq -- "$fr_d1" "$adaptive/FeedRow.java"
+done
+sy_ctx=$(sed -n '/^\.method public O000000o(Landroid\/content\/Context;)V/,/^\.end method/p' smali/Sy.smali)
+printf '%s\n' "$sy_ctx" | rg -Fq 'FeedColumns;->resolveSyDimensions(Landroid/content/Context;II)[I'
+sy_card=$(sed -n '/^\.method public O000000o(Landroid\/view\/View;)V/,/^\.end method/p' smali/Sy.smali)
+printf '%s\n' "$sy_card" | rg -Fq 'FeedColumns;->cardInsetRect(Landroid/view/View;Landroid/graphics/Rect;)Landroid/graphics/Rect;'
+sy_layout=$(sed -n '/^\.method public O00000o0(Landroid\/text\/Spanned;Z)Landroid\/text\/StaticLayout;/,/^\.end method/p' smali/Sy.smali)
+printf '%s\n' "$sy_layout" | rg -Fq 'FeedColumns;->measureSyStaticLayoutWidth(IIIFZ)I'
+# D2: draft-only FeedRow.enableDraft, w.xml text-only "清空", single-item & long-press delete confirmation.
+rg -Fq 'public static void enableDraft(View view)' "$adaptive/FeedRow.java"
+rg -Fq 'DRAFT_ICON_DP = 20;' "$adaptive/FeedRow.java"
+rg -Fq 'FeedRow;->enableDraft(Landroid/view/View;)V' smali/ooOooOo0.45.smali
+if rg -Fq 'FeedRow;->enableDraft' smali/Qe.1.smali smali/lq.1.smali; then exit 1; fi
+rg -Fq 'android:title="清空"' res/menu/w.xml
+if rg -Fq 'android:icon' res/menu/w.xml; then exit 1; fi
+draft_click=$(sed -n '/^\.method public O000000o(Landroid\/view\/View;I)V/,/^\.end method/p' smali/ooOooO0o.44.smali)
+printf '%s\n' "$draft_click" | rg -Fq '0x7f0a0335'
+printf '%s\n' "$draft_click" | rg -Fq 'StatusDraftActivity;->O00000Oo(Lcom/hengye/share/module/draft/StatusDraftActivity;)Landroid/app/Dialog;'
+draft_confirm=$(sed -n '/^\.method public static synthetic O00000Oo(Lcom\/hengye\/share\/module\/draft\/StatusDraftActivity;)Landroid\/app\/Dialog;/,/^\.end method/p' smali/com/hengye/share/module/draft/StatusDraftActivity.smali)
+printf '%s\n' "$draft_confirm" | rg -Fq '\u5220\u9664\u8fd9\u6761\u8349\u7a3f\uff1f'
+printf '%s\n' "$draft_confirm" | rg -Fq '\u53d6\u6d88'
+printf '%s\n' "$draft_confirm" | rg -Fq '\u5220\u9664'
+# D3: FollowingLayout reuses FeedColumns.contentGutter, uses AdaptiveWindow.isClass, hooked in MyFriendActivity.
+following_layout="$adaptive/FollowingLayout.java"
+my_friend_act=smali/com/hengye/share/module/profile/myfriend/MyFriendActivity.smali
+test -s "$following_layout"
+for fl_d3 in 'FeedColumns.contentGutter(' 'FeedColumns.contains(' 'FeedColumns.originalPadding(' \
+        'AdaptiveWindow.isClass(view, AdaptiveWindow.CLASS_RECYCLER_VIEW)' \
+        'public static void install(Activity activity)' \
+        'public static void onConfigurationChanged(Activity activity)'; do
+    rg -Fq -- "$fl_d3" "$following_layout"
+done
+mf_create=$(sed -n '/^\.method public onCreate(Landroid\/os\/Bundle;)V/,/^\.end method/p' "$my_friend_act")
+printf '%s\n' "$mf_create" | rg -Fq 'FollowingLayout;->install(Landroid/app/Activity;)V'
+mf_cfg=$(sed -n '/^\.method public onConfigurationChanged(Landroid\/content\/res\/Configuration;)V/,/^\.end method/p' "$my_friend_act")
+printf '%s\n' "$mf_cfg" | rg -Fq 'FollowingLayout;->onConfigurationChanged(Landroid/app/Activity;)V'
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.FollowingLayout { *; }' "$adaptive/r8.pro"
+# R10 4.1.0-rc.3 Group E (#67): inner-screen publish bottom rounded sheets (Matisse, @, #, emoticon).
+publish_sheet="$adaptive/PublishSheet.java"
+at_user_act=smali/com/hengye/share/module/publish/AtUserActivity.smali
+hot_page_act=smali/com/hengye/share/module/hotpage/HotPageActivity.smali
+matisse_act=smali_classes2/com/zhihu/matisse/ui/MatisseActivity.smali
+test -s "$publish_sheet"
+for ps_tok in \
+        'EXTRA_FROM_PUBLISH = "fold_publish_sheet"' \
+        'MAX_WIDTH_DP = 640;' \
+        'CORNER_RADIUS_DP = SettingsSheet.CORNER_RADIUS_DP;' \
+        'DIM_COLOR = SettingsSheet.DIM_COLOR;' \
+        'ACTIVITY_HEIGHT_RATIO = 0.75f;' \
+        'EMOTICON_HEIGHT_DP = 380;' \
+        'public static boolean shouldUseSheet(int swDp, boolean fromPublish)' \
+        'public static Intent tagPickerIntent(Activity host, Intent intent)' \
+        'public static Intent createHotPageIntent(Activity host)' \
+        'public static void installActivity(Activity activity)' \
+        'public static boolean toggleEmoticon(Activity activity, View picker, EditText editText)' \
+        'public static boolean handleActivityBack(Activity activity)' \
+        'public static boolean interceptFinish(Activity activity)' \
+        'SettingsSheet.isScrollableList(' \
+        'SettingsSheet.shouldDismissDrag('; do
+    rg -Fq -- "$ps_tok" "$publish_sheet"
+done
+if rg -q '"androidx\.[^"]*"\.equals' "$publish_sheet"; then exit 1; fi
+rg -Fq -- '-keep class com.hengye.share.ui.adaptive.PublishSheet { *; }' "$adaptive/r8.pro"
+rg -Fq 'if (PublishSheet.isSheetActive(activity)) return true;' "$settings_sheet"
+# Publish page launch hooks: @ button, typing @, # button, startActivityForResult (Matisse 0xb), emoticon toggle (outer fallback intact).
+pub_at_typed=$(sed -n '/^\.method public static synthetic O000000o(Lcom\/hengye\/share\/module\/publish\/StatusPublishActivity;Z)V/,/^\.end method/p' "$publish")
+printf '%s\n' "$pub_at_typed" | rg -Fq 'PublishSheet;->tagPickerIntent(Landroid/app/Activity;Landroid/content/Intent;)Landroid/content/Intent;'
+pub_click=$(sed -n '/^\.method public onClick(Landroid\/view\/View;)V/,/^\.end method/p' "$publish")
+printf '%s\n' "$pub_click" | rg -Fq 'PublishSheet;->tagPickerIntent(Landroid/app/Activity;Landroid/content/Intent;)Landroid/content/Intent;'
+printf '%s\n' "$pub_click" | rg -Fq 'PublishSheet;->createHotPageIntent(Landroid/app/Activity;)Landroid/content/Intent;'
+printf '%s\n' "$pub_click" | rg -Fq 'PublishSheet;->toggleEmoticon(Landroid/app/Activity;Landroid/view/View;Landroid/widget/EditText;)Z'
+printf '%s\n' "$pub_click" | rg -Fq 'EmoticonPicker;->O0000O0o()V'
+printf '%s\n' "$pub_click" | rg -Fq 'PublishSheet;->dismissEmoticonIfOpen(Landroid/app/Activity;)Z'
+printf '%s\n' "$pub_click" | rg -Fq 'EmoticonPicker;->O000000o(Z)V'
+pub_sar=$(sed -n '/^\.method public startActivityForResult(Landroid\/content\/Intent;ILandroid\/os\/Bundle;)V/,/^\.end method/p' "$publish")
+printf '%s\n' "$pub_sar" | rg -Fq 'PublishSheet;->tagPickerIntent(Landroid/app/Activity;Landroid/content/Intent;I)V'
+printf '%s\n' "$pub_sar" | rg -Fq 'PublishSheet;->suppressLegacyOpenTransition(Landroid/app/Activity;Landroid/content/Intent;)V'
+pub_back=$(sed -n '/^\.method public O000Oo0o()V/,/^\.end method/p' "$publish")
+printf '%s\n' "$pub_back" | rg -Fq 'PublishSheet;->handleEmoticonBack(Landroid/app/Activity;)Z'
+rg -Fq 'PublishSheet;->onPublishConfigChanged(Landroid/app/Activity;)V' "$publish"
+rg -Fq 'PublishSheet;->onPublishDestroy(Landroid/app/Activity;)V' "$publish"
+if rg -Fq '.method public onBackPressed()V' "$publish"; then exit 1; fi
+# AtUserActivity & HotPageActivity hooks (never override final LoOo0Oo0O.onBackPressed).
+for sheet_act in "$at_user_act" "$hot_page_act"; do
+    if rg -Fq '.method public onBackPressed()V' "$sheet_act"; then exit 1; fi
+    for sa_e in \
+            'PublishSheet;->installActivity(Landroid/app/Activity;)V' \
+            'PublishSheet;->handleActivityBack(Landroid/app/Activity;)Z' \
+            'PublishSheet;->interceptFinish(Landroid/app/Activity;)Z' \
+            'PublishSheet;->interceptCloseTransition(Landroid/app/Activity;)Z' \
+            'PublishSheet;->applyActivityStatusBar(Landroid/app/Activity;)Z' \
+            'PublishSheet;->shouldUseActivitySheet(Landroid/app/Activity;)Z' \
+            'PublishSheet;->onActivityResume(Landroid/app/Activity;)V' \
+            'PublishSheet;->onActivityConfigChanged(Landroid/app/Activity;)V' \
+            'PublishSheet;->onActivityDestroy(Landroid/app/Activity;)V'; do
+        rg -Fq -- "$sa_e" "$sheet_act"
+    done
+done
+# Other AtUserActivity callers must NOT tag fold_publish_sheet.
+if rg -q 'PublishSheet|fold_publish_sheet' \
+        smali/Bc.1.smali smali/Ec.1.smali smali/OOo0O.2.smali smali/Oo00oO.6.smali \
+        smali/ew.1.smali smali/ooO0oOOO.40.smali smali/ooOO0.12.smali smali/ooOOOO0O.33.smali \
+        smali_classes2/Jda.smali smali_classes2/ada.2.smali smali_classes2/aea.1.smali; then exit 1; fi
+# MatisseActivity hooks; sub-pages remain full-screen without PublishSheet or FoldSettingsTheme.
+for mat_e in \
+        'PublishSheet;->installActivity(Landroid/app/Activity;)V' \
+        'PublishSheet;->handleActivityBack(Landroid/app/Activity;)Z' \
+        'PublishSheet;->interceptFinish(Landroid/app/Activity;)Z' \
+        'PublishSheet;->afterSuperFinish(Landroid/app/Activity;)V' \
+        'PublishSheet;->onActivityResume(Landroid/app/Activity;)V' \
+        'PublishSheet;->onActivityConfigChanged(Landroid/app/Activity;)V' \
+        'PublishSheet;->onActivityDestroy(Landroid/app/Activity;)V'; do
+    rg -Fq -- "$mat_e" "$matisse_act"
+done
+if rg -q 'PublishSheet|fold_publish_sheet' smali_classes2/com/zhihu/matisse/internal/ui/AlbumPreviewActivity.smali smali_classes2/com/zhihu/matisse/internal/ui/SelectedPreviewActivity.smali; then exit 1; fi
+rg -q 'MatisseActivity".*android:theme="@style/FoldSettingsTheme"' AndroidManifest.xml
+rg -q 'AtUserActivity".*android:theme="@style/FoldSettingsTheme"' AndroidManifest.xml
+rg -q 'HotPageActivity".*android:theme="@style/FoldSettingsTheme"' AndroidManifest.xml
+if rg -q 'AlbumPreviewActivity".*FoldSettingsTheme|SelectedPreviewActivity".*FoldSettingsTheme|UCropActivity".*FoldSettingsTheme' AndroidManifest.xml; then exit 1; fi
+# Protected files remain clean of PublishSheet hooks.
+if rg -q 'PublishSheet|fold_publish_sheet' smali/Hl.smali 'smali/Hl$O000000o.smali' smali/iz.1.smali smali/com/hengye/share/util/WSUtils.smali smali/Lf.1.smali smali_classes2/zA.smali; then exit 1; fi
+# R10 4.1.0-rc.3 Group F: pre-delivery fixes for Matisse back race (F1), emoticon back proxy (F2), inline comment width (F3), FollowingLayout outer restore (F4).
+# F1: handleActivityBack returns early without overwriting result when sheet is closing or finishBypass.
+ps_back=$(sed -n '/public static boolean handleActivityBack(/,/^    }/p' "$publish_sheet")
+printf '%s\n' "$ps_back" | rg -Fq 'if (sheet.closing || sheet.finishBypass) return true;'
+# F2: legacy back proxy handles Object.class methods (equals/hashCode/toString) and unregisters by identity.
+for ps_f2 in \
+        'm.getDeclaringClass() == Object.class' \
+        'handleProxyObjectMethod(' \
+        'System.identityHashCode(proxy)' \
+        'legacyBackList.get(i) == legacyBackProxy'; do
+    rg -Fq -- "$ps_f2" "$publish_sheet"
+done
+# F3: FeedRow deducts child margin & padding for body text, quoteText, and inline comment children.
+for fr_f3 in \
+        'public static int childContentWidth(' \
+        'syncShareTextLayout(text, childContentWidth(contentWidth, text));' \
+        'syncShareTextLayout(quoteText, childContentWidth(quoteAvail, quoteText));' \
+        'syncShareTextLayout(commentChild, childContentWidth(commentAvail, commentChild));'; do
+    rg -Fq -- "$fr_f3" "$adaptive/FeedRow.java"
+done
+# F4: FollowingLayout caches/restores original AppBar background and list clipToPadding on outer screen.
+for fl_f4 in \
+        'baseAppBarBackground' \
+        'appBar.setBackground(baseAppBarBackground);' \
+        'baseClipToPadding' \
+        'public static boolean targetClipToPadding('; do
+    rg -Fq -- "$fl_f4" "$following_layout"
+done
+if rg -Fq 'appBar.setBackground(null);' "$following_layout"; then exit 1; fi
 echo 'Foldable layout and delegate integration checks passed'

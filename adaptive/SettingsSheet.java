@@ -83,16 +83,16 @@ public final class SettingsSheet implements BarColors.Target {
 
     private static final int HEADER_HEIGHT_DP = 56;
     private static final int HEADER_BUTTON_DP = 48;
-    private static final int HANDLE_WIDTH_DP = 36;
-    private static final int HANDLE_HEIGHT_DP = 4;
-    private static final int HANDLE_ZONE_DP = 18;
+    static final int HANDLE_WIDTH_DP = 36;
+    static final int HANDLE_HEIGHT_DP = 4;
+    static final int HANDLE_ZONE_DP = 18;
     private static final int VERSION_PADDING_DP = 12;
-    private static final int NAV_FALLBACK_DP = 24;
-    private static final long SHEET_ENTER_MS = 260L;
-    private static final long SHEET_EXIT_MS = 220L;
-    private static final long SHEET_SETTLE_MS = 200L;
-    private static final float DISMISS_HEIGHT_FRACTION = 0.25f;
-    private static final float DISMISS_VELOCITY_DP_PER_SECOND = 1000f;
+    static final int NAV_FALLBACK_DP = 24;
+    static final long SHEET_ENTER_MS = 260L;
+    static final long SHEET_EXIT_MS = 220L;
+    static final long SHEET_SETTLE_MS = 200L;
+    static final float DISMISS_HEIGHT_FRACTION = 0.25f;
+    static final float DISMISS_VELOCITY_DP_PER_SECOND = 1000f;
     private static final long OUTER_SLIDE_IN_MS = 220L;
     private static final long OUTER_SLIDE_OUT_MS = 200L;
 
@@ -196,6 +196,7 @@ public final class SettingsSheet implements BarColors.Target {
         SettingsSheet sheet = INSTANCES.get(activity);
         if (sheet != null && sheet.modeResolved) return sheet.mode != MODE_FULL_PAGE;
         if (SETTING_ACTIVITY_CLASS.equals(activity.getClass().getName())) return shouldUseSheet(activity);
+        if (PublishSheet.isSheetActive(activity)) return true;
         return false;
     }
 
@@ -226,7 +227,7 @@ public final class SettingsSheet implements BarColors.Target {
         previousActivity = new WeakReference<>(activity);
     }
 
-    private static int underlyingBarFlags(Activity activity) {
+    static int underlyingBarFlags(Activity activity) {
         Activity below = previousActivity.get();
         if (below == null || below == activity || below.getTaskId() != activity.getTaskId()) {
             return BarColors.light(BarColors.surface()) ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0;
@@ -298,7 +299,7 @@ public final class SettingsSheet implements BarColors.Target {
         return true;
     }
 
-    private static int[] measureWindowDp(Activity activity) {
+    static int[] measureWindowDp(Activity activity) {
         try {
             int[] size = AdaptiveWindow.window(activity);
             if (size[0] > 0 && size[1] > 0) return size;
@@ -1166,17 +1167,11 @@ public final class SettingsSheet implements BarColors.Target {
         }
     }
 
-    private static boolean isScrollableList(View view) {
-        for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
-            String name = type.getName();
-            if ("androidx.recyclerview.widget.RecyclerView".equals(name)
-                    || "androidx.core.widget.NestedScrollView".equals(name)
-                    || "android.widget.ScrollView".equals(name)
-                    || "android.widget.ListView".equals(name)) {
-                return true;
-            }
-        }
-        return false;
+    static boolean isScrollableList(View view) {
+        return AdaptiveWindow.isClass(view, "androidx.recyclerview.widget.RecyclerView")
+                || AdaptiveWindow.isClass(view, "androidx.core.widget.NestedScrollView")
+                || view instanceof android.widget.ScrollView
+                || view instanceof android.widget.ListView;
     }
 
     private int readStatusBarInset(WindowInsets insets) {
@@ -1189,7 +1184,7 @@ public final class SettingsSheet implements BarColors.Target {
         return top > 0 ? top : defaultStatusBarHeightPx(activity);
     }
 
-    private static int defaultStatusBarHeightPx(Context context) {
+    static int defaultStatusBarHeightPx(Context context) {
         int id = context.getResources().getIdentifier("status_bar_height", "dimen", "android");
         return id != 0 ? context.getResources().getDimensionPixelSize(id) : 0;
     }

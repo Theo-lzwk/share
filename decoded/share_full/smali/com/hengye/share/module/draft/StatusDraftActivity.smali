@@ -91,35 +91,29 @@
 .end method
 
 .method public static synthetic O00000Oo(Lcom/hengye/share/module/draft/StatusDraftActivity;)Landroid/app/Dialog;
-    .locals 4
-
-    iget-object v0, p0, Lcom/hengye/share/module/draft/StatusDraftActivity;->O000O0o:Landroid/app/Dialog;
-
-    if-nez v0, :cond_0
+    .locals 3
 
     invoke-static {p0}, LoOoOo000;->O00000Oo(Landroid/content/Context;)LoOoOo000;
 
     move-result-object v0
 
-    const/4 v1, 0x1
+    iget-object v1, v0, LoOoOo000;->O00000o:LoO0OOOOo;
 
-    new-array v1, v1, [Ljava/lang/CharSequence;
+    iget-object v1, v1, LO000o$O000000o;->O000000o:Landroidx/appcompat/app/AlertController$O000000o;
+
+    const-string v2, "\u5220\u9664\u8fd9\u6761\u8349\u7a3f\uff1f"
+
+    iput-object v2, v1, Landroidx/appcompat/app/AlertController$O000000o;->O0000OOo:Ljava/lang/CharSequence;
+
+    const-string v1, "\u53d6\u6d88"
 
     const/4 v2, 0x0
 
-    const v3, 0x7f1202c1
+    invoke-virtual {v0, v1, v2}, LoOoOo000;->O000000o(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)LoOoOo000;
 
-    invoke-virtual {p0, v3}, Landroid/app/Activity;->getString(I)Ljava/lang/String;
+    const-string v1, "\u5220\u9664"
 
-    move-result-object v3
-
-    aput-object v3, v1, v2
-
-    iget-object v2, v0, LoOoOo000;->O00000oO:LoOoOo000$O000000o;
-
-    iput-object v1, v2, LoOoOo000$O000000o;->O0000OOo:[Ljava/lang/CharSequence;
-
-    iput-object p0, v2, LoOoOo000$O000000o;->O00000oo:Landroid/content/DialogInterface$OnClickListener;
+    invoke-virtual {v0, v1, p0}, LoOoOo000;->O00000o0(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)LoOoOo000;
 
     invoke-virtual {v0}, LoOoOo000;->O000000o()LO000o;
 
@@ -127,10 +121,7 @@
 
     iput-object v0, p0, Lcom/hengye/share/module/draft/StatusDraftActivity;->O000O0o:Landroid/app/Dialog;
 
-    :cond_0
-    iget-object p0, p0, Lcom/hengye/share/module/draft/StatusDraftActivity;->O000O0o:Landroid/app/Dialog;
-
-    return-object p0
+    return-object v0
 .end method
 
 .method public static synthetic O00000o0(Lcom/hengye/share/module/draft/StatusDraftActivity;)LWla;
@@ -292,6 +283,8 @@
 
     check-cast p1, Loo0O00OO;
 
+    if-eqz p1, :cond_done
+
     invoke-static {p1}, Loo0O00Oo;->O00000o0(Loo0O00OO;)V
 
     iget-object p1, p0, Lcom/hengye/share/module/draft/StatusDraftActivity;->O000O0o0:LooOooOo0;
@@ -300,6 +293,7 @@
 
     invoke-virtual {p1, p2}, LoOoO0Ooo;->O0000oOo(I)Ljava/lang/Object;
 
+    :cond_done
     return-void
 .end method
 

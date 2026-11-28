@@ -339,6 +339,10 @@
 
     move-result-object p1
 
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/PublishSheet;->tagPickerIntent(Landroid/app/Activity;Landroid/content/Intent;)Landroid/content/Intent;
+
+    move-result-object p1
+
     const/4 v0, 0x1
 
     invoke-virtual {p0, p1, v0}, LO000O0OO;->startActivityForResult(Landroid/content/Intent;I)V
@@ -2141,6 +2145,15 @@
 .method public O000Oo0o()V
     .locals 3
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->handleEmoticonBack(Landroid/app/Activity;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_emo_back_done
+
+    return-void
+
+    :cond_emo_back_done
     iget-boolean v0, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000O0Oo:Z
 
     const/4 v1, 0x0
@@ -4617,6 +4630,10 @@
 
     move-result-object p1
 
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/PublishSheet;->tagPickerIntent(Landroid/app/Activity;Landroid/content/Intent;)Landroid/content/Intent;
+
+    move-result-object p1
+
     invoke-virtual {p0, p1, v1}, LO000O0OO;->startActivityForResult(Landroid/content/Intent;I)V
 
     goto/16 :goto_5
@@ -4628,9 +4645,11 @@
 
     if-ne p1, v2, :cond_1
 
-    const-class p1, Lcom/hengye/share/module/hotpage/HotPageActivity;
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->createHotPageIntent(Landroid/app/Activity;)Landroid/content/Intent;
 
-    invoke-virtual {p0, p1, v3}, LoOo0OOoO;->O000000o(Ljava/lang/Class;I)V
+    move-result-object p1
+
+    invoke-virtual {p0, p1, v3}, LO000O0OO;->startActivityForResult(Landroid/content/Intent;I)V
 
     goto/16 :goto_5
 
@@ -4641,8 +4660,17 @@
 
     iget-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000Ooo0:Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;
 
+    iget-object v2, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000o0o0:Lcom/hengye/share/ui/widget/StatusEditText;
+
+    invoke-static {p0, p1, v2}, Lcom/hengye/share/ui/adaptive/PublishSheet;->toggleEmoticon(Landroid/app/Activity;Landroid/view/View;Landroid/widget/EditText;)Z
+
+    move-result v2
+
+    if-nez v2, :cond_emo_sheet_done
+
     invoke-virtual {p1}, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O0000O0o()V
 
+    :cond_emo_sheet_done
     goto/16 :goto_5
 
     :cond_2
@@ -4650,10 +4678,17 @@
 
     if-ne p1, v2, :cond_3
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->dismissEmoticonIfOpen(Landroid/app/Activity;)Z
+
+    move-result v2
+
+    if-nez v2, :cond_emo_edit_done
+
     iget-object p1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000Ooo0:Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;
 
     invoke-virtual {p1, v1}, Lcom/hengye/share/ui/widget/emoticon/EmoticonPicker;->O000000o(Z)V
 
+    :cond_emo_edit_done
     goto/16 :goto_5
 
     :cond_3
@@ -7735,10 +7770,42 @@
     return p1
 .end method
 
+.method public onConfigurationChanged(Landroid/content/res/Configuration;)V
+    .locals 0
+
+    invoke-super {p0, p1}, LooO00000;->onConfigurationChanged(Landroid/content/res/Configuration;)V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->onPublishConfigChanged(Landroid/app/Activity;)V
+
+    return-void
+.end method
+
+.method public onDestroy()V
+    .locals 0
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->onPublishDestroy(Landroid/app/Activity;)V
+
+    invoke-super {p0}, LooO00000;->onDestroy()V
+
+    return-void
+.end method
+
 .method public onPause()V
     .locals 0
 
     invoke-super {p0}, LooO00000;->onPause()V
+
+    return-void
+.end method
+
+.method public startActivityForResult(Landroid/content/Intent;ILandroid/os/Bundle;)V
+    .locals 0
+
+    invoke-static {p0, p1, p2}, Lcom/hengye/share/ui/adaptive/PublishSheet;->tagPickerIntent(Landroid/app/Activity;Landroid/content/Intent;I)V
+
+    invoke-super {p0, p1, p2, p3}, LooO00000;->startActivityForResult(Landroid/content/Intent;ILandroid/os/Bundle;)V
+
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/PublishSheet;->suppressLegacyOpenTransition(Landroid/app/Activity;Landroid/content/Intent;)V
 
     return-void
 .end method

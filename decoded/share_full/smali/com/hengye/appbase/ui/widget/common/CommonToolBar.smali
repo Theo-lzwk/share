@@ -251,6 +251,12 @@
 
     if-eqz v5, :cond_4
 
+    invoke-static {p0, v5}, Lcom/hengye/share/ui/adaptive/BarColors;->shouldTintToolbarIcon(Landroid/view/View;Landroid/graphics/drawable/Drawable;)Z
+
+    move-result v6
+
+    if-eqz v6, :cond_4
+
     invoke-virtual {v4}, Landroid/widget/ImageView;->getDrawable()Landroid/graphics/drawable/Drawable;
 
     move-result-object v5
@@ -276,6 +282,12 @@
     move-result-object v0
 
     if-eqz v0, :cond_0
+
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/BarColors;->shouldTintToolbarIcon(Landroid/view/View;Landroid/graphics/drawable/Drawable;)Z
+
+    move-result v1
+
+    if-eqz v1, :cond_0
 
     invoke-virtual {p0}, Landroidx/appcompat/widget/Toolbar;->getNavigationIcon()Landroid/graphics/drawable/Drawable;
 

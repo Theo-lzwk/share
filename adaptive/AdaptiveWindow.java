@@ -23,6 +23,23 @@ public final class AdaptiveWindow {
         return width < 1200 ? Mode.EXPANDED : Mode.LARGE;
     }
 
+    public static final String CLASS_RECYCLER_VIEW = "androidx.recyclerview.widget.RecyclerView";
+    public static final String CLASS_NESTED_SCROLL_VIEW = "androidx.core.widget.NestedScrollView";
+    public static final String CLASS_VIEW_PAGER = "androidx.viewpager.widget.ViewPager";
+
+    public static boolean isClass(View view, String className) {
+        if (view == null || className == null) return false;
+        return isClassName(view.getClass(), className);
+    }
+
+    public static boolean isClassName(Class<?> type, String className) {
+        if (type == null || className == null) return false;
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            if (className.equals(c.getName())) return true;
+        }
+        return false;
+    }
+
     public static boolean useRail(int swDp) { return swDp >= 600; }
 
     public static int[] dimensions(int widthPx, int heightPx, float density) {
@@ -137,15 +154,20 @@ public final class AdaptiveWindow {
                 decor.addView(observer, new ViewGroup.LayoutParams(0,0));
             }
             public void onActivityStarted(Activity a) { Embedding.onActivityStarted(a); }
-            public void onActivityResumed(Activity a) { resumedActivities++; }
+            public void onActivityResumed(Activity a) {
+                resumedActivities++;
+                ThemeTransition.onActivityResumed(a);
+            }
             public void onActivityPaused(Activity a) {
                 if (resumedActivities > 0) resumedActivities--;
+                ThemeTransition.onActivityPaused(a);
                 PublishWindow.rememberPrevious(a);
                 SettingsSheet.rememberUnderlyingWindow(a);
             }
             public void onActivityStopped(Activity a) { Embedding.onActivityStopped(a); }
             public void onActivitySaveInstanceState(Activity a, Bundle state) { SettingsSelection.save(a,state); }
             public void onActivityDestroyed(Activity a) {
+                ThemeTransition.onActivityDestroyed(a);
                 Embedding.onActivityDestroyed(a);
                 SettingsSelection.remove(a);
                 Orientation.remove(a);

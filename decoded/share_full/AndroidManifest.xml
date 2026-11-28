@@ -42,7 +42,7 @@
         <uses-library android:name="androidx.window.extensions" android:required="false"/>
         <property android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED" android:value="true"/>
         <uses-library android:name="org.apache.http.legacy" android:required="false"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.zhihu.matisse.ui.MatisseActivity" android:screenOrientation="behind"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.zhihu.matisse.ui.MatisseActivity" android:screenOrientation="behind" android:theme="@style/FoldSettingsTheme"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.zhihu.matisse.internal.ui.AlbumPreviewActivity" android:screenOrientation="behind"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.zhihu.matisse.internal.ui.SelectedPreviewActivity" android:screenOrientation="behind"/>
         <activity android:name="com.yalantis.ucrop.UCropActivity" android:screenOrientation="portrait" android:theme="@style/g1"/>
@@ -460,7 +460,7 @@
         </activity>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.statusnotify.StatusMyBehaviorActivity" android:screenOrientation="behind"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/aqf" android:name="com.hengye.share.module.status.StatusFavoriteActivity" android:screenOrientation="behind"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/xf" android:name="com.hengye.share.module.publish.AtUserActivity" android:screenOrientation="behind" android:windowSoftInputMode="adjustPan">
+        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/xf" android:name="com.hengye.share.module.publish.AtUserActivity" android:screenOrientation="behind" android:theme="@style/FoldSettingsTheme" android:windowSoftInputMode="adjustPan">
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -583,7 +583,7 @@
             </intent-filter>
         </activity>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/aqw" android:name="com.hengye.share.module.qrcode.QRCodeScanActivity" android:screenOrientation="behind"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/aqo" android:name="com.hengye.share.module.hotpage.HotPageActivity" android:screenOrientation="behind"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:label="@string/aqo" android:name="com.hengye.share.module.hotpage.HotPageActivity" android:screenOrientation="behind" android:theme="@style/FoldSettingsTheme"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.music.MusicPlayerActivity"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.pay.SharePurchaseActivity" android:screenOrientation="behind"/>
         <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:name="com.hengye.share.module.util.TextDetailActivity" android:screenOrientation="behind" android:theme="@style/jo"/>

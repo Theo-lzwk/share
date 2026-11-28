@@ -476,6 +476,12 @@
     iget v2, v2, Landroid/util/DisplayMetrics;->widthPixels:I
     invoke-static {v2, v4}, Ljava/lang/Math;->min(II)I
     move-result v4
+    invoke-static {p1, v2, v4}, Lcom/hengye/share/ui/adaptive/FeedColumns;->resolveSyDimensions(Landroid/content/Context;II)[I
+    move-result-object v3
+    const/4 v2, 0x0
+    aget v2, v3, v2
+    const/4 v4, 0x1
+    aget v4, v3, v4
 
     iget v3, p0, LSy;->O00000o:F
 
@@ -686,6 +692,10 @@
     sget-object v2, LSy;->O00000Oo:Landroid/graphics/Rect;
 
     :goto_2
+    invoke-static {p1, v2}, Lcom/hengye/share/ui/adaptive/FeedColumns;->cardInsetRect(Landroid/view/View;Landroid/graphics/Rect;)Landroid/graphics/Rect;
+
+    move-result-object v2
+
     invoke-static {v0, v2}, LoOoOo000;->O000000o(Landroid/graphics/drawable/Drawable;Landroid/graphics/Rect;)Landroid/graphics/drawable/InsetDrawable;
 
     move-result-object v0
@@ -975,7 +985,19 @@
     iget p1, p0, LSy;->O0000Ooo:I
 
     :goto_1
+    iget v4, p0, LSy;->O00000oo:I
+
+    iget v5, p0, LSy;->O0000O0o:I
+
+    iget v6, p0, LSy;->O00000o:F
+
     move v3, p1
+
+    move v7, p2
+
+    invoke-static {v3, v4, v5, v6, v7}, Lcom/hengye/share/ui/adaptive/FeedColumns;->measureSyStaticLayoutWidth(IIIFZ)I
+
+    move-result v3
 
     sget-object v4, Landroid/text/Layout$Alignment;->ALIGN_NORMAL:Landroid/text/Layout$Alignment;
 

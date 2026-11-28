@@ -954,6 +954,15 @@
 .method public onBackPressed()V
     .locals 1
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->handleActivityBack(Landroid/app/Activity;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    return-void
+
+    :cond_0
     const/4 v0, 0x0
 
     invoke-virtual {p0, v0}, Landroid/app/Activity;->setResult(I)V
@@ -1604,6 +1613,47 @@
 
     invoke-virtual {v0, v3, v2, p1}, LOOOO0o0;->O000000o(ILandroid/os/Bundle;LOOOO0o0$O000000o;)LOOOOO0o;
 
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->installActivity(Landroid/app/Activity;)V
+
+    return-void
+.end method
+
+.method public finish()V
+    .locals 1
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->interceptFinish(Landroid/app/Activity;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    return-void
+
+    :cond_0
+    invoke-super {p0}, LO000oO0O;->finish()V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->afterSuperFinish(Landroid/app/Activity;)V
+
+    return-void
+.end method
+
+.method public onConfigurationChanged(Landroid/content/res/Configuration;)V
+    .locals 0
+
+    invoke-super {p0, p1}, LO000oO0O;->onConfigurationChanged(Landroid/content/res/Configuration;)V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->onActivityConfigChanged(Landroid/app/Activity;)V
+
+    return-void
+.end method
+
+.method public onResume()V
+    .locals 0
+
+    invoke-super {p0}, LO000oO0O;->onResume()V
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->onActivityResume(Landroid/app/Activity;)V
+
     return-void
 .end method
 
@@ -1664,6 +1714,8 @@
 
 .method public onDestroy()V
     .locals 3
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishSheet;->onActivityDestroy(Landroid/app/Activity;)V
 
     invoke-super {p0}, LO000oO0O;->onDestroy()V
 

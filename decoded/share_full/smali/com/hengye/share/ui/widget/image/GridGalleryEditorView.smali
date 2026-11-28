@@ -132,6 +132,10 @@
 
     invoke-virtual {p0, p1}, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->setColumnCount(I)V
 
+    const/4 p1, 0x0
+
+    invoke-virtual {p0, p1}, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->syncAdaptiveGrid(I)V
+
     iget-object p1, p0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->mAdapter:Lcom/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o;
 
     invoke-static {p0, p1}, Lo0o0OoO;->O000000o(Landroidx/recyclerview/widget/RecyclerView;LoOoO0OOo;)LOOo00oO;
@@ -1077,6 +1081,10 @@
 
     invoke-virtual {v1, v2}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
+    iget-object v1, v0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o;->O0000oo0:Landroid/view/View;
+
+    invoke-static {p0, v1}, Lcom/hengye/share/ui/adaptive/PublishLayout;->styleAddTile(Landroid/view/View;Landroid/view/View;)V
+
     :cond_1
     iget-object v1, v0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o;->O0000oo0:Landroid/view/View;
 
@@ -1381,5 +1389,63 @@
     iput-boolean v1, p0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->O00000oO:Z
 
     :cond_1
+    return-void
+.end method
+
+.method public onSizeChanged(IIII)V
+    .locals 0
+
+    invoke-super {p0, p1, p2, p3, p4}, Landroidx/recyclerview/widget/RecyclerView;->onSizeChanged(IIII)V
+
+    if-lez p1, :done
+
+    invoke-virtual {p0, p1}, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->syncAdaptiveGrid(I)V
+
+    :done
+    return-void
+.end method
+
+.method public syncAdaptiveGrid(I)V
+    .locals 4
+
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->mAdapter:Lcom/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o;
+
+    if-eqz v0, :no_footer
+
+    iget-object v0, v0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o;->O0000oo0:Landroid/view/View;
+
+    goto :sync
+
+    :no_footer
+    const/4 v0, 0x0
+
+    :sync
+    iget-boolean v1, p0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->O0000Oo0:Z
+
+    invoke-static {p0, v0, p1, v1}, Lcom/hengye/share/ui/adaptive/PublishLayout;->syncGrid(Landroid/view/ViewGroup;Landroid/view/View;IZ)[I
+
+    move-result-object v0
+
+    if-eqz v0, :done
+
+    const/4 v1, 0x0
+
+    aget v2, v0, v1
+
+    const/4 v1, 0x1
+
+    aget v3, v0, v1
+
+    iput v2, p0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->O00000Oo:I
+
+    iput v3, p0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->O00000o0:I
+
+    invoke-direct {p0}, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->getGridLayoutManager()Landroidx/recyclerview/widget/GridLayoutManager;
+
+    move-result-object v1
+
+    invoke-virtual {v1, v2}, Landroidx/recyclerview/widget/GridLayoutManager;->O0000o00(I)V
+
+    :done
     return-void
 .end method

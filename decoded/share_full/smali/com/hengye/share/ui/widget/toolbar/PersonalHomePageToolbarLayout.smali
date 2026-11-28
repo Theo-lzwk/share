@@ -270,6 +270,10 @@
 
     move-result p1
 
+    invoke-static {p0, p1}, Lcom/hengye/share/ui/adaptive/ProfileTopBar;->statusBarScrimColor(Landroid/view/View;I)I
+
+    move-result p1
+
     invoke-virtual {p0, p1}, LoO0000o;->setStatusBarScrimColor(I)V
 
     :goto_0
@@ -497,6 +501,12 @@
     :cond_3
     invoke-virtual {v4, v1}, Landroid/graphics/drawable/Drawable;->setAlpha(I)V
 
+    iget v3, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O00O0Oo:I
+
+    invoke-static {p0, p1, v3}, Lcom/hengye/share/ui/adaptive/ProfileTopBar;->moreIconColor(Landroid/view/View;FI)I
+
+    move-result v3
+
     iget-object v1, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000O0oo:Landroid/graphics/drawable/Drawable;
 
     invoke-static {v3}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
@@ -652,6 +662,12 @@
     iget-boolean v0, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000OOOo:Z
 
     if-nez v0, :cond_0
+
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/ProfileTopBar;->shouldUseLegacyScrim(Landroid/view/View;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
 
     iget-object v0, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000O00o:Lcom/google/android/material/appbar/AppBarLayout;
 
@@ -1134,6 +1150,8 @@
     invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->surface()I
     move-result v0
     iput v0, p0, Lcom/hengye/share/ui/widget/toolbar/PersonalHomePageToolbarLayout;->O000Oo0o:I
+    invoke-static {p0, v0}, Lcom/hengye/share/ui/adaptive/ProfileTopBar;->statusBarScrimColor(Landroid/view/View;I)I
+    move-result v0
     invoke-virtual {p0, v0}, LoO0000o;->setStatusBarScrimColor(I)V
     
     invoke-static {}, Lcom/hengye/share/ui/adaptive/BarColors;->foreground()I

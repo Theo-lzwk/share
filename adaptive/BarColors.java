@@ -5,7 +5,12 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
 import android.graphics.*;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableContainer;
+import android.graphics.drawable.DrawableWrapper;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
@@ -42,7 +47,7 @@ public final class BarColors {
     private static int body = Color.WHITE, primary = Color.BLACK, secondary = 0xff555555;
     private static int tabBg = Color.WHITE, tabFg = Color.BLACK;
     private static int accent = DEFAULT_ACCENT;
-    private static boolean titleThemed, titleOrdinaryLight = true;
+    private static boolean titleThemed, titleOrdinaryLight = true, toolbarInkReady, paletteReady;
     private static int titleThemeColor = DEFAULT_ACCENT, toolbarInkColor = DEFAULT_ACCENT;
     private static final Set<Target> targets = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<Surface> surfaces = Collections.newSetFromMap(new WeakHashMap<>());
@@ -128,9 +133,16 @@ public final class BarColors {
         titleThemed = enabled;
         titleOrdinaryLight = ordinaryLight;
         titleThemeColor = normalizeAccent(themeColor);
-        if (toolbarInk != 0) toolbarInkColor = toolbarInk;
+        if (toolbarInk != 0) {
+            toolbarInkColor = toolbarInk;
+            toolbarInkReady = true;
+        }
     }
     public static int toolbarInk() { return toolbarInkColor; }
+    public static int resolveHomeMenuInk(boolean ready, int pushedInk) {
+        return ready ? pushedInk : 0;
+    }
+    public static int homeMenuInk() { return resolveHomeMenuInk(toolbarInkReady, toolbarInkColor); }
     public static boolean isTitleThemeActive() {
         return titleThemed && titleOrdinaryLight && light(body);
     }
@@ -193,7 +205,12 @@ public final class BarColors {
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> palette(surface,text,muted));
             return;
         }
-        body = surface | 0xff000000;
+        int nextBody = surface | 0xff000000;
+        if (paletteReady && nextBody != body) {
+            ThemeTransition.prepareBeforeTheme();
+        }
+        paletteReady = true;
+        body = nextBody;
         primary = readable(body,text);
         secondary = readable(body,muted);
         if (secondary == primary) secondary = readable(body,(primary & 0xffffff) | 0xc4000000);
@@ -245,6 +262,88 @@ public final class BarColors {
         return page.startsWith("com.hengye.share.") && !page.endsWith(".StatusActivity") && !page.endsWith(".GalleryActivity")
                 && !page.endsWith(".PersonalHomepageActivity") && !page.endsWith(".TopicHomePageActivity")
                 && !page.contains(".sso.") && !page.contains(".accountmanage.");
+    }
+
+    public static boolean isBitmapDrawable(Drawable drawable) {
+        return containsBitmapDrawable(drawable, 0);
+    }
+
+    private static boolean containsBitmapDrawable(Drawable drawable, int depth) {
+        if (drawable == null || depth > 8) return false;
+        if (drawable instanceof BitmapDrawable) return true;
+        if (Build.VERSION.SDK_INT >= 23 && drawable instanceof DrawableWrapper) {
+            Drawable inner = ((DrawableWrapper) drawable).getDrawable();
+            if (inner != null && inner != drawable && containsBitmapDrawable(inner, depth + 1)) return true;
+        }
+        if (drawable instanceof LayerDrawable) {
+            LayerDrawable layers = (LayerDrawable) drawable;
+            for (int i = 0; i < layers.getNumberOfLayers(); i++) {
+                Drawable layer = layers.getDrawable(i);
+                if (layer != null && layer != drawable && containsBitmapDrawable(layer, depth + 1)) return true;
+            }
+        }
+        if (drawable instanceof DrawableContainer) {
+            Drawable current = drawable.getCurrent();
+            if (current != null && current != drawable && containsBitmapDrawable(current, depth + 1)) return true;
+        }
+        Drawable wrapped = unwrapDrawableReflect(drawable);
+        return wrapped != null && wrapped != drawable && containsBitmapDrawable(wrapped, depth + 1);
+    }
+
+    private static Drawable unwrapDrawableReflect(Drawable drawable) {
+        Class<?> c = drawable.getClass();
+        if (c.getName().startsWith("android.graphics.drawable.")) return null;
+        for (String name : new String[]{"getWrappedDrawable", "getDrawable"}) {
+            try {
+                Method m = c.getMethod(name);
+                if (Drawable.class.isAssignableFrom(m.getReturnType())) {
+                    Object res = m.invoke(drawable);
+                    if (res instanceof Drawable && res != drawable) return (Drawable) res;
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static void clearDrawableTint(Drawable drawable, int depth) {
+        if (drawable == null || depth > 8) return;
+        drawable.setTintList(null);
+        drawable.clearColorFilter();
+        if (Build.VERSION.SDK_INT >= 23 && drawable instanceof DrawableWrapper) {
+            Drawable inner = ((DrawableWrapper) drawable).getDrawable();
+            if (inner != null && inner != drawable) clearDrawableTint(inner, depth + 1);
+        }
+        if (drawable instanceof LayerDrawable) {
+            LayerDrawable layers = (LayerDrawable) drawable;
+            for (int i = 0; i < layers.getNumberOfLayers(); i++) {
+                Drawable layer = layers.getDrawable(i);
+                if (layer != null && layer != drawable) clearDrawableTint(layer, depth + 1);
+            }
+        }
+        if (drawable instanceof DrawableContainer) {
+            Drawable current = drawable.getCurrent();
+            if (current != null && current != drawable) clearDrawableTint(current, depth + 1);
+        }
+        Drawable wrapped = unwrapDrawableReflect(drawable);
+        if (wrapped != null && wrapped != drawable) clearDrawableTint(wrapped, depth + 1);
+    }
+
+    public static boolean shouldTintNavIconForPage(String page, boolean isBitmap) {
+        if (isBitmap) return false;
+        if (page != null && page.endsWith(".StatusPublishActivity")) return false;
+        return true;
+    }
+
+    public static boolean shouldTintToolbarIcon(View bar, Drawable drawable) {
+        if (drawable == null) return false;
+        if (isBitmapDrawable(drawable)) {
+            clearDrawableTint(drawable, 0);
+            return false;
+        }
+        Activity a = bar != null ? owner(bar) : null;
+        String page = a != null ? a.getClass().getName() : null;
+        return shouldTintNavIconForPage(page, false);
     }
     public static void status(Activity a,int color) {
         Window w = a.getWindow();
@@ -302,6 +401,13 @@ public final class BarColors {
         if (bar == null) return;
         Activity a = owner(bar);
         if (a == null) return;
+        if (ProfileTopBar.isPersonalHomepage(a) && ProfileTopBar.handleCover(bar, fraction, openInk)) {
+            CoverState previous = covers.remove(bar);
+            if (previous != null && bar.getBackground() != null) {
+                bar.setBackground(null);
+            }
+            return;
+        }
         Window w = a.getWindow();
         if (fraction == 1f) {
             if (!covers.containsKey(bar)) covers.put(bar,new CoverState(bar,w));

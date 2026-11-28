@@ -26,6 +26,8 @@ public final class QuoteBlock extends LinearLayout {
     private final RectF edge = new RectF();
     private static final int[] IDLE = {-android.R.attr.state_pressed, -android.R.attr.state_selected,
             -android.R.attr.state_focused};
+    private boolean basePaddingRecorded;
+    private int basePadStart, basePadTop, basePadEnd, basePadBottom;
 
     public QuoteBlock(Context context, AttributeSet attrs) {
         super(context,attrs);
@@ -58,6 +60,39 @@ public final class QuoteBlock extends LinearLayout {
     }
     private int frameLeft() { return feedRow() ? 0 : frameInset(getPaddingLeft()); }
     private int frameRight() { return feedRow() ? 0 : frameInset(getPaddingRight()); }
+
+    /**
+     * Adjusts quote internal padding for outer-screen compact feed rows while preserving
+     * exact original padding on inner screen and detail pages.
+     */
+    void applyFeedPadding(boolean compactOuter) {
+        if (!basePaddingRecorded) {
+            basePadStart = getPaddingStart();
+            basePadTop = getPaddingTop();
+            basePadEnd = getPaddingEnd();
+            basePadBottom = getPaddingBottom();
+            basePaddingRecorded = true;
+        }
+        FeedColumns.RowDensity rd = FeedColumns.rowDensity(compactOuter);
+        int targetStart = basePadStart;
+        int targetEnd = basePadEnd;
+        int targetTop = basePadTop;
+        int targetBottom = basePadBottom;
+        if (compactOuter) {
+            int capH = AdaptiveWindow.dp(this, rd.quotePadHCapDp);
+            int trimV = AdaptiveWindow.dp(this, rd.quotePadVTrimDp);
+            int minV = AdaptiveWindow.dp(this, 4);
+            targetStart = Math.min(basePadStart, capH);
+            targetEnd = Math.min(basePadEnd, capH);
+            targetTop = basePadTop > 0 ? Math.max(minV, basePadTop - trimV) : basePadTop;
+            targetBottom = basePadBottom > 0 ? Math.max(minV, basePadBottom - trimV) : basePadBottom;
+        }
+        if (getPaddingStart() != targetStart || getPaddingTop() != targetTop
+                || getPaddingEnd() != targetEnd || getPaddingBottom() != targetBottom) {
+            setPaddingRelative(targetStart, targetTop, targetEnd, targetBottom);
+            invalidateOutline();
+        }
+    }
 
     @Override public void setBackground(Drawable original) {
         // Ag installs a theme selector after inflation. Keep its pressed/selected/focused states.

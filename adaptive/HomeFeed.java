@@ -130,8 +130,10 @@ public final class HomeFeed extends LinearLayout implements BarColors.Target {
             boolean posts = FeedColumns.contains(view);
             int left = base[0]+(posts ? geometry.left : gutter);
             int right = base[2]+(posts ? geometry.right : gutter);
-            if (view.getPaddingTop()!=base[1]+extra || view.getPaddingLeft()!=left || view.getPaddingRight()!=right)
+            boolean paddingTopChanged = view.getPaddingTop() != base[1] + extra;
+            if (paddingTopChanged || view.getPaddingLeft()!=left || view.getPaddingRight()!=right)
                 view.setPadding(left,base[1]+extra,right,view.getPaddingBottom());
+            if (paddingTopChanged) FeedScroll.onPaddingTopUpdated(view, base[1] + extra);
             ViewGroup list = (ViewGroup)view;
             if (list.getClipToPadding()) list.setClipToPadding(false);
             return true; // Stop before recycled rows and their nested media lists.
@@ -150,8 +152,6 @@ public final class HomeFeed extends LinearLayout implements BarColors.Target {
     }
 
     static boolean isRecycler(View v) {
-        for (Class<?> type=v.getClass(); type!=null; type=type.getSuperclass())
-            if ("androidx.recyclerview.widget.RecyclerView".equals(type.getName())) return true;
-        return false;
+        return AdaptiveWindow.isClass(v, "androidx.recyclerview.widget.RecyclerView");
     }
 }

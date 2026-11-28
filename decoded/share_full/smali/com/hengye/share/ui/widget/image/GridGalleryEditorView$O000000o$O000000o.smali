@@ -132,7 +132,7 @@
 
 # virtual methods
 .method public O000000o(Landroid/content/Context;Ljava/lang/Object;I)V
-    .locals 0
+    .locals 4
 
     check-cast p2, Loo0O0OO0;
 
@@ -212,5 +212,17 @@
 
     :cond_2
     :goto_0
+    iget-object v0, p0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o$O000000o;->O000O0OO:Lcom/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o;
+
+    iget-object v0, v0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o;->O0000oo:Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;
+
+    iget-object v1, p0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o$O000000o;->O0000ooo:Lcom/hengye/share/ui/widget/image/ShareImageView;
+
+    iget-object v2, p0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView$O000000o$O000000o;->O00oOooO:Landroid/view/View;
+
+    iget-boolean v3, v0, Lcom/hengye/share/ui/widget/image/GridGalleryEditorView;->O0000Oo0:Z
+
+    invoke-static {v0, v1, v2, v3}, Lcom/hengye/share/ui/adaptive/PublishLayout;->stylePhotoItem(Landroid/view/View;Landroid/view/View;Landroid/view/View;Z)V
+
     return-void
 .end method
