@@ -539,3 +539,18 @@ rc.11 真机上点视频就崩溃（R07 第 34 项）：A 组给 `MediaPlayerAct
 - **搜索结果列表（#88）**。`SearchLayout.applyListInsets` 与 `FeedColumns.install` 共用首次记录的原始 padding。已安装 `FeedColumns` 的列表保留其左右 padding，`SearchLayout` 继续处理原有顶距和 `clipToPadding`。其他搜索列表仍用对称 gutter。
 - **超话信息行（#87）**。`TopicLayout.childInsets` 在 `@id/a03` 按卡片或无卡片帖子外框定位后，使用 `FeedColumns.RowDensity` 和 `rowBounds` 定位 `@id/xc` 的头像左沿和 `@id/z_` 的正文右侧对齐线。预绘制读取帖子适配器使用的主题判定，并用当前窗口尺寸校准，首帧预写和连续取消上限为两帧。
 - **延迟显示表情面板（#94）**。`PublishFold` 记录每条 100ms 回调的预期执行时间，面板可见时只清理已到期条目。新增登记时清理到期已满一秒的旧条目。内外屏切换时仍取消全部在册条目。
+
+### R12 A 组 · 4.1.0-rc.5
+
+- **A1 @ 已选头像条（#98）**。`adaptive/PublishSheet.java` 的 `ActivitySheet.applyListBottomInset()` 按 `isAtUser` 和 `@id/a9e` 排除头像条。若已有原始底部 padding 记录则恢复，主名单和搜索结果仍沿用递归避让。`AtUserSearch.SearchRow` 和原布局回退共用同一资源 ID。
+- **A2 外屏打开后展开（#96）**。`PublishSheet.onActivityConfigChanged()` 和 `onActivityResume()` 在 `ACTIVITY_SHEETS` 无实例时检查目标页、`fold_publish_sheet`、短边 ≥ 600dp 和 Activity 生命周期。`ActivitySheet.init(false)` 原地包装现有根视图，复用窗口和卡片样式，跳过滑入动画。之后由 `updateMode()` 处理开合。`GlassMenuPopup.dismissAlbumPopup()` 在选图页变更窗型时调用原下拉的关闭方法，重开后用现有定位规则。补装成功时记录一行 `ShareFold` 日志。
+
+### R12 B 组 · 4.1.0-rc.5
+
+- **B1 快捷模式表情面板（#97）**。`StatusPublishActivity.onClick()` 的 `@id/g4` 分支读取实时 `O000O0Oo`，向 `PublishSheet.toggleEmoticon(Activity, View, EditText, boolean)` 传入快捷状态。圆角弹窗开着时优先关闭。内联面板可见、快捷模式或外屏时均交给原版 `EmoticonPicker.O0000O0o()`。内屏完整页在内联面板收起后使用圆角弹窗。`ShareFold` 每次点击记录快捷状态、窗型、内联可见性和动作。
+- **复位条件**。`PublishFold.checkAndHandleScreenSwitch()` 保留 R11 的内外屏切换复位，并在内屏横竖方向翻转、实时快捷状态为真、内联面板可见时复用同一路径。转屏判定取现有窗口测量值，快捷状态取 Activity 的字段，展开完整页后字段清零。复位关闭表情面板、恢复原锁高和窗口输入模式、收键盘并作废旧回调。
+
+### R12 C 组 · 4.1.0-rc.5
+
+- **C1 内屏左侧栏顺序（#99）**。`adaptive/HomeLayout.java` 的 `railBottomLayout()` 在标准和压缩布局中把原有上槽给夜间模式、下槽给设置。首次添加和 `reparentRailActions()` 的滚动回退、返回固定区都先添加夜间模式，再添加设置。头像沿用现有定位，按钮沿用 R09 的点击入口和提示、R10 的尺寸和间距。侧栏采用抽屉默认顺序，抽屉自定义排序仍由抽屉管理。
+- **预检返工 r1**。A2 增加 decor 尺寸变化后的下一帧补装，补装或销毁时摘除监听，日志以 `src=cfg/resume/layout` 标明来源。A1 的 `keyboardLayout` 在弹窗已有底部避让时重新遍历列表，覆盖异步挂载的 @ 搜索结果。B1 同屏转屏复位也适用于 `pending100Shows` 中尚未到预期执行时间的回调。

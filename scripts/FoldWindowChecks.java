@@ -956,11 +956,11 @@ public class FoldWindowChecks {
                     && bl.gap == HomeLayout.RAIL_ACTION_GAP_DP
                     && bl.avatarGap == HomeLayout.RAIL_ACTION_AVATAR_GAP_DP
                     && bl.avatarTop == HomeLayout.railAvatarTop(railH, topI, botI)
-                    && bl.nightTop + HomeLayout.RAIL_ACTION_HEIGHT_DP + bl.avatarGap == bl.avatarTop
-                    && bl.settingsTop + HomeLayout.RAIL_ACTION_HEIGHT_DP + bl.gap == bl.nightTop
-                    && bl.nightTop - bl.settingsTop == 44
-                    && bl.settingsTop >= itemsB + HomeLayout.RAIL_AVATAR_GAP_DP,
-                    "rail bottom normal spacing " + railH + "/" + topI + "/" + botI);
+                    && bl.nightTop + HomeLayout.RAIL_ACTION_HEIGHT_DP + bl.gap == bl.settingsTop
+                    && bl.settingsTop + HomeLayout.RAIL_ACTION_HEIGHT_DP + bl.avatarGap == bl.avatarTop
+                    && bl.settingsTop - bl.nightTop == 44
+                    && bl.nightTop >= itemsB + HomeLayout.RAIL_AVATAR_GAP_DP,
+                    "rail bottom normal order and spacing " + railH + "/" + topI + "/" + botI);
         }
         // Tight window (620dp, top=24, bottom=24): shrinks gaps before moving actions into scroll.
         int tightItemsB = HomeLayout.railItemsBottom(620, 24 + 8, 24 + 8, HomeLayout.RAIL_ITEMS_HEIGHT_DP);
@@ -968,11 +968,11 @@ public class FoldWindowChecks {
         check(!tight.actionsInScroll
                 && (tight.gap < HomeLayout.RAIL_ACTION_GAP_DP || tight.avatarGap < HomeLayout.RAIL_ACTION_AVATAR_GAP_DP)
                 && tight.gap >= 0 && tight.avatarGap >= 0
-                && tight.settingsTop >= tightItemsB
-                && tight.settingsTop + HomeLayout.RAIL_ACTION_HEIGHT_DP + tight.gap == tight.nightTop
-                && tight.nightTop + HomeLayout.RAIL_ACTION_HEIGHT_DP + tight.avatarGap == tight.avatarTop,
-                "rail bottom shrinks gap without overlap in tight window");
-        // Short split/tiny windows (560dp, 480dp, 400dp, 360dp): moves settings & night into railScroll.
+                && tight.nightTop >= tightItemsB
+                && tight.nightTop + HomeLayout.RAIL_ACTION_HEIGHT_DP + tight.gap == tight.settingsTop
+                && tight.settingsTop + HomeLayout.RAIL_ACTION_HEIGHT_DP + tight.avatarGap == tight.avatarTop,
+                "rail bottom keeps action order and shrinks gaps in tight window");
+        // Short split/tiny windows (560dp, 480dp, 400dp, 360dp): moves night and settings into railScroll.
         for (int[] cfg : new int[][]{{560, 24, 24}, {480, 24, 24}, {400, 24, 24}, {360, 24, 48}}) {
             HomeLayout.RailBottomLayout shortLayout = HomeLayout.railBottomLayout(cfg[0], cfg[1], cfg[2]);
             check(shortLayout.actionsInScroll
@@ -1427,6 +1427,34 @@ public class FoldWindowChecks {
                 && !PublishSheet.isPickerTargetClass("com.hengye.share.module.publish.StatusPublishActivity")
                 && !PublishSheet.isPickerTargetClass(null),
                 "PublishSheet targets only MatisseActivity, AtUserActivity, and HotPageActivity");
+        check(PublishSheet.shouldSkipListBottomInset(true, 0x7f0a0536)
+                && !PublishSheet.shouldSkipListBottomInset(false, 0x7f0a0536)
+                && !PublishSheet.shouldSkipListBottomInset(true, 0x7f0a0000)
+                && !PublishSheet.shouldSkipListBottomInset(true, -1),
+                "Only the @ picker's selected-avatar list skips bottom insets");
+        check(PublishSheet.shouldInstallActivitySheetOnCallback(false, true, false, false, 600, true)
+                && PublishSheet.shouldInstallActivitySheetOnCallback(false, true, false, false, 704, true)
+                && !PublishSheet.shouldInstallActivitySheetOnCallback(false, true, false, false, 599, true)
+                && !PublishSheet.shouldInstallActivitySheetOnCallback(true, true, false, false, 704, true)
+                && !PublishSheet.shouldInstallActivitySheetOnCallback(false, false, false, false, 704, true)
+                && !PublishSheet.shouldInstallActivitySheetOnCallback(false, true, true, false, 704, true)
+                && !PublishSheet.shouldInstallActivitySheetOnCallback(false, true, false, true, 704, true)
+                && !PublishSheet.shouldInstallActivitySheetOnCallback(false, true, false, false, 704, false),
+                "Only a live, marked wide-window picker without a sheet installs on a lifecycle callback");
+        check(PublishSheet.emoticonAction(true, true, false, false) == PublishSheet.EmoticonAction.OPEN_INLINE
+                && PublishSheet.emoticonAction(true, true, true, false) == PublishSheet.EmoticonAction.CLOSE_INLINE,
+                "Inner-screen quick publish opens and closes the original inline picker");
+        check(PublishSheet.emoticonAction(true, false, true, false) == PublishSheet.EmoticonAction.CLOSE_INLINE
+                && PublishSheet.emoticonAction(true, false, false, false) == PublishSheet.EmoticonAction.OPEN_SHEET,
+                "After expanding, close an existing inline picker before opening the rounded sheet");
+        check(PublishSheet.emoticonAction(true, false, false, true) == PublishSheet.EmoticonAction.CLOSE_SHEET
+                && PublishSheet.emoticonAction(true, true, false, true) == PublishSheet.EmoticonAction.CLOSE_SHEET
+                && PublishSheet.emoticonAction(false, false, false, true) == PublishSheet.EmoticonAction.CLOSE_SHEET,
+                "An open rounded sheet closes before considering the screen or quick mode");
+        check(PublishSheet.emoticonAction(false, false, false, false) == PublishSheet.EmoticonAction.OPEN_INLINE
+                && PublishSheet.emoticonAction(false, true, false, false) == PublishSheet.EmoticonAction.OPEN_INLINE
+                && PublishSheet.emoticonAction(false, false, true, false) == PublishSheet.EmoticonAction.CLOSE_INLINE,
+                "Outer-screen publishing delegates to the original inline picker");
         check(PublishSheet.sheetWidthPx(Math.round(933 * 2.625f), 2.625f) == Math.round(640 * 2.625f)
                 && PublishSheet.sheetWidthPx(Math.round(704 * 2.625f), 2.625f) == Math.round(640 * 2.625f)
                 && PublishSheet.sheetWidthPx(660 * 2, 2f) == (660 - 48) * 2
@@ -1502,7 +1530,7 @@ public class FoldWindowChecks {
                 && !PublishFold.isPublishActivityClass("com.hengye.share.module.status.StatusActivity")
                 && !PublishFold.isPublishActivityClass(null),
                 "PublishFold scopes strictly to StatusPublishActivity");
-        // Reset fires ONLY when AdaptiveWindow.useRail flips (inner <-> outer), never on same-screen rotation or uiMode.
+        // The R11 screen-switch predicate still detects only a flip of AdaptiveWindow.useRail.
         check(!PublishFold.shouldResetForScreenSwitch(false, false, true)
                 && !PublishFold.shouldResetForScreenSwitch(false, true, false)
                 && !PublishFold.shouldResetForScreenSwitch(true, false, false)
@@ -1510,6 +1538,15 @@ public class FoldWindowChecks {
                 && PublishFold.shouldResetForScreenSwitch(true, false, true)
                 && PublishFold.shouldResetForScreenSwitch(true, true, false),
                 "PublishFold resets only on inner/outer screen switch (useRail flip)");
+        check(PublishFold.shouldResetForQuickRotation(true, true, true, true, false)
+                && PublishFold.shouldResetForQuickRotation(true, true, true, false, true)
+                && PublishFold.shouldResetForQuickRotation(true, true, true, true, true)
+                && !PublishFold.shouldResetForQuickRotation(true, true, true, false, false),
+                "PublishFold quick rotation resets a visible inline picker or a pending show");
+        check(!PublishFold.shouldResetForQuickRotation(false, true, true, true, true)
+                && !PublishFold.shouldResetForQuickRotation(true, false, true, true, true)
+                && !PublishFold.shouldResetForQuickRotation(true, true, false, true, true),
+                "PublishFold requires an orientation flip, inner screen, and quick mode");
         // Pre-lock original value recording: first lock wins; height and softInput clear independently; quick mode preserves own values.
         PublishFold.LockSnapshot normalLock = new PublishFold.LockSnapshot();
         check(normalLock.recordSoftInput(0)

@@ -14,7 +14,9 @@
 -keep interface com.hengye.share.ui.adaptive.ThemeTransition$Host { *; }
 -keep class com.hengye.share.ui.adaptive.EmoticonLayout { *; }
 -keep class com.hengye.share.ui.adaptive.PublishLayout { *; }
--keep class com.hengye.share.ui.adaptive.PublishSheet { *; }
+-keep class com.hengye.share.ui.adaptive.PublishSheet {
+    public static boolean toggleEmoticon(android.app.Activity, android.view.View, android.widget.EditText, boolean);
+}
 -keep class com.hengye.share.ui.adaptive.AtUserSearch { *; }
 -keep class com.hengye.share.ui.adaptive.PublishFold { *; }
 -keep class com.hengye.share.ui.adaptive.TopBar { *; }

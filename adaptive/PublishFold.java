@@ -3,7 +3,6 @@ package com.hengye.share.ui.adaptive;
 import android.animation.LayoutTransition;
 import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.SystemClock;
@@ -51,6 +50,11 @@ public final class PublishFold {
     /** Reset only when inner/outer screen class (AdaptiveWindow.useRail) actually flips. */
     public static boolean shouldResetForScreenSwitch(boolean initialized, boolean previousUseRail, boolean nextUseRail) {
         return initialized && previousUseRail != nextUseRail;
+    }
+
+    public static boolean shouldResetForQuickRotation(boolean rotated, boolean innerScreen, boolean quick,
+            boolean inlineVisible, boolean pendingShow) {
+        return rotated && innerScreen && quick && (inlineVisible || pendingShow);
     }
 
     /** Matches original EmoticonPicker.O000000o(View, int): h - offset - h / 2. */
@@ -125,6 +129,7 @@ public final class PublishFold {
     private static final class PublishState {
         boolean railInitialized;
         boolean lastUseRail;
+        int lastWindowOrientation;
         int switchGeneration;
         int pendingLaunchGen = -1;
         int lastResultLaunchGen = -1;
@@ -149,16 +154,13 @@ public final class PublishFold {
         PublishState state = STATES.get(activity);
         if (state == null) {
             state = new PublishState();
-            int[] size = SettingsSheet.measureWindowDp(activity);
-            if (size[2] > 0) {
-                state.lastUseRail = AdaptiveWindow.useRail(size[2]);
-                state.railInitialized = true;
-            }
             STATES.put(activity, state);
-        } else if (!state.railInitialized) {
+        }
+        if (!state.railInitialized) {
             int[] size = SettingsSheet.measureWindowDp(activity);
             if (size[2] > 0) {
                 state.lastUseRail = AdaptiveWindow.useRail(size[2]);
+                state.lastWindowOrientation = Integer.compare(size[0], size[1]);
                 state.railInitialized = true;
             }
         }
@@ -299,6 +301,13 @@ public final class PublishFold {
         return expectedUptime <= cutoffUptime;
     }
 
+    private static boolean hasPendingPickerShow(PublishState state, long now) {
+        for (PendingCallback callback : state.pending100Shows) {
+            if (!isPickerShowDue(callback.expectedUptime, now)) return true;
+        }
+        return false;
+    }
+
     private static boolean removeDuePickerShows(PublishState state, long cutoffUptime) {
         boolean removed = false;
         for (int i = state.pending100Shows.size() - 1; i >= 0; i--) {
@@ -406,24 +415,34 @@ public final class PublishFold {
         int swDp = size[2];
         if (swDp <= 0) return;
         boolean nextUseRail = AdaptiveWindow.useRail(swDp);
+        int nextOrientation = Integer.compare(size[0], size[1]);
         if (!state.railInitialized) {
             state.lastUseRail = nextUseRail;
+            state.lastWindowOrientation = nextOrientation;
             state.railInitialized = true;
             PublishSheet.relayoutEmoticonSheetIfOpen(activity);
             return;
         }
-        if (!shouldResetForScreenSwitch(state.railInitialized, state.lastUseRail, nextUseRail)) {
-            // Same screen (rotation or uiMode change): preserve current behavior.
+        boolean prevUseRail = state.lastUseRail;
+        boolean screenSwitch = shouldResetForScreenSwitch(state.railInitialized, prevUseRail, nextUseRail);
+        boolean rotated = state.lastWindowOrientation * nextOrientation < 0;
+        // Square bounds can occur between portrait and landscape updates.
+        if (screenSwitch || nextOrientation != 0) state.lastWindowOrientation = nextOrientation;
+        boolean quickRotation = !screenSwitch && rotated && shouldResetForQuickRotation(
+                rotated, nextUseRail, isQuickPublish(activity),
+                PublishSheet.isInlineEmoticonVisible(resolvePicker(activity, state)),
+                hasPendingPickerShow(state, SystemClock.uptimeMillis()));
+        if (!screenSwitch && !quickRotation) {
             if ("cfg".equals(source)) {
                 PublishSheet.relayoutEmoticonSheetIfOpen(activity);
             }
             return;
         }
-        boolean prevUseRail = state.lastUseRail;
         state.lastUseRail = nextUseRail;
         state.switchGeneration++;
         logState(activity, "cfg_switch",
-                "src=" + source + " rail=" + prevUseRail + "->" + nextUseRail
+                "src=" + source + " reason=" + (screenSwitch ? "screen_switch" : "quick_rotation")
+                        + " rail=" + prevUseRail + "->" + nextUseRail
                         + " sw=" + swDp + " w=" + size[0] + " h=" + size[1]);
         resetForScreenSwitch(activity, state, nextUseRail);
     }
@@ -583,6 +602,15 @@ public final class PublishFold {
 
     // --- Helpers & ShareFold logging (never logs user text, account name, or paths) ---
 
+    private static boolean isQuickPublish(Activity activity) {
+        // The original Activity is outside the adaptive compile classpath. Expand clears this field.
+        try {
+            return activity.getClass().getField("O000O0Oo").getBoolean(activity);
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+            return false;
+        }
+    }
+
     private static View resolvePicker(Activity activity, PublishState state) {
         View picker = state.pickerRef != null ? state.pickerRef.get() : null;
         if (picker != null) return picker;
@@ -626,8 +654,7 @@ public final class PublishFold {
         if (activity == null) return;
         PublishState state = STATES.get(activity);
         int gen = state != null ? state.switchGeneration : 0;
-        Intent intent = activity.getIntent();
-        boolean quick = intent != null && intent.getBooleanExtra("quickPublishMode", false);
+        boolean quick = isQuickPublish(activity);
 
         View ai = findByName(activity, "a_i");
         String aiDesc = describeLpAndHeight(ai);

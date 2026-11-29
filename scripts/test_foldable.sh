@@ -1645,7 +1645,7 @@ for ps_tok in \
         'public static Intent tagPickerIntent(Activity host, Intent intent)' \
         'public static Intent createHotPageIntent(Activity host)' \
         'public static void installActivity(Activity activity)' \
-        'public static boolean toggleEmoticon(Activity activity, View picker, EditText editText)' \
+        'public static boolean toggleEmoticon(Activity activity, View picker, EditText editText, boolean quick)' \
         'public static boolean handleActivityBack(Activity activity)' \
         'public static boolean interceptFinish(Activity activity)' \
         'SettingsSheet.isScrollableList(' \
@@ -1653,7 +1653,8 @@ for ps_tok in \
     rg -Fq -- "$ps_tok" "$publish_sheet"
 done
 if rg -q '"androidx\.[^"]*"\.equals' "$publish_sheet"; then exit 1; fi
-rg -Fq -- '-keep class com.hengye.share.ui.adaptive.PublishSheet { *; }' "$adaptive/r8.pro"
+sed -n '/^-keep class com\.hengye\.share\.ui\.adaptive\.PublishSheet {$/,/^}/p' "$adaptive/r8.pro" |
+    rg -Fq 'public static boolean toggleEmoticon(android.app.Activity, android.view.View, android.widget.EditText, boolean);'
 rg -Fq 'if (PublishSheet.isSheetActive(activity)) return true;' "$settings_sheet"
 # Publish page launch hooks: @ button, typing @, # button, startActivityForResult (Matisse 0xb), emoticon toggle (outer fallback intact).
 pub_at_typed=$(sed -n '/^\.method public static synthetic O000000o(Lcom\/hengye\/share\/module\/publish\/StatusPublishActivity;Z)V/,/^\.end method/p' "$publish")
@@ -1661,8 +1662,15 @@ printf '%s\n' "$pub_at_typed" | rg -Fq 'PublishSheet;->tagPickerIntent(Landroid/
 pub_click=$(sed -n '/^\.method public onClick(Landroid\/view\/View;)V/,/^\.end method/p' "$publish")
 printf '%s\n' "$pub_click" | rg -Fq 'PublishSheet;->tagPickerIntent(Landroid/app/Activity;Landroid/content/Intent;)Landroid/content/Intent;'
 printf '%s\n' "$pub_click" | rg -Fq 'PublishSheet;->createHotPageIntent(Landroid/app/Activity;)Landroid/content/Intent;'
-printf '%s\n' "$pub_click" | rg -Fq 'PublishSheet;->toggleEmoticon(Landroid/app/Activity;Landroid/view/View;Landroid/widget/EditText;)Z'
-printf '%s\n' "$pub_click" | rg -Fq 'EmoticonPicker;->O0000O0o()V'
+printf '%s\n' "$pub_click" | sed -n '/const v2, 0x7f0a00fc/,/^    :cond_2/p' | awk '
+    /if-ne p1, v2, :cond_2/ { button = NR }
+    /iget-boolean v4, p0, Lcom\/hengye\/share\/module\/publish\/StatusPublishActivity;->O000O0Oo:Z/ { quick = NR }
+    /invoke-static \{p0, p1, v2, v4\}, Lcom\/hengye\/share\/ui\/adaptive\/PublishSheet;->toggleEmoticon\(Landroid\/app\/Activity;Landroid\/view\/View;Landroid\/widget\/EditText;Z\)Z/ { hook = NR }
+    /move-result v2/ { handled = NR }
+    /if-nez v2, :cond_emo_sheet_done/ { skip = NR }
+    /EmoticonPicker;->O0000O0o\(\)V/ { original = NR }
+    /^    :cond_emo_sheet_done/ { done = NR }
+    END { exit !(button && button < quick && quick < hook && hook < handled && handled < skip && skip < original && original < done) }'
 printf '%s\n' "$pub_click" | rg -Fq 'PublishSheet;->dismissEmoticonIfOpen(Landroid/app/Activity;)Z'
 printf '%s\n' "$pub_click" | rg -Fq 'EmoticonPicker;->O000000o(Z)V'
 pub_sar=$(sed -n '/^\.method public startActivityForResult(Landroid\/content\/Intent;ILandroid\/os\/Bundle;)V/,/^\.end method/p' "$publish")
@@ -1766,7 +1774,7 @@ emo_hide_z=$(sed -n '/^\.method public O000000o(Z)V/,/^\.end method/p' "$emo_pic
 printf '%s\n' "$emo_hide_z" | rg -Fq 'PublishFold;->on200msUnlockScheduled(Landroid/view/View;Landroid/app/Activity;Landroid/view/View;Ljava/lang/Runnable;)V'
 emo_bind_lock=$(sed -n '/^\.method public O000000o(Landroid\/view\/View;I)V/,/^\.end method/p' "$emo_picker")
 printf '%s\n' "$emo_bind_lock" | rg -Fq 'PublishFold;->onContainerLockBound(Landroid/view/View;Landroid/app/Activity;Landroid/view/View;I)V'
-# A1: onPublishConfigChanged routes to PublishFold reset, gated strictly by AdaptiveWindow.useRail screen switch; EmoticonSheet.open clears translation/alpha.
+# A1: onPublishConfigChanged routes to the existing PublishFold screen-switch reset.
 ps_cfg=$(sed -n '/public static void onPublishConfigChanged(/,/^    }/p' "$publish_sheet")
 printf '%s\n' "$ps_cfg" | rg -Fq 'PublishFold.onPublishConfigChanged(activity);'
 pf_switch=$(sed -n '/static void checkAndHandleScreenSwitch(/,/^    }/p' "$publish_fold")
@@ -2311,4 +2319,131 @@ git -C "$project_dir" diff --quiet f0ae2d1c -- \
     decoded/share_full/smali/Lf.1.smali decoded/share_full/smali_classes2/zA.smali \
     decoded/share_full/res/layout/bh.xml decoded/share_full/res/layout/h_.xml \
     decoded/share_full/res/layout/gs.xml decoded/share_full/res/layout/et.xml
+# R12 A1 (#98): the @ avatar strip skips bottom insets and restores any recorded padding.
+rg -Fq 'AT_SELECTED_AVATARS_ID = 0x7f0a0536; // a9e' "$publish_sheet"
+rg -Fq 'return isAtUser && viewId == AT_SELECTED_AVATARS_ID;' "$publish_sheet"
+sed -n '/private void applyListBottomInset(/,/^        }/p' "$publish_sheet" | awk '
+    /shouldSkipListBottomInset\(isAtUser, view.getId\(\)\)/ { skip = NR }
+    /baseBottomPaddings.get\(view\)/ { base = NR }
+    /if \(skip\) return;/ { untouched = NR }
+    /baseBottom \+ \(skip \? 0 : bottomInsetPx\)/ { restore = NR }
+    /!skip && view instanceof ViewGroup && bottomInsetPx > 0/ { clip = NR }
+    /applyListBottomInset\(group.getChildAt\(i\), bottomInsetPx\)/ { recurse = NR }
+    END { exit !(skip && skip < base && base < untouched && untouched < restore && restore < clip && clip < recurse) }'
+# R12 A2 (#96): both callbacks can install a missing sheet without the opening animation.
+for callback in onActivityConfigChanged onActivityResume; do
+    callback_body=$(sed -n "/public static void $callback(/,/^    }/p" "$publish_sheet")
+    printf '%s\n' "$callback_body" | rg -Fq 'ActivitySheet sheet = ACTIVITY_SHEETS.get(activity);'
+    case "$callback" in
+        onActivityConfigChanged) source=cfg ;;
+        onActivityResume) source=resume ;;
+    esac
+    printf '%s\n' "$callback_body" | rg -Fq "else installActivitySheetOnCallback(activity, \"$source\");"
+done
+rg -Fq 'return !hasSheet && pickerTarget && !finishing && !destroyed && shouldUseSheet(swDp, fromPublish);' "$publish_sheet"
+sed -n '/private static void installActivitySheetOnCallback(/,/^    }/p' "$publish_sheet" | awk '
+    /ACTIVITY_SHEETS.containsKey\(activity\)/ { existing = NR }
+    /isPickerTargetClass\(activity.getClass\(\)\)/ { picker = NR }
+    /hasPublishExtra\(activity.getIntent\(\)\)/ { extra = NR }
+    /shouldInstallActivitySheetOnCallback\(hasSheet, pickerTarget,/ { guard = NR }
+    /activity.isFinishing\(\), activity.isDestroyed\(\), swDp, fromPublish\)\) return;/ { life = NR }
+    /ACTIVITY_SHEETS.put\(activity, sheet\)/ { register = NR }
+    /if \(sheet.init\(false\)\) \{/ { init = NR }
+    /removeActivitySheetLayoutListener\(activity\)/ { remove = NR }
+    /" src=" \+ source/ { logSource = NR }
+    END { exit !(existing && picker && extra && existing < guard && picker < guard && extra < guard &&
+                 guard < life && life < register && register < init && init < remove && remove < logSource) }'
+sed -n '/boolean init(boolean animateOpening)/,/^        }/p' "$publish_sheet" | awk '
+    /!animateOpening && isMatisse.*dismissAlbumPopup\(activity\)/ { album = NR }
+    /content.removeView\(wrappedRoot\)/ { wrap = NR }
+    /if \(sheetMode && animateOpening\)/ { animate = NR }
+    /openingOnLayout = true/ { opening = NR }
+    END { exit !(album && album < wrap && wrap < animate && animate < opening) }'
+# R12 P1 (#96): only a marked target in the narrow-window branch can watch decor.
+sed -n '/public static void installActivity(Activity activity)/,/^    }/p' "$publish_sheet" | awk '
+    /if \(!shouldUseActivitySheet\(activity\)\) \{/ { narrow = NR }
+    /if \(isPickerTargetClass\(activity.getClass\(\)\) && hasPublishExtra\(activity.getIntent\(\)\)\) \{/ { marked = NR }
+    /watchActivitySheetLayout\(activity\)/ { watch = NR }
+    /^            return;$/ { stop = NR }
+    /if \(sheet.init\(true\)\) removeActivitySheetLayoutListener\(activity\)/ { remove = NR }
+    END { exit !(narrow && narrow < marked && marked < watch && watch < stop && stop < remove) }'
+test "$(rg -Fc 'watchActivitySheetLayout(activity);' "$publish_sheet")" -eq 1
+sed -n '/private static void watchActivitySheetLayout(/,/^    }/p' "$publish_sheet" | awk '
+    /ACTIVITY_SHEET_LAYOUT_LISTENERS.containsKey\(activity\)/ { guard = NR }
+    /right - left == oldRight - oldLeft && bottom - top == oldBottom - oldTop\) return;/ { size = NR }
+    /view.postOnAnimation\(/ { post = NR }
+    /ACTIVITY_SHEET_LAYOUT_LISTENERS.containsKey\(target\)/ { registered = NR }
+    /installActivitySheetOnCallback\(target, "layout"\)/ { install = NR }
+    /ACTIVITY_SHEET_LAYOUT_LISTENERS.put\(activity, listener\)/ { track = NR }
+    /decor.addOnLayoutChangeListener\(listener\)/ { add = NR }
+    END { exit !(guard && guard < size && size < post && post < registered &&
+                 registered < install && install < track && track < add) }'
+sed -n '/private static void removeActivitySheetLayoutListener(/,/^    }/p' "$publish_sheet" | awk '
+    /ACTIVITY_SHEET_LAYOUT_LISTENERS.remove\(activity\)/ { untrack = NR }
+    /decor.removeOnLayoutChangeListener\(listener\)/ { remove = NR }
+    END { exit !(untrack && untrack < remove) }'
+sed -n '/public static void onActivityDestroy(/,/^    }/p' "$publish_sheet" |
+    rg -Fq 'removeActivitySheetLayoutListener(activity);'
+# R12 P2 (#98): stable insets also reach lists attached by a later layout.
+sed -n '/OnGlobalLayoutListener keyboardLayout =/,/^        };/p' "$publish_sheet" | awk '
+    /if \(destroyed \|\| !sheetMode \|\| sheetRoot == null\) return;/ { sheet = NR }
+    /else if \(!isMatisse && Math.max\(navBarInsetPx, imeInsetPx\) > 0\)/ { inset = NR }
+    /applyInsets\(\)/ && inset { apply = NR }
+    /requestLayout\(\)/ && inset { layout = NR }
+    END { exit !(sheet && sheet < inset && inset < apply && !layout) }'
+sed -n '/private void applyListBottomInset(/,/^        }/p' "$publish_sheet" | awk '
+    /if \(view.getPaddingBottom\(\) != target\) \{/ { changed = NR }
+    /view.setPadding\(/ { padding = NR }
+    END { exit !(changed && padding == changed + 1) }'
+# R12 B1 (#97): an open inline picker or quick mode delegates to the original toggle.
+ps_emo_action=$(sed -n '/public static EmoticonAction emoticonAction(/,/^    }/p' "$publish_sheet")
+printf '%s\n' "$ps_emo_action" | rg -Fq 'if (inlineVisible) return EmoticonAction.CLOSE_INLINE;'
+printf '%s\n' "$ps_emo_action" | rg -Fq 'if (quick || !innerScreen) return EmoticonAction.OPEN_INLINE;'
+sed -n '/public static boolean toggleEmoticon(/,/^    }/p' "$publish_sheet" | awk '
+    /isInlineEmoticonVisible\(picker\)/ { visible = NR }
+    /emoticonAction\(innerScreen, quick, inlineVisible,/ { action = NR }
+    /if \(action != EmoticonAction.OPEN_SHEET\) return false;/ { original = NR }
+    /existing.open\(picker, editText\)/ { open = NR }
+    END { exit !(visible && visible < action && action < original && original < open) }'
+# R12 P3 (#97): inner-screen quick rotation resets visible and pending inline pickers.
+printf '%s\n' "$pf_switch" | awk '
+    /nextOrientation = Integer.compare\(size\[0\], size\[1\]\)/ { bounds = NR }
+    /rotated = state.lastWindowOrientation \* nextOrientation < 0/ { rotated = NR }
+    /shouldResetForQuickRotation\(/ { predicate = NR }
+    /rotated, nextUseRail, isQuickPublish\(activity\)/ { quick = NR }
+    /PublishSheet.isInlineEmoticonVisible\(resolvePicker\(activity, state\)\)/ { visible = NR }
+    /hasPendingPickerShow\(state, SystemClock.uptimeMillis\(\)\)/ { pending = NR }
+    /if \(!screenSwitch && !quickRotation\)/ { gate = NR }
+    /^[[:space:]]+return;/ && gate { skip = NR }
+    /state.switchGeneration\+\+/ { generation = NR }
+    /resetForScreenSwitch\(activity, state, nextUseRail\)/ { reset = NR }
+    END { exit !(bounds && bounds < rotated && rotated < predicate && predicate < quick &&
+                 quick < visible && visible < pending && pending < gate && gate < skip &&
+                 skip < generation && generation < reset) }'
+sed -n '/private static boolean hasPendingPickerShow(/,/^    }/p' "$publish_fold" | awk '
+    /for \(PendingCallback callback : state.pending100Shows\)/ { pending = NR }
+    /if \(!isPickerShowDue\(callback.expectedUptime, now\)\) return true;/ { unexpired = NR }
+    END { exit !(pending && pending < unexpired) }'
+sed -n '/private static boolean isQuickPublish(/,/^    }/p' "$publish_fold" |
+    rg -Fq 'getField("O000O0Oo").getBoolean(activity)'
+# R12 C1 (#99): night precedes settings at first attachment, in scroll, and on return to the fixed rail.
+sed -n '/railScroll = new ScrollView(/,/addView(railAvatar,/p' "$home" | awk '
+    /addView\(railNight,/ { night = NR }
+    /addView\(railSettings,/ { settings = NR }
+    /addView\(railAvatar,/ { avatar = NR }
+    END { exit !(night && night < settings && settings < avatar) }'
+sed -n '/private void reparentRailActions(/,/^    }/p' "$home" | awk '
+    /rail.addView\(railNight,/ { scrollNight = NR }
+    /rail.addView\(railSettings,/ { scrollSettings = NR }
+    /insertAt = indexOfChild\(railAvatar\)/ { fixed = NR }
+    /addView\(railNight, insertAt,/ { fixedNight = NR }
+    /addView\(railSettings, insertAt \+ 1,/ { fixedSettings = NR }
+    END { exit !(scrollNight && scrollNight < scrollSettings && scrollSettings < fixed &&
+                 fixed < fixedNight && fixedNight < fixedSettings) }'
+# R12 A–C: the six protected files retain the hashes checked above and match the R12 source baseline.
+git -C "$project_dir" diff --quiet 0719cdd9 -- \
+    decoded/share_full/smali/Hl.smali 'decoded/share_full/smali/Hl$O000000o.smali' \
+    decoded/share_full/smali/iz.1.smali decoded/share_full/smali/com/hengye/share/util/WSUtils.smali \
+    decoded/share_full/smali/Lf.1.smali decoded/share_full/smali_classes2/zA.smali \
+    decoded/share_full/smali/Kk.smali decoded/share_full/smali/oooO0Ooo.51.smali
 echo 'Foldable layout and delegate integration checks passed'

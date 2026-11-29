@@ -4664,7 +4664,9 @@
 
     iget-object v2, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000o0o0:Lcom/hengye/share/ui/widget/StatusEditText;
 
-    invoke-static {p0, p1, v2}, Lcom/hengye/share/ui/adaptive/PublishSheet;->toggleEmoticon(Landroid/app/Activity;Landroid/view/View;Landroid/widget/EditText;)Z
+    iget-boolean v4, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O000O0Oo:Z
+
+    invoke-static {p0, p1, v2, v4}, Lcom/hengye/share/ui/adaptive/PublishSheet;->toggleEmoticon(Landroid/app/Activity;Landroid/view/View;Landroid/widget/EditText;Z)Z
 
     move-result v2
 

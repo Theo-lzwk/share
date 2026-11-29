@@ -40,10 +40,12 @@ import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.WeakHashMap;
 
 /**
  * Rounded surfaces for ActionMenuPresenter menus and the Matisse album list.
@@ -60,6 +62,7 @@ public final class GlassMenuPopup {
     private static final int ALBUM_ROOT_ID = 0x7f0a0567; // a_q
     private static final int ALBUM_ROW_HEIGHT_ID = 0x7f070058; // album_item_height
     private static final int ALBUM_TITLE_COLOR_ATTR = 0x7f04002b; // ag
+    private static final WeakHashMap<Activity, WeakReference<Object>> ALBUM_POPUPS = new WeakHashMap<>();
 
     public static final int LIGHT_GLASS_FILL = 0xCCFFFFFF;
     public static final int LIGHT_GLASS_FALLBACK_FILL = 0xEAFFFFFF;
@@ -175,6 +178,8 @@ public final class GlassMenuPopup {
     }
 
     public static void beforeAlbumShow(Object lpw, View label) {
+        Activity owner = BarColors.owner(label);
+        if (owner != null) ALBUM_POPUPS.put(owner, new WeakReference<>(lpw));
         try {
             ensureLpwReflection(lpw.getClass());
             if (albumAnchorField == null) {
@@ -187,7 +192,6 @@ public final class GlassMenuPopup {
             PopupWindow popup = (PopupWindow) lpwPopupField.get(lpw);
             if (popup.isShowing()) return;
             View anchor = (View) albumAnchorField.get(lpw);
-            Activity owner = BarColors.owner(label);
             View albumRoot = owner != null ? owner.findViewById(ALBUM_ROOT_ID) : null;
             if (anchor == null || albumRoot == null || !label.isLaidOut()) return;
             styleAlbumPopup(popup, owner);
@@ -219,6 +223,21 @@ public final class GlassMenuPopup {
             lpwYOffsetSetField.setBoolean(lpw, true);
             albumWidthField.setInt(lpw, width);
             albumHeightField.setInt(lpw, Math.min(height, frame.bottom - top));
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        }
+    }
+
+    static void dismissAlbumPopup(Activity activity) {
+        WeakReference<Object> reference = ALBUM_POPUPS.remove(activity);
+        Object lpw = reference == null ? null : reference.get();
+        if (lpw == null) return;
+        try {
+            ensureLpwReflection(lpw.getClass());
+            PopupWindow popup = (PopupWindow) lpwPopupField.get(lpw);
+            if (popup.isShowing()) {
+                // Use ListPopupWindow's dismissal to clear its list and pending resize work.
+                findNoArgMethod(lpw.getClass(), "dismiss").invoke(lpw);
+            }
         } catch (ReflectiveOperationException | RuntimeException ignored) {
         }
     }

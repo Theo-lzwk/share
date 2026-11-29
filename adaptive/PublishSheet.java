@@ -16,6 +16,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
@@ -38,6 +39,7 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -66,6 +68,7 @@ public final class PublishSheet {
     public static final int DIM_COLOR = SettingsSheet.DIM_COLOR;
     public static final int MIN_TOP_GAP_DP = SettingsSheet.TOP_GAP_MIN_EXTRA_DP;
     private static final int AT_LANDSCAPE_TOP_GAP_DP = 16;
+    private static final int AT_SELECTED_AVATARS_ID = 0x7f0a0536; // a9e
     public static final float ACTIVITY_HEIGHT_RATIO = 0.75f;
     public static final int IME_MIN_VISIBLE_DP = 280;
     public static final int EMOTICON_HEIGHT_DP = 380;
@@ -73,6 +76,8 @@ public final class PublishSheet {
     private static final long KEYBOARD_RESTORE_DELAY_MS = 80L;
 
     private static final WeakHashMap<Activity, ActivitySheet> ACTIVITY_SHEETS = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, View.OnLayoutChangeListener> ACTIVITY_SHEET_LAYOUT_LISTENERS =
+            new WeakHashMap<>();
     private static final WeakHashMap<Activity, EmoticonSheet> EMOTICON_SHEETS = new WeakHashMap<>();
 
     private PublishSheet() {}
@@ -87,6 +92,21 @@ public final class PublishSheet {
         return AT_USER_ACTIVITY_CLASS.equals(className)
                 || HOT_PAGE_ACTIVITY_CLASS.equals(className)
                 || MATISSE_ACTIVITY_CLASS.equals(className);
+    }
+
+    private static boolean isPickerTargetClass(Class<?> type) {
+        return AdaptiveWindow.isClassName(type, AT_USER_ACTIVITY_CLASS)
+                || AdaptiveWindow.isClassName(type, HOT_PAGE_ACTIVITY_CLASS)
+                || AdaptiveWindow.isClassName(type, MATISSE_ACTIVITY_CLASS);
+    }
+
+    public static boolean shouldInstallActivitySheetOnCallback(boolean hasSheet, boolean pickerTarget,
+            boolean finishing, boolean destroyed, int swDp, boolean fromPublish) {
+        return !hasSheet && pickerTarget && !finishing && !destroyed && shouldUseSheet(swDp, fromPublish);
+    }
+
+    public static boolean shouldSkipListBottomInset(boolean isAtUser, int viewId) {
+        return isAtUser && viewId == AT_SELECTED_AVATARS_ID;
     }
 
     public static int sheetWidthPx(int windowWidthPx, float density) {
@@ -223,27 +243,83 @@ public final class PublishSheet {
         if (activity == null) return;
         if (!shouldUseActivitySheet(activity)) {
             restoreOpaqueActivity(activity);
+            if (isPickerTargetClass(activity.getClass()) && hasPublishExtra(activity.getIntent())) {
+                watchActivitySheetLayout(activity);
+            }
             return;
         }
         ActivitySheet existing = ACTIVITY_SHEETS.get(activity);
         if (existing != null) return;
         ActivitySheet sheet = new ActivitySheet(activity);
         ACTIVITY_SHEETS.put(activity, sheet);
-        sheet.init();
+        if (sheet.init(true)) removeActivitySheetLayoutListener(activity);
+    }
+
+    private static void watchActivitySheetLayout(Activity activity) {
+        if (ACTIVITY_SHEETS.containsKey(activity) || ACTIVITY_SHEET_LAYOUT_LISTENERS.containsKey(activity)
+                || activity.isFinishing() || activity.isDestroyed()) return;
+        Window window = activity.getWindow();
+        if (window == null) return;
+        View decor = window.getDecorView();
+        WeakReference<Activity> activityRef = new WeakReference<>(activity);
+        View.OnLayoutChangeListener listener = (view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left == oldRight - oldLeft && bottom - top == oldBottom - oldTop) return;
+            view.postOnAnimation(() -> {
+                Activity target = activityRef.get();
+                if (target != null && ACTIVITY_SHEET_LAYOUT_LISTENERS.containsKey(target)) {
+                    installActivitySheetOnCallback(target, "layout");
+                }
+            });
+        };
+        ACTIVITY_SHEET_LAYOUT_LISTENERS.put(activity, listener);
+        decor.addOnLayoutChangeListener(listener);
+    }
+
+    private static void removeActivitySheetLayoutListener(Activity activity) {
+        View.OnLayoutChangeListener listener = ACTIVITY_SHEET_LAYOUT_LISTENERS.remove(activity);
+        if (listener == null) return;
+        Window window = activity.getWindow();
+        View decor = window != null ? window.peekDecorView() : null;
+        if (decor != null) decor.removeOnLayoutChangeListener(listener);
     }
 
     public static void onActivityResume(Activity activity) {
-        ActivitySheet sheet = activity == null ? null : ACTIVITY_SHEETS.get(activity);
+        if (activity == null) return;
+        ActivitySheet sheet = ACTIVITY_SHEETS.get(activity);
         if (sheet != null) sheet.onResume();
+        else installActivitySheetOnCallback(activity, "resume");
     }
 
     public static void onActivityConfigChanged(Activity activity) {
-        ActivitySheet sheet = activity == null ? null : ACTIVITY_SHEETS.get(activity);
+        if (activity == null) return;
+        ActivitySheet sheet = ACTIVITY_SHEETS.get(activity);
         if (sheet != null) sheet.onConfigurationChanged();
+        else installActivitySheetOnCallback(activity, "cfg");
+    }
+
+    private static void installActivitySheetOnCallback(Activity activity, String source) {
+        boolean hasSheet = ACTIVITY_SHEETS.containsKey(activity);
+        boolean pickerTarget = isPickerTargetClass(activity.getClass());
+        boolean fromPublish = hasPublishExtra(activity.getIntent());
+        int swDp = SettingsSheet.measureWindowDp(activity)[2];
+        if (!shouldInstallActivitySheetOnCallback(hasSheet, pickerTarget,
+                activity.isFinishing(), activity.isDestroyed(), swDp, fromPublish)) return;
+
+        ActivitySheet sheet = new ActivitySheet(activity);
+        ACTIVITY_SHEETS.put(activity, sheet);
+        if (sheet.init(false)) {
+            removeActivitySheetLayoutListener(activity);
+            Log.i("ShareFold", "publish_sheet_install activity=" + activity.getClass().getName()
+                    + " sw=" + swDp + " fromPublish=" + fromPublish + " hasSheet=" + hasSheet
+                    + " src=" + source);
+        }
     }
 
     public static void onActivityDestroy(Activity activity) {
-        ActivitySheet sheet = activity == null ? null : ACTIVITY_SHEETS.get(activity);
+        if (activity == null) return;
+        removeActivitySheetLayoutListener(activity);
+        ActivitySheet sheet = ACTIVITY_SHEETS.get(activity);
         if (sheet != null) sheet.onDestroy();
     }
 
@@ -357,14 +433,38 @@ public final class PublishSheet {
 
     // --- Emoticon Sheet hooks (StatusPublishActivity) ---
 
-    public static boolean toggleEmoticon(Activity activity, View picker, EditText editText) {
-        if (activity == null || picker == null || editText == null) return false;
+    public enum EmoticonAction {
+        OPEN_SHEET, CLOSE_SHEET, OPEN_INLINE, CLOSE_INLINE
+    }
+
+    public static EmoticonAction emoticonAction(boolean innerScreen, boolean quick,
+            boolean inlineVisible, boolean sheetOpen) {
+        if (sheetOpen) return EmoticonAction.CLOSE_SHEET;
+        if (inlineVisible) return EmoticonAction.CLOSE_INLINE;
+        if (quick || !innerScreen) return EmoticonAction.OPEN_INLINE;
+        return EmoticonAction.OPEN_SHEET;
+    }
+
+    static boolean isInlineEmoticonVisible(View picker) {
+        return picker != null && picker.getVisibility() == View.VISIBLE
+                && !(picker.getParent() instanceof EmoticonSheet.PickerHostFrame);
+    }
+
+    public static boolean toggleEmoticon(Activity activity, View picker, EditText editText, boolean quick) {
+        boolean innerScreen = isInnerScreen(activity);
+        boolean inlineVisible = isInlineEmoticonVisible(picker);
         EmoticonSheet existing = EMOTICON_SHEETS.get(activity);
-        if (existing != null && existing.isOpen()) {
+        EmoticonAction action = emoticonAction(innerScreen, quick, inlineVisible,
+                existing != null && existing.isOpen());
+        boolean valid = activity != null && picker != null && editText != null;
+        Log.i(PublishFold.LOG_TAG, "toggleEmoticon quick=" + quick + " inner=" + innerScreen
+                + " inlineVisible=" + inlineVisible + " action=" + (valid ? action : "ORIGINAL"));
+        if (!valid) return false;
+        if (action == EmoticonAction.CLOSE_SHEET) {
             existing.dismiss(true);
             return true;
         }
-        if (!isInnerScreen(activity)) return false;
+        if (action != EmoticonAction.OPEN_SHEET) return false;
         if (existing == null) {
             existing = new EmoticonSheet(activity);
             EMOTICON_SHEETS.put(activity, existing);
@@ -462,15 +562,16 @@ public final class PublishSheet {
                     imeInsetPx = ime;
                     applyInsets();
                     sheetRoot.requestLayout();
+                } else if (!isMatisse && Math.max(navBarInsetPx, imeInsetPx) > 0) {
+                    applyInsets();
                 }
             }
         };
 
         ActivitySheet(Activity activity) {
             this.activity = activity;
-            String cls = activity.getClass().getName();
-            this.isMatisse = MATISSE_ACTIVITY_CLASS.equals(cls);
-            this.isHotPage = HOT_PAGE_ACTIVITY_CLASS.equals(cls);
+            this.isMatisse = AdaptiveWindow.isClassName(activity.getClass(), MATISSE_ACTIVITY_CLASS);
+            this.isHotPage = AdaptiveWindow.isClassName(activity.getClass(), HOT_PAGE_ACTIVITY_CLASS);
             this.isAtUser = AdaptiveWindow.isClassName(activity.getClass(), AT_USER_ACTIVITY_CLASS);
             this.density = Math.max(1f, activity.getResources().getDisplayMetrics().density);
             Window window = activity.getWindow();
@@ -482,13 +583,15 @@ public final class PublishSheet {
             this.navBarInsetPx = dp(SettingsSheet.NAV_FALLBACK_DP);
         }
 
-        void init() {
+        boolean init(boolean animateOpening) {
             ViewGroup content = activity.findViewById(android.R.id.content);
             if (content == null || content.getChildCount() == 0) {
                 ACTIVITY_SHEETS.remove(activity);
-                return;
+                return false;
             }
             wrappedRoot = content.getChildAt(0);
+            if (!animateOpening && isMatisse) GlassMenuPopup.dismissAlbumPopup(activity);
+            View focusedView = animateOpening ? null : wrappedRoot.findFocus();
             content.removeView(wrappedRoot);
 
             locateWrappedViews();
@@ -501,17 +604,19 @@ public final class PublishSheet {
             sheetMode = shouldUseSheet(size[2], true);
             modeResolved = true;
 
-            applyModeVisuals(true);
+            applyModeVisuals(animateOpening);
             refreshBarPalette();
             if (!isMatisse) BarColors.watch(this);
 
             sheetRoot.getViewTreeObserver().addOnGlobalLayoutListener(keyboardLayout);
 
-            if (sheetMode) {
+            if (focusedView != null) focusedView.requestFocus();
+            if (sheetMode && animateOpening) {
                 openingOnLayout = true;
                 scrimView.setAlpha(0f);
             }
             sheetRoot.requestApplyInsets();
+            return true;
         }
 
         private void locateWrappedViews() {
@@ -626,6 +731,7 @@ public final class PublishSheet {
             }
             resetSheetMotion();
             if (closing) return;
+            if (isMatisse) GlassMenuPopup.dismissAlbumPopup(activity);
             hideSoftInput(activity);
             sheetMode = next;
             modeResolved = true;
@@ -776,16 +882,19 @@ public final class PublishSheet {
         private void applyListBottomInset(View view, int bottomInsetPx) {
             if (view == null) return;
             if (SettingsSheet.isScrollableList(view)) {
+                boolean skip = shouldSkipListBottomInset(isAtUser, view.getId());
                 Integer baseBottom = baseBottomPaddings.get(view);
                 if (baseBottom == null) {
+                    if (skip) return;
                     baseBottom = view.getPaddingBottom();
                     baseBottomPaddings.put(view, baseBottom);
                 }
-                int target = baseBottom + bottomInsetPx;
+                int target = baseBottom + (skip ? 0 : bottomInsetPx);
                 if (view.getPaddingBottom() != target) {
                     view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), target);
                 }
-                if (view instanceof ViewGroup && bottomInsetPx > 0) {
+                if (!skip && view instanceof ViewGroup && bottomInsetPx > 0
+                        && ((ViewGroup) view).getClipToPadding()) {
                     ((ViewGroup) view).setClipToPadding(false);
                 }
                 return;
