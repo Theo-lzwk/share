@@ -1,11 +1,57 @@
-# Share 折叠屏版
+# Share For Fold
 
-这个项目在 APK 层修改 Android 微博客户端 Share 3.9.6，为 Galaxy Z Fold 这类折叠屏手机和大屏设备重新做了界面适配。登录、账号、网络请求、业务数据和 native 库都沿用原版，只改界面层：页面怎么排、怎么分栏、导航放在哪里、玻璃磨砂效果和动画。
+这个项目在 APK 层修改 Android 微博客户端 Share 3.9.6，并为折叠屏手机和大屏设备重新做了界面适配并进行了现代化UI处理。登录、账号、网络请求、业务数据和 native 库都沿用原版，只改界面层：页面怎么排、怎么分栏、导航放在哪里、玻璃磨砂效果和动画。
 
 > 本项目是非官方修改，与 Share 原作者及微博平台没有隶属或合作关系。请确认来源、签名和风险后再安装。
 
 ## 预览
 
+### 外屏
+
+<img src="docs/images/readme/outer-home.png" alt="外屏首页" width="312">
+
+### 内屏
+
+**微博详情页分屏展示**
+
+| 竖屏                                             | 横屏                                             |
+| ---------------------------------------------- | ---------------------------------------------- |
+| <img src="docs/images/readme/inner-detail-portrait.jpg" alt="内屏竖屏正文页" width="308"> | <img src="docs/images/readme/inner-detail-landscape.jpg" alt="内屏横屏正文页" width="428"> |
+
+**评论**
+
+|                                                |                                                |
+| ---------------------------------------------- | ---------------------------------------------- |
+| <img src="docs/images/readme/inner-comment-1.jpg" alt="评论" width="390"> | <img src="docs/images/readme/inner-comment-2.jpg" alt="评论" width="297"> |
+
+
+**评论区**
+
+| 示例图                                            | 分屏比例  |
+| ---------------------------------------------- | ----- |
+| <img src="docs/images/readme/inner-split-42-58.png" alt="分屏比例 42:58" width="542">      | 42：58 |
+| <img src="docs/images/readme/inner-split-50-50.png" alt="分屏比例 1:1" width="541">      | 1：1   |
+| <img src="docs/images/readme/inner-split-58-42.png" alt="分屏比例 58:42" width="545">      | 58：42 |
+| <img src="docs/images/readme/inner-split-expanded.jpg" alt="评论区完全展开" width="549"> | 完全展开  |
+
+**新版视频UI**
+
+|                                      |        |
+| ------------------------------------ | ------ |
+| <img src="docs/images/readme/video-player.png" alt="新版视频播放器" width="545"> |        |
+| <img src="docs/images/readme/video-settings.png" alt="视频设置页" width="545"> | 设置页    |
+| <img src="docs/images/readme/video-side-by-side.png" alt="视频左右分屏" width="545"> | 视频左右分屏 |
+| <img src="docs/images/readme/video-floating.png" alt="视频悬浮窗" width="545"> | 悬浮窗    |
+
+**内屏设置页**
+
+<img src="docs/images/readme/inner-settings.jpg" alt="内屏设置页" width="595">
+
+**夜间模式**
+
+<img src="docs/images/readme/night-mode.png" alt="夜间模式" width="593">
+
+（具体细节无法一一展示，请查看更新信息）
 ## 现在的版本
 
 | 版本        | 状态              | 内容                                      |
@@ -17,7 +63,7 @@
 
 ## 适配了什么
 
-主要测试设备是 Galaxy Z Fold 8（Android 17）：外屏约 475×751dp，内屏横持约 933×704dp。布局按窗口宽度切换，不按机型判断。其他折叠屏、平板和分屏窗口也会按宽度走对应的布局，但只在 Fold 8 上做过完整测试。
+主力测试设备是 Galaxy Z Fold 8（Android 17）：外屏约 475×751dp，内屏横持约 933×704dp。布局按窗口宽度切换，不按机型判断。其他折叠屏、平板和分屏窗口也会按宽度走对应的布局，但只在 Fold 8 上做过完整测试。
 
 ### 4.0.0
 
@@ -87,39 +133,6 @@
 - 不改包名，也不改 APK 内的 `versionName` / `versionCode`；
 - 签名密码只通过环境变量传入，不写进任何文件。
 
-
-
-## 回归检查
-
-每改完一组都要跑静态检查。它们需要 `sh`、[ripgrep](https://github.com/BurntSushi/ripgrep)（`rg`）、Python 3 和 Android Build Tools：
-
-```sh
-scripts/test_foldable.sh            # 折叠屏适配：调用点、布局规则、受保护文件不变
-scripts/test_theme_detection.sh
-scripts/test_cold_start_theme.sh
-scripts/test_hot_search_navigation.sh
-scripts/test_hot_page_cleanup.sh
-scripts/test_status_action_bar.sh
-scripts/test_search_result_action_bar.sh
-```
-
-除此之外，每个测试包签名前还会做两项本地检查：
-- 扫描有没有 smali 重写了原版的 `final` 方法；
-- 在 Android 模拟器上让 ART 校验整个 APK 的类。
-
-## 开发方式
-
-项目按「轮次」推进。到 R13 为止：4.0.0 来自 R01–R07，4.1.0 来自 R08–R13。
-
-1. **真机测试、写反馈**：用户在 Fold 8 上测试，把问题写成反馈，带截图。
-2. **写修改指示**：Claude 按反馈确认原因，写成修改指示。
-3. **写代码**：Codex（早期也用过 Gemini）按指示分组写代码。
-4. **逐组审核**：Claude 逐组审代码，跑静态检查、`final` 方法扫描和模拟器 ART 校验；不合格就交回同一个对话返工。
-5. **签名、预检、装机**：签成 rc 包，Codex 只读预检，装到手机上冒烟。
-6. **真机验收**：Claude 写验收清单，用户逐条勾选；没通过的进入下一轮。
-
-每轮的反馈、修改指示、报告、日志和截图都放在本地的 `review/R{NN}/`，不进 Git。流程说明见 [docs/CODEX_WORKFLOW.md](docs/CODEX_WORKFLOW.md)，设计依据见 [docs/FOLDABLE_ADAPTATION.md](docs/FOLDABLE_ADAPTATION.md)。
-
 ## 仓库结构
 
 ```text
@@ -151,6 +164,6 @@ scripts/test_search_result_action_bar.sh
 
 ## 免责声明
 
-本仓库仅用于技术研究和个人设备的兼容性调整，不提供原项目的官方支持。使用者应自行确认 APK、账号、数据和平台规则相关的风险，并遵守适用的法律法规和服务条款。
+本仓库仅用于技术研究和个人设备的兼容性调整并且完全免费，不提供原项目的官方支持也不保证未来的和当前的功能更新。使用者应自行确认 APK、账号、数据和平台规则相关的风险，并遵守适用的法律法规和服务条款。
 
 本仓库没有附加开源许可证。公开可见不等于授予复制、修改或再分发的权利。
