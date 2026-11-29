@@ -122,6 +122,89 @@
 
 
 # virtual methods
+.method public foldNotifyUser(Ljava/lang/Object;Landroidx/recyclerview/widget/RecyclerView;)V
+    .locals 6
+
+    invoke-virtual {p2}, Landroidx/recyclerview/widget/RecyclerView;->isComputingLayout()Z
+
+    move-result v4
+
+    const/4 v0, 0x0
+
+    const/4 v1, 0x0
+
+    # The data count excludes adapter header and footer views.
+    invoke-virtual {p0}, LoOoO0Ooo;->O00000Oo()I
+
+    move-result v2
+
+    :next_row
+    if-ge v1, v2, :log_refresh
+
+    invoke-virtual {p0, v1}, LoOoO0Ooo;->O0000o0O(I)Ljava/lang/Object;
+
+    move-result-object v3
+
+    instance-of v5, v3, LoOoooo0;
+
+    if-eqz v5, :advance
+
+    check-cast v3, LoOoooo0;
+
+    iget-object v5, v3, LoOoooo0;->O00000Oo:Loo00o0o;
+
+    if-eqz v5, :advance
+
+    invoke-virtual {v3, p1}, LoOoooo0;->equals(Ljava/lang/Object;)Z
+
+    move-result v5
+
+    if-eqz v5, :advance
+
+    add-int/lit8 v0, v0, 0x1
+
+    if-nez v4, :advance
+
+    # Convert the data index to the adapter position.
+    invoke-virtual {p0}, LoOoO0OOO;->O00000o()I
+
+    move-result v3
+
+    add-int/2addr v3, v1
+
+    invoke-virtual {p0, v3}, Landroidx/recyclerview/widget/RecyclerView$O000000o;->O00000o(I)V
+
+    :advance
+    add-int/lit8 v1, v1, 0x1
+
+    goto :next_row
+
+    :log_refresh
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    const-string v2, "at_refresh matched="
+
+    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string v2, " post=false computingLayout="
+
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1, v4}, Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v1
+
+    const-string v2, "ShareFold"
+
+    invoke-static {v2, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+
+    return-void
+.end method
+
 .method public O000000o(Landroid/view/ViewGroup;)LoOoO0OoO;
     .locals 3
 

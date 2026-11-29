@@ -26,11 +26,14 @@ import com.hengye.share.ui.adaptive.DetailLayout;
 import com.hengye.share.ui.adaptive.DetailTabStyle;
 import com.hengye.share.ui.adaptive.FoldVersion;
 import com.hengye.share.ui.adaptive.GlassMenuPopup;
+import com.hengye.share.ui.adaptive.PanelBackdrop;
 import com.hengye.share.ui.adaptive.ProfileLayout;
 import com.hengye.share.ui.adaptive.ProfileTopBar;
 import com.hengye.share.ui.adaptive.PublishFold;
 import com.hengye.share.ui.adaptive.PublishLayout;
 import com.hengye.share.ui.adaptive.PublishSheet;
+import com.hengye.share.ui.adaptive.PublishWindow;
+import com.hengye.share.ui.adaptive.QuickImeMotion;
 import com.hengye.share.ui.adaptive.RetryButton;
 
 import com.hengye.share.ui.adaptive.Orientation;
@@ -125,7 +128,99 @@ public class FoldWindowChecks {
         check(MediaSizes.initial(0,704,100,300,640)==0,"unmeasured gallery");
     }
 
+    private static void quickImeMotion() {
+        check(QuickImeMotion.hasImeMotion(true, 300, 0, 300)
+                && QuickImeMotion.hasImeMotion(true, -1, 0, 300), "docked and system-controlled IME motion");
+        check(!QuickImeMotion.hasImeMotion(true, 300, 0, 0)
+                && !QuickImeMotion.hasImeMotion(true, 0, 0, 300)
+                && !QuickImeMotion.hasImeMotion(false, 300, 0, 300), "no IME movement or animations disabled");
+        check(QuickImeMotion.selectPath(false, true, true, true, 60f) == QuickImeMotion.Path.ENTRANCE_TAKEOVER,
+                "only the first effective show takes over the original quick entrance");
+        check(QuickImeMotion.selectPath(false, true, true, true, 0f) == QuickImeMotion.Path.FOLLOW,
+                "first IME show after the original entrance follows normally");
+        check(QuickImeMotion.selectPath(false, true, false, true, 0f) == QuickImeMotion.Path.FOLLOW
+                && QuickImeMotion.selectPath(false, true, false, false, 0f) == QuickImeMotion.Path.FOLLOW,
+                "subsequent shows and hides follow the keyboard");
+        check(QuickImeMotion.selectPath(true, true, true, true, 60f) == QuickImeMotion.Path.EXIT_SKIP
+                && QuickImeMotion.selectPath(true, false, false, false, 0f) == QuickImeMotion.Path.EXIT_SKIP,
+                "exit always has priority");
+        check(QuickImeMotion.selectPath(false, false, true, true, 60f) == QuickImeMotion.Path.NO_KEYBOARD
+                && QuickImeMotion.selectPath(false, true, true, false, 60f) == QuickImeMotion.Path.NO_KEYBOARD
+                && QuickImeMotion.selectPath(false, true, false, true, 60f) == QuickImeMotion.Path.NO_KEYBOARD,
+                "no takeover without a first moving IME show");
+        check(QuickImeMotion.translation(240, 0f, 0f) == 240f
+                && QuickImeMotion.translation(240, 0f, .25f) == 180f
+                && QuickImeMotion.translation(-240, 0f, .25f) == -180f,
+                "IME show and hide compensate the final layout in opposite directions");
+        check(QuickImeMotion.translation(240, 60f, .25f) == 225f
+                && QuickImeMotion.translation(-240, 60f, 0f) == -180f
+                && QuickImeMotion.translation(240, 60f, 1f) == 0f,
+                "retain the entrance or interrupted offset, then return to zero");
+        for (int delta : new int[]{-1, 0, 1}) {
+            check(QuickImeMotion.translation(delta, 0f, 0f) == 0f
+                    && QuickImeMotion.translation(delta, 0f, .5f) == 0f, "locked inline picker stays still");
+        }
+    }
+
+    private static void panelBackdrop() {
+        check(PanelBackdrop.snapshotTranslation(164, 40) == -124
+                && PanelBackdrop.snapshotTranslation(610, 28) == -582,
+                "offset the snapshot by the panel's position relative to the source decor");
+        check(PanelBackdrop.snapshotTranslation(790, 28) == -762
+                && PanelBackdrop.snapshotTranslation(-20, 40) == 60,
+                "entrance and exit positions may extend past the decor in either direction");
+        check(PanelBackdrop.snapshotTranslation(224, 100) == PanelBackdrop.snapshotTranslation(164, 40),
+                "moving both windows on screen does not change the snapshot offset");
+        PanelBackdrop.Update none = PanelBackdrop.Update.NONE;
+        check(PanelBackdrop.selectUpdate(0, 0, 0, 1080, 2400, 0, none, false, true)
+                == PanelBackdrop.Update.FIRST_CAPTURE, "capture before the panel stops moving");
+        check(PanelBackdrop.selectUpdate(1080, 2400, 0, 1080, 2400, 0, none, false, true)
+                == PanelBackdrop.Update.REDRAW, "card movement only redraws the snapshot");
+        check(PanelBackdrop.selectUpdate(1080, 2400, 0, 1080, 2400, 0, none, false, false)
+                == PanelBackdrop.Update.NONE, "unchanged source and position need no update");
+        PanelBackdrop.Update heightChange = PanelBackdrop.selectUpdate(1080, 2400, 0, 1080, 2200, 0, none, false, false);
+        PanelBackdrop.Update widthChange = PanelBackdrop.selectUpdate(1080, 2400, 0, 2200, 2400, 0, none, true, true);
+        check(heightChange == PanelBackdrop.Update.SOURCE_SIZE && widthChange == PanelBackdrop.Update.SOURCE_SIZE
+                && PanelBackdrop.waitsForSourceFrame(heightChange) && PanelBackdrop.waitsForSourceFrame(widthChange),
+                "either source dimension change waits for a new source frame");
+        PanelBackdrop.Update displayChange = PanelBackdrop.selectUpdate(1080, 2400, 0, 1080, 2400, 1, none, true, false);
+        check(displayChange == PanelBackdrop.Update.DISPLAY && PanelBackdrop.waitsForSourceFrame(displayChange),
+                "a display change at the same size waits for a new source frame");
+        check(!PanelBackdrop.waitsForSourceFrame(PanelBackdrop.Update.FIRST_CAPTURE)
+                && !PanelBackdrop.waitsForSourceFrame(PanelBackdrop.Update.RETRY)
+                && !PanelBackdrop.waitsForSourceFrame(PanelBackdrop.Update.SOURCE_INVALIDATED)
+                && !PanelBackdrop.waitsForSourceFrame(PanelBackdrop.Update.SOURCE_GEOMETRY_TIMEOUT),
+                "first captures, retries, invalidation and a geometry timeout do not start another geometry wait");
+        check(!PanelBackdrop.shouldFadeFirstSnapshot(false, false)
+                && PanelBackdrop.shouldFadeFirstSnapshot(true, false)
+                && !PanelBackdrop.shouldFadeFirstSnapshot(true, true),
+                "install the first snapshot directly before an original frame, otherwise fade only the first time");
+        check(PanelBackdrop.selectUpdate(1080, 2400, 0, 1080, 2400, 0,
+                PanelBackdrop.Update.SOURCE_INVALIDATED, true, true) == PanelBackdrop.Update.SOURCE_INVALIDATED,
+                "a source frame refresh takes priority over a scheduled retry");
+        check(PanelBackdrop.selectUpdate(0, 0, 0, 1080, 2400, 0,
+                PanelBackdrop.Update.SOURCE_FRAME_TIMEOUT, false, true) == PanelBackdrop.Update.SOURCE_FRAME_TIMEOUT,
+                "the timeout is reported as the reason for the first capture");
+        check(PanelBackdrop.selectUpdate(1080, 2400, 0, 1080, 2400, 0, none, true, true)
+                == PanelBackdrop.Update.RETRY, "retry the same source even if the card moves");
+        check(!PanelBackdrop.canRetryCapture(0) && PanelBackdrop.canRetryCapture(1)
+                && PanelBackdrop.canRetryCapture(2) && !PanelBackdrop.canRetryCapture(3),
+                "only the first two consecutive failures schedule a retry");
+    }
+
     public static void main(String[] args) {
+        quickImeMotion();
+        panelBackdrop();
+        check(PublishWindow.canSuppressSource(true, true, false, false),
+                "quick publish suppresses a paused, live same-task source");
+        check(!PublishWindow.canSuppressSource(false, true, false, false),
+                "quick publish skips an absent or resumed source");
+        check(!PublishWindow.canSuppressSource(true, false, false, false),
+                "quick publish skips a source from another task");
+        check(!PublishWindow.canSuppressSource(true, true, true, false),
+                "quick publish skips a finishing source");
+        check(!PublishWindow.canSuppressSource(true, true, false, true),
+                "quick publish skips a destroyed source");
         check(!BarColors.light(0xff232b2f) && BarColors.readable(0xff232b2f,0xffe5e7e8)==0xffe5e7e8,
                 "dark secondary toolbar");
         check(BarColors.light(0xfffefbff) && BarColors.readable(0xfffefbff,0xff202124)==0xff202124,

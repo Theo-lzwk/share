@@ -157,6 +157,7 @@ public final class AdaptiveWindow {
             public void onActivityResumed(Activity a) {
                 resumedActivities++;
                 ThemeTransition.onActivityResumed(a);
+                PublishWindow.onActivityResumed(a);
             }
             public void onActivityPaused(Activity a) {
                 if (resumedActivities > 0) resumedActivities--;
@@ -167,6 +168,7 @@ public final class AdaptiveWindow {
             public void onActivityStopped(Activity a) { Embedding.onActivityStopped(a); }
             public void onActivitySaveInstanceState(Activity a, Bundle state) { SettingsSelection.save(a,state); }
             public void onActivityDestroyed(Activity a) {
+                PublishWindow.onActivityDestroyed(a);
                 ThemeTransition.onActivityDestroyed(a);
                 Embedding.onActivityDestroyed(a);
                 SettingsSelection.remove(a);

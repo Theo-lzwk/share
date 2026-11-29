@@ -19,7 +19,8 @@ public final class DetailLayout extends LinearLayout implements AdaptiveWindow.L
     private DetailControls controls;
     private View commentGlass;
     private CapsuleShadow commentShadow;
-    private boolean night, themeKnown;
+    private boolean night, themeKnown, suppressed;
+    private int originalActionVisibility;
     private final ViewTreeObserver.OnPreDrawListener drawGlass = this::updateGlass;
 
     public static void commentTheme(View bar, boolean dark) {
@@ -34,8 +35,34 @@ public final class DetailLayout extends LinearLayout implements AdaptiveWindow.L
         layout.themeKnown = true;
     }
 
+    int setCapsuleSuppressed(boolean value) {
+        if (actions == null || value == suppressed) return -1;
+        suppressed = value;
+        if (suppressed) {
+            originalActionVisibility = actions.getVisibility();
+            actions.setVisibility(INVISIBLE);
+            removeCommentGlass();
+        } else {
+            actions.setVisibility(originalActionVisibility);
+        }
+        invalidate();
+        return originalActionVisibility;
+    }
+
+    private void removeCommentGlass() {
+        if (commentGlass == null) return;
+        getOverlay().remove(commentGlass);
+        getOverlay().remove(commentShadow);
+        commentGlass = null;
+        commentShadow = null;
+    }
+
     private boolean updateGlass() {
         if (capable) syncCommentsRefreshState(null);
+        if (suppressed) {
+            if (actions.getVisibility() == VISIBLE) actions.setVisibility(INVISIBLE);
+            return true;
+        }
         if (actions == null || !themeKnown) return true;
         boolean enabled = android.os.Build.VERSION.SDK_INT >= 31 && actions.isHardwareAccelerated()
                 && actions.isShown() && SplitPreference.prefs(getContext()).getBoolean("glass_effect",true);
@@ -45,12 +72,7 @@ public final class DetailLayout extends LinearLayout implements AdaptiveWindow.L
         float elevation = enabled ? 0 : dp(6);
         if (actions.getElevation() != elevation) actions.setElevation(elevation);
         if (!enabled) {
-            if (commentGlass != null) {
-                getOverlay().remove(commentGlass);
-                getOverlay().remove(commentShadow);
-                commentGlass = null;
-                commentShadow = null;
-            }
+            removeCommentGlass();
             return true;
         }
         if (commentGlass == null) {

@@ -448,6 +448,7 @@ public final class PublishFold {
     }
 
     private static void resetForScreenSwitch(Activity activity, PublishState state, boolean nextUseRail) {
+        PublishWindow.resetQuickIme(activity);
         logState(activity, "reset_before",
                 "lockedH=" + state.lock.heightLocked
                         + " origH=" + state.lock.origHeight

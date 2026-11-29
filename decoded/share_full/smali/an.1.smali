@@ -248,6 +248,20 @@
 
     invoke-virtual {p0}, Lan;->O00OoOo0()V
 
+    # R13 A1: Refresh matching rows in the main @ list.
+    iget-object v0, p0, Lan;->O000oO:LooOOO0o0;
+
+    instance-of v1, v0, LOoOOO00;
+
+    if-eqz v1, :fold_notify_done
+
+    check-cast v0, LOoOOO00;
+
+    iget-object v1, p0, Lan;->O000o0OO:Landroidx/recyclerview/widget/RecyclerView;
+
+    invoke-virtual {v0, p1, v1}, LOoOOO00;->foldNotifyUser(Ljava/lang/Object;Landroidx/recyclerview/widget/RecyclerView;)V
+
+    :fold_notify_done
     return-void
 .end method
 

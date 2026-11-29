@@ -418,7 +418,7 @@ rg -Fq 'DetailLayout;->commentTheme(Landroid/view/View;Z)V' smali_classes3/com/h
 rg -Fq 'glass.capture(capable ? reader : comments' "$adaptive/DetailLayout.java"
 rg -Fq 'PublishWindow;->panel(Landroid/app/Activity;Landroid/view/View;I)V' "$publish"
 rg -Fq 'getBoolean("glass_effect",true)' "$adaptive/PanelBackdrop.java"
-rg -Fq 'PixelCopy.request(source,new Rect(region)' "$adaptive/PanelBackdrop.java"
+rg -Fq 'PixelCopy.request(source, area, image,' "$adaptive/PanelBackdrop.java"
 if rg -q 'setBackgroundBlurRadius|FLAG_BLUR_BEHIND' "$adaptive/PublishWindow.java" "$adaptive/PanelBackdrop.java"; then exit 1; fi
 # R05 B1: the menu shares a bottom-rounded contour and strokes only the open edge.
 rg -Fq 'cardEdge(stroke,.5f,0,w-.5f,h-.5f,radius-.5f)' "$menu"
@@ -2121,7 +2121,7 @@ printf '%s\n' "$at_search_install" | rg -Fq 'row.button.setOnClickListener(netwo
 printf '%s\n' "$at_search_install" | rg -Fq 'return null;'
 printf '%s\n' "$at_search_install" | rg -Fq 'catch (RuntimeException ignored)'
 rg -Fq -- '-keep class com.hengye.share.ui.adaptive.AtUserSearch { *; }' "$adaptive/r8.pro"
-for unchanged in smali_classes2/ada.2.smali smali/an.1.smali smali/Pm.smali res/layout/gj.xml smali/O00o0oOo.13.smali; do
+for unchanged in smali_classes2/ada.2.smali smali/Pm.smali res/layout/gj.xml smali/O00o0oOo.13.smali; do
     git -C "$project_dir" diff --quiet "$baseline_tree" -- "decoded/share_full/$unchanged"
 done
 rg -Fq 'this.isAtUser = AdaptiveWindow.isClassName(activity.getClass(), AT_USER_ACTIVITY_CLASS);' "$publish_sheet"
@@ -2440,7 +2440,209 @@ sed -n '/private void reparentRailActions(/,/^    }/p' "$home" | awk '
     /addView\(railSettings, insertAt \+ 1,/ { fixedSettings = NR }
     END { exit !(scrollNight && scrollNight < scrollSettings && scrollSettings < fixed &&
                  fixed < fixedNight && fixedNight < fixedSettings) }'
-# R12 A–C: the six protected files retain the hashes checked above and match the R12 source baseline.
+# R13 A1 (#101): preserve Lan outside the new @ list refresh at the end of the shared toggle.
+at_fragment=smali/an.1.smali
+at_select=$(tr -d '\r' < "$at_fragment")
+at_select_baseline=$(git -C "$project_dir" show "$baseline_tree:decoded/share_full/$at_fragment" | tr -d '\r')
+test "$(printf '%s\n' "$at_select" | sed '/^    # R13 A1:/,/^    :fold_notify_done$/d')" = "$at_select_baseline"
+printf '%s\n' "$at_select" | sed -n '/^\.method public O000000o(LTm;)V$/,/^\.end method$/p' | awk '
+    /Lan;->O00OoOo0\(\)V/ { count = NR }
+    /Lan;->O000oO:LooOOO0o0;/ { adapter = NR }
+    /instance-of v1, v0, LOoOOO00;/ { type = NR }
+    /if-eqz v1, :fold_notify_done/ { gate = NR }
+    /Lan;->O000o0OO:Landroidx\/recyclerview\/widget\/RecyclerView;/ { list = NR }
+    /invoke-virtual \{v0, p1, v1\}, LOoOOO00;->foldNotifyUser\(/ { call = NR }
+    /^    :fold_notify_done$/ { done = NR }
+    /return-void/ { stop = NR }
+    END { exit !(count && count < adapter && adapter < type && type < gate &&
+                 gate < list && list < call && call < done && stop == done + 1) }'
+at_adapter=smali/OoOOO00.8.smali
+at_refresh=$(tr -d '\r' < "$at_adapter" |
+    sed -n '/^\.method public foldNotifyUser(Ljava\/lang\/Object;Landroidx\/recyclerview\/widget\/RecyclerView;)V$/,/^\.end method$/p')
+printf '%s\n' "$at_refresh" | awk '
+    /RecyclerView;->isComputingLayout\(\)Z/ { layout = NR }
+    /LoOoO0Ooo;->O0000o0O\(I\)/ { row = NR }
+    /instance-of .*LoOoooo0;/ { user = NR }
+    /LoOoooo0;->O00000Oo:Loo00o0o;/ { model = NR }
+    /LoOoooo0;->equals\(Ljava\/lang\/Object;\)Z/ { equals = NR }
+    /if-nez v4, :advance/ { skip = NR }
+    /LoOoO0OOO;->O00000o\(\)I/ { headers = NR }
+    /RecyclerView\$O000000o;->O00000o\(I\)V/ { notify = NR }
+    /^    :advance$/ { advance = NR }
+    END { exit !(layout && layout < row && row < user && user < model && model < equals &&
+                 equals < skip && skip < headers && headers < notify && notify < advance) }'
+printf '%s\n' "$at_select" | sed -n '/^\.method public O000000o(LTm;I)V$/,/^\.end method$/p' |
+    rg -Fq 'RecyclerView$O00000Oo;->O00000Oo(II)V'
+rg -Fq 'RecyclerView$O000000o;->O00000o(I)V' smali/Wm.smali
+git -C "$project_dir" diff --quiet 0719cdd9 -- decoded/share_full/smali/Wm.smali
+
+# R13 B1 (#100a): suppress only for quick publish and refresh the backdrop after the source frame.
+publish_window="$adaptive/PublishWindow.java"
+sed -n '/public static void configure(/,/^    }/p' "$publish_window" |
+    awk '/if \(quick\) \{/{ quick = NR } /suppressPrevious\(activity\);/{ suppress = NR }
+         /else if/{ full = NR } END { exit !(quick && quick < suppress && suppress < full) }'
+sed -n '/public void onActivityResumed(Activity a)/,/^            }/p' "$adaptive/AdaptiveWindow.java" |
+    rg -Fq 'PublishWindow.onActivityResumed(a)'
+sed -n '/public void onActivityDestroyed(Activity a)/,/^            }/p' "$adaptive/AdaptiveWindow.java" |
+    rg -Fq 'PublishWindow.onActivityDestroyed(a)'
+sed -n '/private boolean updateGlass()/,/^    }/p' "$adaptive/DetailLayout.java" |
+    rg -A 1 -F 'if (suppressed)' | rg -Fq 'if (actions.getVisibility() == VISIBLE) actions.setVisibility(INVISIBLE)'
+rg -Fq 'actions.setVisibility(originalActionVisibility)' "$adaptive/DetailLayout.java"
+sed -n '/private boolean onPreDraw()/,/^    }/p' "$adaptive/CommentFloorLayout.java" |
+    rg -Fq 'capsule.setVisibility(suppressed || scrollHidden ||'
+rg -Fq 'registerFrameCommitCallback(' "$publish_window"
+rg -Fq 'decor.postOnAnimation(refresh)' "$publish_window"
+rg -Fq 'current.invalidateSource()' "$publish_window"
+sed -n '/private void invalidateSource(Update reason)/,/^    }/p' "$adaptive/PanelBackdrop.java" |
+    awk '/waitingForSourceFrame = false;/{ released = NR } /sourceRefresh = reason;/{ refresh = NR }
+         /generation\+\+/{ invalidated = NR } /update\(\)/{ update = NR }
+         END { exit !(released && released < refresh && refresh < invalidated && invalidated < update) }'
+if rg -q 'PublishWindow;->(onActivityResumed|onActivityDestroyed|suppressPrevious)|setCapsuleSuppressed' \
+    smali/Hl.smali 'smali/Hl$O000000o.smali' smali/iz.1.smali smali/com/hengye/share/util/WSUtils.smali \
+    smali/Lf.1.smali smali_classes2/zA.smali; then exit 1; fi
+# R13 C1 (#100b): exit hook stays directly after the original exit flag in O0000OOo(Z).
+test "$(rg -Fc 'PublishWindow;->quickExit(Landroid/app/Activity;)V' "$publish")" -eq 1
+sed -n '/^\.method public final O0000OOo(Z)V$/,/^\.end method/p' "$publish" |
+    awk '/^    :cond_0$/{ exit_branch = NR }
+         /iput-boolean v1, p0, .*->O00oOoOo:Z/{ exit_flag = NR }
+         /invoke-static \{p0\}, .*PublishWindow;->quickExit\(Landroid\/app\/Activity;\)V/{ hook = NR }
+         END { exit !(exit_branch && exit_flag == exit_branch + 1 && hook == exit_flag + 1) }'
+quick_ime="$adaptive/QuickImeMotion.java"
+rg -Fq 'extends WindowInsetsAnimation.Callback' "$quick_ime"
+rg -Fq 'super(DISPATCH_MODE_CONTINUE_ON_SUBTREE)' "$quick_ime"
+sed -n '/public static void panel(/,/^    }/p' "$publish_window" |
+    awk '/if \(Build.VERSION.SDK_INT >= 30\) QuickImeMotion.install\(activity, panel\);/{ install = NR }
+         /previous.get\(\)/{ source = NR }
+         END { exit !(install && install < source) }'
+sed -n '/public static void configure(/,/^    }/p' "$publish_window" |
+    rg -Fq 'if (!quick && Build.VERSION.SDK_INT >= 30) QuickImeMotion.disable(activity);'
+sed -n '/static void resetQuickIme(/,/^    }/p' "$publish_window" |
+    rg -Fq 'if (Build.VERSION.SDK_INT >= 30) QuickImeMotion.reset(activity);'
+sed -n '/public static void quickExit(/,/^    }/p' "$publish_window" |
+    rg -Fq 'if (Build.VERSION.SDK_INT >= 30) QuickImeMotion.exit(activity);'
+sed -n '/^-keep class com.hengye.share.ui.adaptive.PublishWindow {$/,/^}$/p' "$adaptive/r8.pro" |
+    rg -Fq 'public static void quickExit(android.app.Activity);'
+if rg -n '\.animate\(' "$quick_ime" "$publish_window" | rg -v '\.animate\(\)\.cancel\(\);'; then exit 1; fi
+sed -n '/private static void resetForScreenSwitch(/,/^    }/p' "$publish_fold" |
+    rg -Fq 'PublishWindow.resetQuickIme(activity);'
+# R13 D1 (#102): capture the whole source decor and redraw its moving sample with one initial fade.
+panel_backdrop="$adaptive/PanelBackdrop.java"
+sed -n '/private void update()/,/^    }/p' "$panel_backdrop" |
+    awk '/if \(closed \|\| waitingForSourceFrame\) return;/{ gate = NR }
+         /decor.getWidth\(\), height = decor.getHeight\(\)/{ size = NR }
+         /capture\(decor, width, height, display, update, generation\)/{ capture = NR }
+         END { exit !(gate && gate < size && size < capture) }'
+sed -n '/private void capture(/,/^    }/p' "$panel_backdrop" |
+    awk '/decor.getLocationInWindow\(decorPosition\)/{ origin = NR }
+         /new Rect\(left, top, left \+ width, top \+ height\)/{ area = NR }
+         /Bitmap.createBitmap\(\(width \+ 3\) \/ 4, \(height \+ 3\) \/ 4,/{ bitmap = NR }
+         /PixelCopy.request\(source, area, image,/{ copy = NR }
+         END { exit !(origin && origin < area && area < bitmap && bitmap < copy) }'
+pre_draw=$(sed -n '/public boolean onPreDraw()/,/^    }/p' "$panel_backdrop")
+printf '%s\n' "$pre_draw" | rg -Fq 'update();'
+if printf '%s\n' "$pre_draw" | rg -q 'restore\(|capture\('; then exit 1; fi
+sed -n '/private void update()/,/^    }/p' "$panel_backdrop" |
+    awk '/^[[:space:]]*if \(decor == null\)/{ unavailable = NR }
+         /restore\(\)/{ if (!unavailable || redraw) exit 1 }
+         /if \(moved\) panel.invalidate\(\);/{ redraw = NR }
+         /if \(update == Update.NONE \|\| update == Update.REDRAW\) return;/{ skip = NR }
+         /capture\(decor,/{ capture = NR }
+         END { exit !(unavailable && unavailable < redraw && redraw < skip && skip < capture) }'
+locate_backdrop=$(sed -n '/private View locateSource()/,/^    }/p' "$panel_backdrop")
+for guard in 'getBoolean("glass_effect",true)' 'decor.isHardwareAccelerated()' 'decor.isAttachedToWindow()' 'decor.getDisplay()' 'FLAG_SECURE'; do
+    printf '%s\n' "$locate_backdrop" | rg -Fq "$guard"
+done
+if printf '%s\n' "$locate_backdrop" |
+    rg -q 'contains\(|region|getWidth\(\)|getHeight\(\)|getLocation|panel\.(getDisplay|isHardwareAccelerated|isAttachedToWindow)'; then exit 1; fi
+if rg -q 'WindowInsets|Type.ime\(' "$panel_backdrop"; then exit 1; fi
+sed -n '/public static void panel(/,/^    }/p' "$publish_window" |
+    awk '/waitForSourceFrame = suppression != null && suppression.source.get\(\) == detail/{ gate = NR }
+         /PanelBackdrop.install\(panel, detail.getWindow\(\), surface, waitForSourceFrame\)/{ install = NR }
+         /if \(waitForSourceFrame && backdrop != null\)/{ wait = NR }
+         /refreshAfterSourceFrame\(/{ refresh = NR }
+         END { exit !(gate && gate < install && install < wait && wait < refresh) }'
+rg -Fq 'if (!waitForSourceFrame) backdrop.update();' "$panel_backdrop"
+rg -Fq 'FIRST_FADE_MS = 150' "$panel_backdrop"
+rg -Fq 'fade.setCrossFadeEnabled(true);' "$panel_backdrop"
+rg -Fq 'fade.startTransition(FIRST_FADE_MS);' "$panel_backdrop"
+sed -n '/private void show(/,/^    }/p' "$panel_backdrop" |
+    awk '/frost.snapshot = snapshot;/{ swap = NR } /if \(shouldFadeFirstSnapshot\(originalDrawn, shown\)\)/{ gate = NR }
+         /fadeBackground\(panel, original, frost\)/{ panel = NR }
+         /fadeBackground\(tools, originalTools,/{ tools = NR }
+         /panel.setBackground\(frost\)/{ direct = NR }
+         /shown = true;/{ shown = NR }
+         END { exit !(swap && swap < gate && gate < panel && panel < tools && tools < direct && direct < shown) }'
+
+# R13 D1 r1: bound next-frame retries and stop waiting if the source frame does not arrive.
+rg -Fq 'MAX_CAPTURE_RETRIES = 2' "$panel_backdrop"
+sed -n '/public static boolean canRetryCapture(/,/^    }/p' "$panel_backdrop" |
+    rg -Fq 'failedCaptures > 0 && failedCaptures <= MAX_CAPTURE_RETRIES'
+sed -n '/private void capture(/,/^    }/p' "$panel_backdrop" |
+    awk '/PixelCopy.OnPixelCopyFinishedListener finished =/{ listener = NR }
+         /if \(closed\) return;/{ closed = NR }
+         /ticket != generation \|\| locateSource\(\) != decor/{ current = NR }
+         /result == PixelCopy.SUCCESS/{ success = NR }
+         /failedCaptures = 0;/{ reset = NR }
+         /canRetryCapture\(\+\+failedCaptures\)/{ limit = NR }
+         /retryDecor = decor;/{ retry = NR }
+         /scheduleUpdate\(decor\);/{ redraw = NR }
+         /PixelCopy.request\(source, area, image, finished, handler\)/{ copy = NR }
+         /finished.onPixelCopyFinished\(PixelCopy.ERROR_SOURCE_INVALID\)/{ exception = NR }
+         END { exit !(listener && listener < closed && closed < current && current < success &&
+                      success < reset && reset < limit && limit < retry && retry < redraw &&
+                      redraw < copy && copy < exception) }'
+rg -Fq 'SOURCE_FRAME_TIMEOUT_MS = 250' "$panel_backdrop"
+rg -Fq 'else backdrop.handler.postDelayed(backdrop.sourceFrameTimeout, SOURCE_FRAME_TIMEOUT_MS);' "$panel_backdrop"
+rg -Fq 'if (waitingForSourceFrame) invalidateSource(Update.SOURCE_FRAME_TIMEOUT);' "$panel_backdrop"
+sed -n '/private void invalidateSource(Update reason)/,/^    }/p' "$panel_backdrop" |
+    rg -Fq 'handler.removeCallbacks(sourceFrameTimeout);'
+sed -n '/void close()/,/^    }/p' "$panel_backdrop" |
+    rg -Fq 'handler.removeCallbacks(sourceFrameTimeout);'
+
+# R13 D1 r2: capture without the panel and wait for a source frame after geometry changes.
+can_draw_backdrop=$(sed -n '/private boolean canDraw(/,/^    }/p' "$panel_backdrop")
+for guard in 'panel.isHardwareAccelerated()' 'panel.isAttachedToWindow()' 'display.getDisplayId() == sourceDisplay.getDisplayId()'; do
+    printf '%s\n' "$can_draw_backdrop" | rg -Fq "$guard"
+done
+printf '%s\n' "$pre_draw" |
+    awk '/update\(\)/{ update = NR } /frost == null && canDraw\(source.peekDecorView\(\)\)\) originalDrawn = true;/{ mark = NR }
+         END { exit !(update && update < mark) }'
+sed -n '/private void capture(/,/^    }/p' "$panel_backdrop" |
+    awk '/cachedSnapshot = new Snapshot\(image,/{ cache = NR }
+         /if \(canDraw\(decor\)\) show\(cachedSnapshot\)/{ show = NR }
+         END { exit !(cache && cache < show) }'
+sed -n '/private void update()/,/^    }/p' "$panel_backdrop" |
+    awk '/if \(!canDraw\(decor\)\)/{ drawable = NR }
+         /frost == null && cachedSnapshot != null/{ queued = NR }
+         /show\(cachedSnapshot\)/{ show = NR }
+         /if \(waitsForSourceFrame\(update\)\)/{ wait = NR }
+         /sourceWidth = width;/{ if (wait && !new_width) new_width = NR }
+         /sourceHeight = height;/{ if (wait && !new_height) new_height = NR }
+         /sourceDisplay = display;/{ if (wait && !new_display) new_display = NR }
+         /frameWait.start\(\)/{ start = NR }
+         /if \(frameWait.ready == Update.NONE\) return;/{ pending = NR }
+         /update = frameWait.ready;/{ ready = NR }
+         /capture\(decor,/{ capture = NR }
+         END { exit !(drawable && drawable < queued && queued < show && show < wait &&
+                      wait < new_width && new_width < new_height && new_height < new_display && new_display < start &&
+                      start < pending && pending < ready && ready < capture) }'
+sed -n '/private final class SourceFrameWait/,/^    }/p' "$panel_backdrop" |
+    awk '/finish\(Update.SOURCE_GEOMETRY_TIMEOUT\)/{ timeout_reason = NR }
+         /observer.registerFrameCommitCallback\(commit\)/{ register = NR }
+         /handler.postDelayed\(timeout, SOURCE_FRAME_TIMEOUT_MS\)/{ timeout = NR }
+         /decor.invalidate\(\)/{ redraw = NR }
+         /decor.post\(\(\) -> finish\(reason\)\)/{ commit = NR }
+         /if \(closed \|\| frameWait != this/{ guard = NR }
+         /this.ready = ready;/{ ready = NR }
+         /update\(\)/{ update = NR }
+         /handler.removeCallbacks\(timeout\)/{ remove = NR }
+         /observer.unregisterFrameCommitCallback\(commit\)/{ unregister = NR }
+         END { exit !(timeout_reason && timeout_reason < register && register < timeout &&
+                      timeout < redraw && redraw < commit && commit < guard && guard < ready &&
+                      ready < update && update < remove && remove < unregister) }'
+sed -n '/void close()/,/^    }/p' "$panel_backdrop" | rg -Fq 'cancelFrameWait();'
+
+# R12 A–C and R13 B–D: compare protected files and premium checks against the source baseline.
 git -C "$project_dir" diff --quiet 0719cdd9 -- \
     decoded/share_full/smali/Hl.smali 'decoded/share_full/smali/Hl$O000000o.smali' \
     decoded/share_full/smali/iz.1.smali decoded/share_full/smali/com/hengye/share/util/WSUtils.smali \

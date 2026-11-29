@@ -19,6 +19,9 @@
 }
 -keep class com.hengye.share.ui.adaptive.AtUserSearch { *; }
 -keep class com.hengye.share.ui.adaptive.PublishFold { *; }
+-keep class com.hengye.share.ui.adaptive.PublishWindow {
+    public static void quickExit(android.app.Activity);
+}
 -keep class com.hengye.share.ui.adaptive.TopBar { *; }
 -keep class com.hengye.share.ui.adaptive.FollowingLayout { *; }
 -keep class com.hengye.share.ui.adaptive.FeedColumns { *; }

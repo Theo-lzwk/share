@@ -48,7 +48,15 @@ public final class CommentFloorLayout implements BarColors.Target, View.OnAttach
     private int rootWidth, rootHeight, densityDpi;
     private int fallbackColor, fallbackRadius;
     private boolean inner;
-    private boolean scrollHidden;
+    private boolean scrollHidden, suppressed;
+
+    static CommentFloorLayout find(Activity activity) {
+        View decor = activity.getWindow().peekDecorView();
+        if (decor == null) return null;
+        View root = activity.findViewById(AdaptiveWindow.id(decor, "a_r"));
+        Object tag = root != null ? root.getTag(root.getId()) : null;
+        return tag instanceof CommentFloorLayout ? (CommentFloorLayout) tag : null;
+    }
 
     public static void install(Activity activity, boolean selecting) {
         View decor = activity.getWindow().getDecorView();
@@ -57,7 +65,7 @@ public final class CommentFloorLayout implements BarColors.Target, View.OnAttach
         View content = body == null ? null : body.findViewById(AdaptiveWindow.id(decor, "content"));
         if (!(root instanceof ViewGroup) || !(body instanceof ViewGroup) || content == null
                 || body.getParent() != root || content.getParent() != body) return;
-        new CommentFloorLayout(activity, (ViewGroup) root, (ViewGroup) body, content, selecting);
+        root.setTag(root.getId(), new CommentFloorLayout(activity, (ViewGroup) root, (ViewGroup) body, content, selecting));
     }
 
     private CommentFloorLayout(Activity activity, ViewGroup root, ViewGroup body, View content, boolean selecting) {
@@ -133,6 +141,18 @@ public final class CommentFloorLayout implements BarColors.Target, View.OnAttach
         return true;
     }
 
+    int setCapsuleSuppressed(boolean value) {
+        if (capsule == null || value == suppressed) return -1;
+        int visibility = capsule.getVisibility();
+        suppressed = value;
+        if (suppressed) {
+            capsule.setVisibility(View.INVISIBLE);
+            shadow.setVisibility(View.GONE);
+        }
+        overlay.invalidate();
+        return visibility;
+    }
+
     private boolean onPreDraw() {
         int densityDpi = root.getResources().getDisplayMetrics().densityDpi;
         if (rootWidth != root.getWidth() || rootHeight != root.getHeight() || this.densityDpi != densityDpi) {
@@ -160,7 +180,7 @@ public final class CommentFloorLayout implements BarColors.Target, View.OnAttach
                 changed = true;
             }
         }
-        capsule.setVisibility(scrollHidden || (insets != null && Build.VERSION.SDK_INT >= 30
+        capsule.setVisibility(suppressed || scrollHidden || (insets != null && Build.VERSION.SDK_INT >= 30
                 && insets.isVisible(WindowInsets.Type.ime())) ? View.INVISIBLE : View.VISIBLE);
 
         int contentLeft = body.getLeft() + content.getLeft() - overlay.getLeft();

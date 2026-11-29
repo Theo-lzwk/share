@@ -2037,6 +2037,7 @@
 
     :cond_0
     iput-boolean v1, p0, Lcom/hengye/share/module/publish/StatusPublishActivity;->O00oOoOo:Z
+    invoke-static {p0}, Lcom/hengye/share/ui/adaptive/PublishWindow;->quickExit(Landroid/app/Activity;)V
 
     new-array p1, v0, [I
 
