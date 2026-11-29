@@ -20,7 +20,7 @@
 
 The current APK is installed on the connected test device. It uses the local signing key in `signing/`; future update APKs must reuse this exact key. Credentials are recorded in `signing/Share_floating_navigation_签名说明.md`.
 
-Repository layout and agent rules: `AGENTS.md`. Current task instructions: the highest-numbered `review/R{NN}/` folder (`R{NN}_{topic}.md`; local only, ignored by git).
+Repository layout and agent rules: `AGENTS.md` (local only, ignored by git). Current task instructions: the highest-numbered `review/R{NN}/` folder (`R{NN}_{topic}.md`; local only, ignored by git).
 
 The main-page search transition is also patched to avoid a brief black frame on Android 16 while preserving the original search screen and back-stack behavior.
 

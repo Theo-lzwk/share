@@ -8,7 +8,7 @@
 | 主适配机型 | Samsung Galaxy Z Fold8（外屏 10:16 / 内屏 4:3 宽屏），One UI 9.0 |
 | 常规手机基线 | OnePlus 12，ColorOS 16.0.10 |
 | 顺带覆盖 | Fold8 Ultra、Fold7 等近方形内屏、Pixel Fold 类宽内屏、国产折叠屏、Flip、平板、分屏和小窗 |
-| 前置阅读 | [README](../README.md)、[CONTEXT](../CONTEXT.md)、[CHANGELOG](../CHANGELOG.md)、[版本规则](VERSIONING.md) |
+| 前置阅读 | [README](../README.md)、[CONTEXT](CONTEXT.md)、[CHANGELOG](CHANGELOG.md)、[版本规则](VERSIONING.md) |
 | 真机反馈覆盖 | 2026-11-21 的 R01 反馈改写了部分规则（外屏横持改用胶囊、Rail 只显示图标、首页不再分屏、比例改为"正文 : 评论"、新增两种底栏外观等），以 [R01 修改指示](../review/R01/R01_fold-debug.md) 第 2 节为准 |
 
 **修订记录**

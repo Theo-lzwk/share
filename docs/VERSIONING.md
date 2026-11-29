@@ -12,8 +12,8 @@
 
 ## 2. 为什么不改 APK 里的 versionName / versionCode
 
-- CONTEXT.md 要求"不替换原客户端身份"。原 App 或服务端可能读取版本号（更新检查、请求参数、反馈信息），改了有让客户端身份变化的风险。
-- 4.0.0 换了签名证书，但 v3 签名里带有旧证书签的轮换证明，所以装过 rc.1–rc.13 的手机仍可直接覆盖升级（见 `CONTEXT.md`「4.0.0 正式版与签名轮换」）。4.0.1 起只用新证书签名、不带轮换证明，还停在 rc 版的手机要先装 4.0.0。
+- `docs/CONTEXT.md` 要求"不替换原客户端身份"。原 App 或服务端可能读取版本号（更新检查、请求参数、反馈信息），改了有让客户端身份变化的风险。
+- 4.0.0 换了签名证书，但 v3 签名里带有旧证书签的轮换证明，所以装过 rc.1–rc.13 的手机仍可直接覆盖升级（见 `docs/CONTEXT.md`「4.0.0 正式版与签名轮换」）。4.0.1 起只用新证书签名、不带轮换证明，还停在 rc 版的手机要先装 4.0.0。
 - 签名证书不变时，**相同 versionCode 的 APK 可以直接覆盖安装**（`adb install -r` 或系统安装器都可以）。所以任意两个 rc 包之间可以互相升级、回退，不需要卸载，也不会丢数据。
 - 因此项目版本只体现在**文件名、Git 标签、CHANGELOG 和交付报告**里，APK 内部保持 `3.9.6` / `925`。
 
@@ -103,18 +103,18 @@ rc 号的规则不变：交给用户测试的每一个 APK，rc 号 +1，不能�
 | `3.9.6-floating-navigation.2` | 标签 `v3.9.6-floating-navigation.2`（ce00d58e） | 冷启动主题 |
 | `3.9.6-floating-navigation.3` | 标签 `v3.9.6-floating-navigation.3`（af8bcb78） | Android 16 评论遮挡；README 的下载链接指向这一版 |
 | `3.9.6-floating-navigation.4` | 标签 `v3.9.6-floating-navigation.4`（4caed7eb） | 搜索结果讨论栏胶囊 |
-| — | `Share_floating_navigation_ui_fixed.apk` 最后更新于提交 298cba79（`.3` 之后、`.4` 之前） | 仓库里跟踪的手机端 APK |
+| — | `Share_floating_navigation_ui_fixed.apk` 最后更新于提交 298cba79（`.3` 之后、`.4` 之前） | 手机端 APK，曾在仓库里跟踪，2026-11-29 起移出 Git（历史提交里仍在） |
 
 ## 6. Git 规则
 
 - **只有正式发布才打标签**：`v{项目版本}`，例如 `v4.0.0`。rc 包不打标签。
-- **APK 不进 Git 提交**：`.gitignore` 已经忽略 `output/release/*.apk`。正式包作为 GitHub Release 附件上传。历史上已经被跟踪的 `Share_floating_navigation_ui_fixed.apk` 不受影响。
+- **APK 不进 Git 提交**：`.gitignore` 已经忽略 `output/release/*.apk`。正式包作为 GitHub Release 附件上传。历史上跟踪过的 `Share_floating_navigation_ui_fixed.apk` 和它的验收清单 2026-11-29 起也移出了 Git，只留在本地。`AGENTS.md` 同样只留在本地（Codex 从工作区读取）。
 - 提交信息里注明版本，例如 `fold: R01 修复内外屏切换（3.9.6-foldable.1-rc.2）`。
 - 签名密码不能出现在任何提交、文档、日志或交付报告里。
 
 ## 7. CHANGELOG 写法
 
-每一个交付的 rc 包和正式包都在 `CHANGELOG.md` 最上面加一节：
+每一个交付的 rc 包和正式包都在 `docs/CHANGELOG.md` 最上面加一节：
 
 ```markdown
 ## 3.9.6-foldable.1-rc.2（2026-11-xx）
@@ -134,7 +134,7 @@ rc 号的规则不变：交给用户测试的每一个 APK，rc 号 +1，不能�
 - [ ] `apksigner verify --print-certs` 显示的证书 SHA-256：4.0.1 起只有新证书 `963a9107287a1992e8b6b4693f15caa7d441a0e0e3f46d92850730f8bda6e899`（v1 / v2 / v3 都是），不带轮换证明。过渡版 4.0.0 是 v3 用新证书、v1 / v2 用旧证书 `4abaeb3cd7a99ac96985806f1a5f1f2f096504ebd20c834d68fc862d9b5bbe75`，并带轮换证明（`apksigner lineage --in <apk> --print-certs` 可查）。
 - [ ] APK 内的 versionName / versionCode 仍是 `3.9.6` / `925`。
 - [ ] 交付报告里逐条写明反馈状态，SHA-256 与实际文件一致。
-- [ ] `CHANGELOG.md`、第 5 节对照表、README 下载信息都已更新。
+- [ ] `docs/CHANGELOG.md`、第 5 节对照表、README 下载信息都已更新。
 - [ ] 用户在主测机（Z Fold 8）和普通手机（OnePlus 12）上确认通过后，才去掉 `-rc` 并打标签。
 
 ## 9. 清理规则

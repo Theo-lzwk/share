@@ -3,15 +3,19 @@ decoded/share_full/dist/
 *.idsig
 .DS_Store
 # Build outputs go to GitHub Releases, not commits (docs/VERSIONING.md).
-# Already-tracked historical APKs stay tracked.
 output/release/*.apk
+output/release/*.md
 output/release/archive/
 output/logs/
 # Per-round review material (feedback records, Codex instructions and logs, reports,
 # device logs and screenshots, round summaries) stays local: see AGENTS.md.
 review/
+# Instructions for coding agents (Codex reads AGENTS.md from the working copy) stay local.
+AGENTS.md
 # Signing material (keystore and password notes) stays on this machine only.
 signing/
 # Reference screenshots of other apps show the user's own account (avatar, custom tabs)
 # and third-party posts: keep them on this machine only.
 docs/images/reference/
+# Old floating-navigation screenshots, kept locally only (no longer used by README).
+docs/images/archive/
