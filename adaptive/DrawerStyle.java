@@ -94,6 +94,8 @@ public final class DrawerStyle {
         menu = list;
         ((ViewGroup)header.getParent()).removeView(header);
         nav.addView(header,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        // Consume touches missed by drawer children before they reach HomeLayout.
+        nav.setOnTouchListener((v, event) -> true);
         final int radius = AdaptiveWindow.dp(nav,16);
         // Composite the cover and opaque surface together before masking their shared edge.
         nav.setLayerType(View.LAYER_TYPE_HARDWARE, null);

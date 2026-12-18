@@ -297,6 +297,9 @@ rg -Fq 'post(applyActionBounds)' "$detail_src"
 rg -Fq 'if (actionBoundsMatch(lp)) return;' "$detail_src"
 rg -Fq '.method public getTabMaxWidth()I' "$tab_strip"
 drawer="$adaptive/DrawerStyle.java"
+drawer_bind=$(sed -n '/^    private boolean bind() {/,/^    }/p' "$drawer")
+printf '%s\n' "$drawer_bind" | rg -q '^\s*nav\.setOnTouchListener\(\(v, event\) -> true\);'
+if rg -q 'nav\.setClickable\(\s*true\s*\)' "$drawer"; then exit 1; fi
 rg -Fq 'drawerBackground = new DrawerSurface()' "$drawer"
 rg -Fq 'public int getOpacity() { return PixelFormat.TRANSLUCENT; }' "$drawer"
 rg -Fq 'nav.setLayerType(View.LAYER_TYPE_HARDWARE, null)' "$drawer"

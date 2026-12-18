@@ -573,3 +573,11 @@ rc.11 真机上点视频就崩溃（R07 第 34 项）：A 组给 `MediaPlayerAct
 
 - **D1 快捷评论卡片磨砂（#102）**。`PanelBackdrop` 用 PixelCopy 缓存来源 decor 的完整区域，位图宽高各缩至约 1/4。绘制时用来源 decor 与卡片的屏幕坐标差平移截图，随后按原尺寸比例放大，在卡片的 12dp 顶部圆角内绘制并叠色。卡片移动只触发重画。
 - **采样与生命周期**。无胶囊抑制时安装即尝试首截，有抑制时等待来源提交新帧。显式失效触发重截，成功后替换缓存。玻璃开关、硬件加速、来源窗口和显示屏状态及 `FLAG_SECURE` 决定是否恢复原背景。关闭时解绑监听和背景，位图随绘制及复制引用释放。每次复制在 `ShareFold` 下记录一行 `quick_backdrop capture`。失败后最多在后续帧重试两次，来源新帧等待上限为 250ms。首截可在卡片挂载前发起，卡片已经用原底色绘制时才对首张图和工具栏叠色做 150ms 交叉淡入，来源尺寸或显示屏变化则保留旧图并在来源提交新帧后重截。
+
+### R14 A 组 · 4.1.1
+
+`DrawerStyle.bind()` 将资料头移出菜单后，在 `NavigationView` 上用 `OnTouchListener` 消费子控件未处理的触摸，防止头部和菜单下方的空白区点穿到 `HomeLayout`。保留父层横滑拦截，不给抽屉背景设置可点击属性。
+
+### R14 签名 · 4.1.1（2026-12-18）
+
+Codex `gpt-6.3-astra`（`medium`）实施，监制复查一次通过：仅改动 `adaptive/DrawerStyle.java`、`classes4.dex`、`scripts/test_foldable.sh`、`docs/CHANGELOG.md`、`docs/CONTEXT.md`，独立重建 `classes4.dex`（876,724 字节，SHA-256 `49E0D0B3…13F89479`）与 Codex 产物逐字节一致，7 个静态脚本、`FoldWindowChecks`、`check_refs.py`（missing=0）、`final_override_scan.py`（bad 0）全部通过。`output/release/Share-4.1.1.apk` 已签名（35,772,580 字节，SHA-256 `3c62c063c0548dda577c9819a4932832c04be06eeaf5b3811687961163d9b9ab`，v1 / v2 / v3 单新证书 `963a9107…`），native 库 18 个，密码泄漏检查 0，API 37 模拟器正式包 ART 校验 0 错误。

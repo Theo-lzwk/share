@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.1.1（2026-12-18）
+
+在 4.1.0 基础上的热修复版本（对应 R14）：
+
+- 修复：侧边栏展开时，点击头部空白区（头像上方与右侧）或菜单下方空白区会穿透到底层页面、触发顶栏分组标题弹出分组菜单的问题。`DrawerStyle.bind()` 现为 `NavigationView` 安装兜底 `OnTouchListener` 消费子控件未处理的触摸，同时保留头像/用户名/简介/切号按钮/菜单交互、父级左滑关闭与原有 TalkBack/焦点语义。
+- 签名：只用新证书 `963a9107287a1992e8b6b4693f15caa7d441a0e0e3f46d92850730f8bda6e899` 签 v1 / v2 / v3，不带轮换证明。
+- 升级：
+  - 已装 4.0.0 或 4.1.0 的设备可以直接覆盖安装，登录和设置保留。
+  - 还停在旧证书版本的设备，在 Android 9 及以上先装 4.0.0 再装 4.1.1；Android 8.1 及以下要卸载重装。
+- 版本号：关于页「版本号」显示 `4.1.1`；APK 内的 `versionName` / `versionCode` 仍是上游的 `3.9.6` / `925`。
+- 验证（监制复查）：2026-12-18 签名，APK 35,772,580 字节，SHA-256 `3c62c063c0548dda577c9819a4932832c04be06eeaf5b3811687961163d9b9ab`。v1 / v2 / v3 验证通过，只有新证书；独立重建 `classes4.dex`（876,724 字节）与 Codex 产物逐字节一致；全部 7 个静态回归脚本、`FoldWindowChecks`、`check_refs.py`（missing=0）与 `final_override_scan.py`（13,880 类，bad 0）均通过；native 库 18 个；密码泄漏检查 0；API 37 模拟器正式包 ART 校验 `install Success`、`compile -m verify -f Success`、`Verification error = 0`。
+
 ## 4.1.0（2026-11-29）
 
 在 4.0.0 基础上继续打磨各个页面的正式版。App 内容和 `4.1.0-rc.7` 相同，汇总 rc.1–rc.7 的全部改动（对应反馈 R08–R13，见下面各节）。
